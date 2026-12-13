@@ -1,0 +1,165 @@
+import { getLocale, setLocale, translate } from "../i18n/locale.js";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronDown, LayoutGrid, LogOut, Search, Settings2, X } from "lucide-react";
+import { availableModules, workspaceSection, workspaceSections } from "../features/modules";
+import { desktopGroundControlUrl, isAgroMaxDesktop } from "../features/missions/desktop-ground-control";
+import QuickSearch from "./QuickSearch";
+import useDialogFocus from "./useDialogFocus";
+import SceneSurface from "../features/cinema/SceneSurface";
+import "./navigation-v2.css";
+
+const fullWidthPages = new Set(["overview", "fields", "field-insights", "satellite", "temporal", "history", "weather", "field-studio", "intelligence", "earth-network", "evidence", "twin", "scenarios", "economics", "finance"]);
+const bluePages = new Set(["assistant", "economics", "finance", "operations", "prescriptions"]);
+const labels = {
+  overview: ["Ana Sayfa", "Home"], fields: ["Parseller", "Parcels"], "field-studio": ["İmza 3D", "Field 3D"],
+  satellite: ["Uydu kaynakları", "Satellite sources"], temporal: ["Arazi hafızası", "Field memory"],
+  history: ["Analiz geçmişi", "Analysis history"], intelligence: ["Tarla Zekâsı", "Field Intelligence"],
+  evidence: ["Kanıtlar", "Evidence"], scenarios: ["Senaryolar", "Scenarios"], economics: ["Ekonomi", "Economics"],
+  finance: ["Maliyet defteri", "Expense ledger"], tasks: ["Görevler", "Tasks"], operations: ["Sezon ve saha", "Season and field records"],
+  prescriptions: ["Reçeteler", "Prescriptions"], drones: ["Drone kayıtları", "Drone records"],
+  "drone-control": ["Drone Kontrol", "Drone Control"], mrv: ["MRV", "MRV"],
+  access: ["Çevrimdışı erişim", "Offline access"], platform: ["Platform merkezi", "Platform hub"],
+};
+const local = (tr, en) => getLocale() === "tr" ? tr : en;
+const roles = {
+  owner: ["İşletme sahibi", "Workspace owner"], manager: ["Yönetici", "Manager"],
+  worker: ["Ekip üyesi", "Team member"], viewer: ["Görüntüleme", "Viewer"],
+};
+
+function AccountMenu({ user, workspace, organizationControl, onClose, onSettings, onLogout, desktop }) {
+  const ref = useDialogFocus(onClose);
+  return <div className="agromax-account-backdrop" onClick={onClose}>
+    <section className="agromax-account-panel" role="dialog" aria-modal="true"
+      aria-label={local("Hesap ve işletme", "Account and workspace")} ref={ref} onClick={event => event.stopPropagation()}>
+      <header>
+        <span className="agromax-account-initial" aria-hidden="true">{user.name.charAt(0).toLocaleUpperCase(getLocale())}</span>
+        <div><strong>{user.name}</strong><small>{workspace ? local(...(roles[workspace.role] ?? roles.viewer)) : local("Kişisel çalışma alanı", "Personal workspace")}</small></div>
+        <button type="button" className="agromax-icon-button" onClick={onClose} aria-label={local("Hesabı kapat", "Close account")}><X size={19}/></button>
+      </header>
+      {organizationControl}
+      <label className="agromax-account-language">
+        {local("Uygulama dili", "App language")}
+        <select value={getLocale()} onChange={event => setLocale(event.target.value)}>
+          <option value="tr" lang="tr">Türkçe</option><option value="en" lang="en">English</option>
+        </select>
+      </label>
+      <button type="button" className="agromax-account-link" onClick={onSettings}><Settings2 size={18}/>{local("İşletme ve ayarlar", "Workspace settings")}</button>
+      {!desktop && <a className="agromax-account-link" href="https://github.com/RumeliFatihi51/agromax-platform-upgrade/releases"
+        target="_blank" rel="noreferrer">{translate("Windows uygulamasını indir")}</a>}
+      {user.guest ? <a className="agromax-account-link" href="?account=existing">{translate("Mevcut hesabı aç")}</a> :
+        <button type="button" className="agromax-account-link" onClick={() => { onClose(); onLogout(); }}><LogOut size={17}/>{translate("Çıkış yap")}</button>}
+    </section>
+  </div>;
+}
+
+function followTab(event) {
+  const nav = event.currentTarget;
+  const item = event.target.closest("button,a");
+  if (!item || item.parentElement !== nav) return;
+  nav.style.setProperty("--tab-start", item.offsetLeft + "px");
+  nav.style.setProperty("--tab-size", item.offsetWidth + "px");
+}
+const tracking = { onPointerOver: followTab, onFocus: followTab };
+
+export default function AppShell({ page, studioFieldId, scene = page, user, fields, notifications = [],
+  onNavigate, onField, onLogout, children, workspace, organizationControl, companion }) {
+  const [overlay, setOverlay] = useState(null);
+  const primaryNav = useRef(null), sectionNav = useRef(null), extraTabs = useRef(null);
+  const modules = availableModules(!!workspace);
+  const section = workspaceSection(page);
+  const desktop = isAgroMaxDesktop();
+  const unread = notifications?.filter(item => !item.readAt).length ?? 0;
+  const pageLabel = id => labels[id] ? local(...labels[id]) : translate(modules.find(([key]) => key === id)?.[1] ?? id);
+  const localPages = section?.pages.filter(id => modules.some(([key]) => key === id)) ?? [];
+  const secondary = localPages.filter(id => section.extra?.includes(id) && id !== page);
+  const visible = localPages.filter(id => !secondary.includes(id));
+  const close = () => setOverlay(null);
+  function navigate(id) {
+    close();
+    if (extraTabs.current) extraTabs.current.open = false;
+    onNavigate(id === "architect" ? "field-studio" : id, studioFieldId);
+  }
+  useEffect(() => {
+    for (const nav of [primaryNav.current, sectionNav.current]) {
+      const selected = nav?.querySelector('[aria-current="page"]');
+      if (!selected || nav.scrollWidth <= nav.clientWidth) continue;
+      const bar = nav.getBoundingClientRect(), tab = selected.getBoundingClientRect();
+      if (tab.left < bar.left || tab.right > bar.right) nav.scrollLeft += (tab.left + tab.right - bar.left - bar.right) / 2;
+    }
+  }, [page, section, workspace?.id]);
+  useEffect(() => {
+    const key = event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOverlay(previous => previous === "search" ? null : "search");
+      }
+      if (event.key === "Escape" && extraTabs.current?.open) extraTabs.current.open = false;
+    };
+    function outside(event) {
+      if (extraTabs.current?.open && !extraTabs.current.contains(event.target)) extraTabs.current.open = false;
+    }
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, []);
+  const subnavLink = id => id === "drone-control" && desktop
+    ? <a key={id} className="agromax-subnav-tab" href={desktopGroundControlUrl}>{pageLabel(id)}</a>
+    : <button key={id} type="button" className="agromax-subnav-tab" aria-current={id === page ? "page" : undefined}
+      onClick={() => navigate(id)}>{pageLabel(id)}</button>;
+  return <div className={["studio-shell cinematic-shell living-shell season-top-shell agromax-renewed",
+    desktop && "agromax-desktop-shell", workspace && "commercial-shell", bluePages.has(page) && "blue-workspace", "studio-page-" + page].filter(Boolean).join(" ")}>
+    <a className="workspace-skip-link" href="#main-content" onClick={event => {
+      event.preventDefault();
+      document.getElementById("main-content")?.focus();
+    }}>{translate("İçeriğe geç")}</a>
+    <div className="studio-main">
+      <header className="studio-topbar agromax-topbar">
+        <button type="button" className="season-home-brand" aria-label="AgroMax" onClick={() => navigate("overview")}>
+          <img src="/brand/agromax-logo-light-v1.svg" alt="" width="146" height="34"/>
+        </button>
+        <nav {...tracking} ref={primaryNav} className="season-home-nav" aria-label={local("Ana gezinme", "Main navigation")}>
+          <button type="button" aria-current={page === "overview" ? "page" : undefined} onClick={() => navigate("overview")}>{pageLabel("overview")}</button>
+          {workspaceSections.filter(item => item.id !== "settings").map(item => <button key={item.id} type="button"
+            aria-current={section?.id === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{local(...item.label)}</button>)}
+        </nav>
+        <div className="studio-topbar-actions">
+          <button type="button" className="agromax-icon-button agromax-search-trigger" aria-label={translate("Hızlı erişim")}
+            title={local("Ara · Ctrl K", "Search · Ctrl K")} onClick={() => setOverlay("search")}>
+            <Search size={19}/><span>{local("Ara", "Search")}</span><kbd>Ctrl K</kbd>
+          </button>
+          <button type="button" className="agromax-icon-button" onClick={() => setOverlay("catalog")}
+            aria-label={local("Tüm araçlar", "All tools")} title={local("Tüm araçlar", "All tools")}><LayoutGrid size={19}/></button>
+          <button type="button" className="agromax-icon-button agromax-notifications-trigger"
+            aria-label={unread ? local("Bildirimler, " + unread + " okunmamış", "Notifications, " + unread + " unread") : local("Bildirimler", "Notifications")}
+            aria-current={page === "notifications" ? "page" : undefined} onClick={() => navigate("notifications")}>
+            <Bell size={19}/>{unread > 0 && <i aria-hidden="true"/>}
+          </button>
+          <button type="button" className="agromax-icon-button agromax-profile-trigger" aria-label={local("Hesap ve işletme", "Account and workspace")}
+            aria-expanded={overlay === "account"} aria-haspopup="dialog" onClick={() => setOverlay("account")}>{user.name.charAt(0).toLocaleUpperCase(getLocale())}</button>
+          {companion}
+        </div>
+      </header>
+      {visible.length > 1 && <div className="agromax-subnav-bar">
+        <nav {...tracking} ref={sectionNav} className="agromax-subnav" aria-label={local("Bölüm sekmeleri", "Section tabs")}>{visible.map(subnavLink)}</nav>
+        {secondary.length > 0 && <details className="agromax-more-tabs" ref={extraTabs}>
+          <summary>{local("Diğer", "More")} <ChevronDown size={15}/></summary>
+          <div>{secondary.map(subnavLink)}</div>
+        </details>}
+      </div>}
+      <main className={"studio-content" + (fullWidthPages.has(page) ? " studio-content-bleed" : "")} id="main-content" tabIndex={-1}>
+        <div key={scene ?? page} className="workspace-light-cut" data-route={page} aria-hidden="true" />
+        <SceneSurface id={scene}>{children}</SceneSurface>
+        <footer className="studio-page-footer"><span>AgroMax</span>
+          <a href="/visuals/films/tarim2/credits.txt" target="_blank" rel="noreferrer">{translate("Görsel kaynakları")}</a>
+        </footer>
+      </main>
+    </div>
+    {overlay === "account" && <AccountMenu {...{ user, workspace, organizationControl, onLogout, desktop }} onClose={close}
+      onSettings={() => navigate(workspace ? "settings" : "integrations")}/>}
+    {(overlay === "search" || overlay === "catalog") && <QuickSearch commercial={!!workspace} fields={fields}
+      mode={overlay} onNavigate={navigate} onField={onField} onClose={close}/>}
+  </div>;
+}

@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+import { PNG } from "pngjs";
+
+test("Saha schedules two parcels, stages a drone and synchronizes field results", async ({page,baseURL}, info) => {
+  test.setTimeout(110_000);
+  await page.context().addCookies(process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair=>{
+    const offset=pair.indexOf("=");
+    return {name:pair.slice(0,offset),value:pair.slice(offset+1),url:baseURL!};
+  }));
+  await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
+  const base="/api/v1/farm-operations";
+  const get=async(path=base)=>{
+    const res=await page.request.get(path);
+    expect(res.ok(),await res.text()).toBe(true);
+    return res.json();
+  };
+  const post=async(data:unknown,path=base)=>await page.request.post(path,{headers:{Origin:baseURL!},data});
+  const id=()=>crypto.randomUUID().replaceAll("-","");
+  const board=await get();
+  const first=board.fields.find((field:{id:string})=>field.id==="e".repeat(32));
+  const second=board.fields.find((field:{id:string})=>field.id!==first.id);
+  expect(second).toBeTruthy();
+  const today=board.today;
+  const prefix=info.project.name==="mobile"?"Mobil":"Masaüstü";
+  const plan={title:prefix+" · Kuzey nem ölçümü",kind:"inspection",day:today,start:540,minutes:60,team:"Saha ekibi "+prefix,equipment:"Ölçüm seti "+prefix,priority:3,
+    water:0,cost:180,maxRain:null,dependency:null,notes:"Kuzey kenarında iki noktayı doğrula."};
+  const firstRequest={action:"create",field:first.id,mutation:id(),plan};
+  const created=await post(firstRequest);
+  expect(created.status(),await created.text()).toBe(201);
+  const primary=(await created.json()).row;
+  expect((await (await post(firstRequest)).json()).row.id).toBe(primary.id);
+  expect((await post({...firstRequest, plan:{...plan,title:"Different request"}})).status()).toBe(409);
+  const limits={water:100,cost:600};
+  const slot={day:today,start:540};
+  const approved=await post({action:"schedule",id:primary.id,mutation:id(),revision:1,limits,slot});
+  expect(approved.ok(),await approved.text()).toBe(true);
+  const secondCreated=await post({action:"create",field:second.id,mutation:id(),plan:{...plan,title:prefix+" · Drone saha incelemesi",kind:"drone",priority:2,cost:220}});
+  expect(secondCreated.ok(),await secondCreated.text()).toBe(true);
+  const secondary=(await secondCreated.json()).row;
+  const competing=await post({action:"schedule",id:secondary.id,mutation:id(),revision:1,limits,slot});
+  expect(competing.status()).toBe(409);
+
+  await page.goto("/#tasks");
+  const ops=page.getByRole("region",{name:"Saha operasyon merkezi"});
+  await expect(ops.getByText(plan.title,{exact:true})).toBeVisible();
+  await ops.getByRole("button",{name:new RegExp(prefix+" · Drone saha incelemesi")}).click();
+  await ops.getByRole("button",{name:"Planı değerlendir",exact:true}).click();
+  await expect(ops.getByText(/Ekip saat çakışması/)).toBeVisible();
+  await expect(ops.getByText(/Ekipman saat çakışması/)).toBeVisible();
+  await ops.screenshot({path:info.outputPath("is-plani.png"),animations:"disabled"});
+  await ops.getByRole("button",{name:/Yeni saati onayla/}).click();
+  await expect(ops.getByText("Yeni saat onaylandı.",{exact:true})).toBeVisible();
+  await ops.getByRole("navigation",{name:"Saha araçları"}).getByRole("button",{name:"Drone hazırlığı"}).click();
+  await expect(ops.getByText("Doğrulanmadı",{exact:true})).toBeVisible();
+  await expect(ops.getByRole("button",{name:"Uçuş planı ve 3D prova"})).toBeVisible();
+  await ops.screenshot({path:info.outputPath("drone-hazirligi.png"),animations:"disabled"});
+
+  await ops.getByRole("button",{name:"İş planı",exact:true}).click();
+  await ops.getByRole("button",{name:new RegExp(plan.title)}).click();
+  await ops.getByRole("button",{name:"Çevrimdışı kopyala",exact:true}).click();
+  await expect(ops.getByText("Bu cihazda çevrimdışı açılabilir.",{exact:true})).toBeVisible();
+  await page.context().setOffline(true);
+  await page.goto("/agromax-offline.html");
+  const offline=page.locator("#offline-operation");
+  await expect(offline.getByRole("heading",{name:plan.title})).toBeVisible();
+  const png=new PNG({width:20,height:20}); png.data.fill(255);
+  await offline.getByLabel("Saha fotoğrafı").setInputFiles({name:"kanit.png",mimeType:"image/png",buffer:PNG.sync.write(png)});
+  await offline.getByLabel("Gerçek süre (dk)").fill("45");
+  await offline.getByLabel("Gerçek maliyet (₺)").fill("140");
+  await offline.getByLabel("Toprak nemi (%)").fill("21");
+  await offline.getByLabel("Ölçüm derinliği (cm)").fill("20");
+  await offline.getByLabel("Saha gözlemi").fill("İki noktada ölçüm alındı. Toprak nemi düşük bulundu.");
+  await offline.getByRole("button",{name:"Görev gözlemini bu cihazda kaydet"}).click();
+  await expect(offline.getByText(/Gözlem bu cihazda kaydedildi/)).toBeVisible();
+  await offline.screenshot({path:info.outputPath("cevrimdisi-saha.png"),animations:"disabled"});
+  await page.context().setOffline(false);
+  await page.goto("/#tasks");
+  await expect(ops.getByText("Çevrimdışı gözlem eşitlendi.",{exact:true})).toBeVisible();
+  const archived=await get(base+"/"+primary.id);
+  expect(archived.row.outcome).toMatchObject({minutes:45,cost:140,moisture:21,depthCm:20});
+  expect(archived.events.find((event:{kind:string})=>event.kind==="observe").payload.observation.photo).toMatch(/^data:image\/jpeg;base64,/);
+  const alternate=await post({action:"observe",id:primary.id,revision:2,mutation:id(),outcome:{...archived.row.outcome,
+    learning:undefined,photo:null,observation:"İkinci ekip başka ölçüm koşulu bildirdi."}});
+  expect(alternate.ok(),await alternate.text()).toBe(true);
+  expect((await alternate.json()).alternate).toBe(true);
+  const again=await get(base+"/"+primary.id);
+  expect(again.row.outcome.cost).toBe(140);
+  expect(again.events.some((event:{kind:string})=>event.kind==="alternate")).toBe(true);
+  const brief=await get("/api/v1/assistant/brief?fieldId="+first.id+"&screen=tasks&farmOperation="+primary.id+"&locale=tr");
+  expect(brief.findings.find((item:{code:string})=>item.code==="farm-operation").detail).toContain("140 TRY");
+  await ops.getByRole("button",{name:new RegExp(plan.title)}).click();
+  await expect(ops.getByText("Planlanan ve gerçekleşen",{exact:true})).toBeVisible();
+  await ops.screenshot({path:info.outputPath("saha-sonucu.png"),animations:"disabled"});
+  await ops.getByRole("button",{name:"Filiz vardiya özeti",exact:true}).click();
+  await expect(ops.getByText("Akşam · Sonuç",{exact:true})).toBeVisible();
+  await ops.screenshot({path:info.outputPath("filiz-vardiya.png"),animations:"disabled"});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});

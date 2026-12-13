@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AgroMax · Çevrimdışı saha</title>
+  <style>
+    :root{font:1rem/1.55 system-ui,sans-serif;background:#f0f2e9;color:#1d392e}
+    body{max-width:43rem;margin:auto;padding:clamp(1rem,4vw,2.5rem)}
+    main>header{padding:clamp(1.25rem,4vw,2rem);border-radius:1rem;background:#203d31;color:#fbf8ec}
+    .brand{font-size:.9rem;font-weight:750;letter-spacing:.05em;color:#d5e2c4}
+    h1{font-size:clamp(1.9rem,6vw,2.9rem);line-height:1.1;margin:.4rem 0 0}h2{margin-top:0}
+    a{color:#315a43}input,textarea,button{font:inherit}
+    section{padding:clamp(1rem,4vw,1.7rem);border-radius:1rem;background:#fffdf6;border:1px solid #d7dfd1}
+    textarea{display:block;box-sizing:border-box;width:100%;padding:.6rem;resize:vertical;min-height:6rem}
+    input,textarea{background:#fafbf6;border:1px solid #adbcac;border-radius:.45rem;color:inherit}
+    input,button{padding:.55rem .7rem}label{display:block;margin:.75rem 0}
+    button{color:white;background:#254b38;border:0;border-radius:.65rem;min-height:44px}
+    :focus-visible{outline:2px solid #3f7656;outline-offset:3px}
+    #draft-count{font-size:.9rem;font-weight:700}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="brand">AGROMAX</span><h1>Çevrimdışı saha</h1></header>
+    <p id="status" role="status"></p>
+    <section id="workspace" hidden>
+      <h2 id="field"></h2>
+      <p id="summary"></p>
+      <h3>Kayıtlı görevler</h3>
+      <p id="no-tasks" hidden>Bu kopyada açık görev yok.</p>
+      <ul id="tasks"></ul>
+      <h3>Yeni saha notu</h3>
+      <form id="note-form">
+        <label>Tarih <input name="date" type="date" required></label>
+        <label>Gözlem <textarea name="observation" rows="5" required maxlength="4000"></textarea></label>
+        <button type="submit">Taslağı bu cihazda kaydet</button>
+      </form>
+      <p id="draft-count"></p>
+    </section>
+    <section id="offline-operation" hidden>
+      <h2></h2><p data-operation-field></p><p data-operation-location></p><p data-operation-notes></p>
+      <form>
+        <label>Gözlem tarihi <input name="day" type="date" required></label>
+        <label>Sahada ne görüldü?
+          <select name="finding"><option value="inconclusive">Belirsiz</option><option value="visible_difference">Fark gözlendi</option><option value="no_visible_difference">Fark gözlenmedi</option><option value="water_delivery_issue">Su iletim sorunu görüldü</option><option value="no_delivery_issue">Su iletim sorunu görülmedi</option></select>
+        </label>
+        <label>Konum kontrol edildi <input name="site" type="checkbox"></label>
+        <label>Ölçüm alındı <input name="measurement" type="checkbox"></label>
+        <label>Toprak nemi (%) <input name="moisture" type="number" min="0" max="100" step=".1"></label>
+        <label>Ölçüm derinliği (cm) <input name="depth" type="number" min="1" max="300" step=".1"></label>
+        <label>Gerçek süre (dk) <input name="minutes" type="number" min="0" max="100000000"></label>
+        <label>Gerçek su (m³) <input name="water" type="number" min="0" max="100000000" step=".01"></label>
+        <label>Gerçek maliyet (₺) <input name="cost" type="number" min="0" max="100000000" step=".01"></label>
+        <label>Saha gözlemi <textarea name="observation" required minlength="8" maxlength="750"></textarea></label>
+        <label>Saha fotoğrafı <input type="file" name="photo" accept="image/*"></label>
+        <button>Görev gözlemini bu cihazda kaydet</button>
+      </form>
+      <p id="operation-status" role="status"></p>
+      <p><a href="/?resume=offline#tasks">Bağlantı geldiğinde Saha’yı aç</a></p>
+    </section>
+    <p><a href="/?resume=offline#access">Bağlantı geldiğinde AgroMax’ı aç</a></p>
+  </main>
+  <script src="/agromax-offline.js" defer></script><script src="/agromax-operation-offline.js" defer></script>
+</body>
+</html>

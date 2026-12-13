@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+import { discoveryFixtures } from "./discovery-fixture";
+
+test("opens the recorded investigation, saves a field check and reopens the original dossier", async ({page,baseURL}, info) => {
+  test.skip(process.env.AGROMAX_DISCOVERY_BROWSER !== "true", "Requires the isolated Discovery fixture.");
+  const cookies = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair => {
+    const offset=pair.indexOf("=");
+    return { name:pair.slice(0,offset),value:pair.slice(offset+1),url:baseURL! };
+  });
+  await page.context().addCookies(cookies);
+  await page.addInitScript(() => localStorage.setItem("agromax.locale","tr"));
+  const field = discoveryFixtures[info.project.name === "mobile" ? "mobile" : "desktop"];
+  const link = "/#intelligence?field=" + field;
+  await page.goto(link);
+  const panel = page.getByRole("region", { name:"Tarlada ne değişti?" });
+  await expect(panel.getByText("Saha kontrolü gerekli",{exact:true})).toBeVisible();
+  await expect(panel.getByText("Uydu haritasında farkın yerini doğrula",{exact:true})).toBeVisible();
+  await expect(panel.locator(".discovery-hypothesis")).toHaveCount(4);
+  await panel.getByText("Saha sonucunu kaydet",{exact:true}).click();
+  await panel.getByLabel("Ne gördün?").selectOption("water_delivery_issue");
+  await panel.getByLabel("Ölçüm veya kontrol koşullarını yaz").fill("Örnek tarla kontrolünde sulama hattında yerel bir akış farkı görüldü.");
+  await panel.getByRole("button",{name:"Kaydet ve yeniden değerlendir"}).click();
+  await expect(panel.getByText(/Saha kaydı işlendi/)).toBeVisible();
+  await expect(panel.getByText("Önceki değerlendirmeden bu yana")).toBeVisible();
+  await expect(panel.getByText("Destek var",{exact:true})).toBeVisible();
+  await panel.getByText("Sürümler, yöntem ve kaynaklar",{exact:true}).click();
+  const revision = panel.getByLabel("Değerlendirme sürümü");
+  await expect(revision.locator("option")).toHaveCount(3);
+  await revision.selectOption({index:2});
+  await expect(panel.getByText("Bu değerlendirme arşivden gösteriliyor.",{exact:true})).toBeVisible();
+  await expect(panel.getByText("Saha kontrolü gerekli",{exact:true})).toBeVisible();
+  const [file] = await Promise.all([page.waitForEvent("download"),panel.getByRole("button",{name:"Kanıtları indir"}).click()]);
+  expect(file.suggestedFilename()).toMatch(/^agromax-discovery-[a-f0-9]{32}\.json$/);
+  await page.reload();
+  await expect(panel.getByText("Destek var",{exact:true})).toBeVisible();
+  await expect.poll(() => panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await panel.screenshot({path:info.outputPath("discovery.png")});
+  await page.locator(".agromax-context-route").getByText("Tarla bağlamı ve araçlar", {exact:true}).click();
+  const history = page.locator(".decision-region-memory");
+  await history.getByText("Bölge kararları", {exact:true}).click();
+  await history.getByRole("combobox", {name:"Kaynak",exact:true}).selectOption("discovery");
+  const published = history.locator('article[data-state="published"]').first();
+  await expect(published).toBeVisible();
+  await published.getByText("Hesap sürümleri ve kanıtlar", {exact:true}).click();
+  await expect(published.getByText("Yeniden üretilebilir", {exact:true})).toBeVisible();
+  const [receipt] = await Promise.all([page.waitForEvent("download"),
+    published.getByRole("button", {name:"Olay kaydını indir"}).click()]);
+  expect(receipt.suggestedFilename()).toMatch(/^AgroMax-bolge-[a-f0-9]{12}\.json$/);
+  await expect.poll(() => history.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await history.screenshot({path:info.outputPath("region-memory.png")});
+  await published.getByRole("button", {name:"Discovery sürümünü aç"}).click();
+  await expect(panel.getByText("Bu değerlendirme arşivden gösteriliyor.", {exact:true})).toBeVisible();
+});

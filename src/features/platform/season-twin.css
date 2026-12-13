@@ -1,0 +1,56 @@
+.season-twin {
+  --season-ink:#20392c;
+  --season-muted:#53675c;
+  --season-border:#cbd6c6;
+  color:var(--season-ink);
+  display:grid; gap:1.15rem; margin:0 0 1.35rem;
+  padding:clamp(1rem,2.4vw,2.15rem); border:1px solid var(--season-border); border-radius:1.5rem;
+  background:linear-gradient(144deg,#edf3e8,#f8f7ef 52%,#eef4f2);
+  overflow-wrap:anywhere;
+}
+.season-twin h2,.season-twin h3,.season-twin p,.season-twin dl,.season-twin dd {margin:0;color:inherit}
+.season-twin p {line-height:1.5}
+.season-twin button,.season-twin label,.season-twin select {min-width:0}
+.season-twin-head,.season-twin-summary {display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.season-twin-head h2 {font-size:clamp(2rem,4vw,3.35rem);font-weight:800;letter-spacing:-.045em}
+.season-twin-head p,.season-twin small,.season-twin dt {color:var(--season-muted)}
+.season-twin-field,.season-twin-actions,.season-twin-commands,.season-twin-tabs,.season-twin-plan-heading,.season-twin h3:has(svg) {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.season-twin-field {font-size:.9rem;font-weight:750}
+.season-twin-actions label,.season-twin label {font-weight:650;display:grid;gap:.3rem}
+.season-twin input:not([type=checkbox]),.season-twin select {width:100%;color:var(--season-ink);background:#fdfdf9;border:1px solid var(--season-border);border-radius:.55rem;min-height:2.5rem;padding:.44rem .6rem;}
+.season-twin button.primary {color:#f7f8ed;background:#23513b;border:1px solid #23513b}
+.season-twin button.secondary {color:var(--season-ink);border:1px solid var(--season-border);background:#fafbf7}
+.season-twin button:disabled {opacity:.6}
+.season-twin-plans,.season-twin-detail {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.season-twin-plan,.season-twin-detail>div,.season-twin-weather,.season-twin-message,.season-twin-disclosure {background:#fdfdf9;border:1px solid var(--season-border);border-radius:1rem;padding:1rem}
+.season-twin-plan {display:grid;align-content:start;gap:.75rem}
+.season-twin-plan-heading {justify-content:space-between}
+.season-twin dl,.season-twin-form-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem}
+.season-twin-plan dd {font-weight:800;font-variant-numeric:tabular-nums}
+.season-twin dt,.season-twin small {font-size:.85rem}
+.season-twin-detail>div {display:grid;gap:.5rem;align-content:start}
+.season-twin-detail ul {display:grid;gap:.4rem;list-style:none;padding:0;margin:.25rem 0;}
+.season-twin-detail li {border-inline-start:2px solid #8bab96;padding-inline-start:.65rem}
+.season-twin-detail time {display:inline-block;min-width:7em;margin-inline-end:.5rem;font-variant-numeric:tabular-nums}
+.season-twin-disclosure>summary {cursor:pointer;font-weight:800;}
+.season-twin-disclosure[open]>summary {margin-bottom:.65rem}
+.season-twin-editor {display:grid;gap:.9rem;padding:1rem;border-radius:1rem;background:#eef3ec;border:1px solid #bbcdbd}
+.season-twin fieldset {border:1px solid var(--season-border);border-radius:.7rem;padding:.8rem;min-width:0}
+.season-twin legend {font-weight:800;padding-inline:.45rem}
+.season-twin-tabs button {background:#fdfdf9;color:var(--season-ink);border:1px solid var(--season-border);padding:.5rem .7rem;border-radius:.55rem}
+.season-twin-tabs button[aria-pressed=true] {background:#23513b;color:white}
+.season-twin .season-twin-checkbox {display:flex;align-items:center;gap:.5rem}
+.season-twin-checkbox input {width:1.15rem;height:1.15rem;accent-color:#23513b}
+.season-twin-inline {grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.season-twin-disclosure form {display:grid;gap:.75rem}
+.season-twin-message {background:#fff7e6}
+.season-twin-difference {background:#e9f1e5;padding:.55rem;border-radius:.55rem}
+.season-twin-cost-bar {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .7rem;font-size:.9rem}
+.season-twin-cost-track {grid-column:1/-1;height:.36rem;background:#e7eee5;border-radius:1rem;overflow:hidden}
+.season-twin-cost-track i {height:100%;display:block;background:#619079;border-radius:inherit}
+@media (max-width:950px) {.season-twin dl,.season-twin-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px) {
+  .season-twin-plans,.season-twin-detail,.season-twin-form-grid {grid-template-columns:minmax(0,1fr)}
+  .season-twin-inline {gap:.35rem}
+  .season-twin-actions>label {width:100%}
+}

@@ -1,0 +1,119 @@
+/* A separate clipping plane keeps maps, pickers and menus outside the film. */
+html.agromax-ui .agromax-renewed .studio-content .ag-frame {
+  isolation:isolate;
+  position:relative;
+}
+html.agromax-ui .agromax-renewed .ag-frame > .ag-panorama {
+  position:absolute; inset:0; overflow:hidden; border-radius:inherit;
+  pointer-events:none; z-index:-1; display:block; margin:0; padding:0;
+}
+.ag-panorama :is(picture,img,video,.scene-film) {
+  position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:cover;
+}
+.ag-panorama::after { content:""; position:absolute; inset:0; }
+.ag-light::after {background:linear-gradient(93deg,var(--paper,#edf4f4) 4%,var(--paper,#edf4f4) 29%,transparent 93%),linear-gradient(0deg,#f6faf84a,transparent)}
+.ag-space::after {background:linear-gradient(100deg,#e3f1fc 14%,#e3f1fcf5 31%,#bddbf529 79%)}
+.ag-forest::after { background:linear-gradient(105deg,#092822f5,#102f29a8 54%,#153d323b),linear-gradient(0deg,#0d28276b,transparent); }
+.ag-dawn::after { background:linear-gradient(90deg,#081e1bf5,#102c2291 39%,#112b2221 72%),linear-gradient(0deg,#071f1b50,transparent 58%); }
+.agromax-renewed .ag-frame:is(.history-desk-heading,.forecast-heading,.satellite-desk-heading,.memory-heading,.parcel-desk-toolbar) {
+  padding:clamp(20px,3.1vw,52px); border-radius:24px; margin-block:12px 24px;
+  box-shadow:0 12px 32px #152e3b0c;
+}
+.ag-frame.history-desk-heading,.ag-frame.scn-hero {--paper:#f7efdf}
+.ag-frame.memory-heading {--paper:#e5f0de}
+.ag-frame.forecast-heading {--paper:#e1f0fb}
+.ag-frame.filiz-stage::before { display:none }
+.ag-frame.filiz-stage .ag-forest::after {background:linear-gradient(25deg,#09261ded,#032a20a3 52%,transparent)}
+.ag-frame.filiz-stage .ag-panorama {z-index:0!important}
+.ag-frame.filiz-stage :is(.filiz-stage-identity,.filiz-stage-status){position:relative;z-index:1}
+.agromax-renewed .studio-content .ag-frame:is(.history-desk-heading,.forecast-heading,.memory-heading,.satellite-desk-heading,.scn-hero,.twin-workbench-hero) h1 { color:#112f31;letter-spacing:-.055em;text-wrap:balance }
+.agromax-renewed .studio-content .ag-frame:is(.history-desk-heading,.forecast-heading,.memory-heading,.satellite-desk-heading,.scn-hero,.twin-workbench-hero) p {color:#344e50}
+.agromax-renewed .ag-frame :is(select,input:not([type=range])) {backdrop-filter:blur(14px)}
+.agromax-renewed .studio-content .ag-frame.parcel-desk-toolbar {padding:22px 26px}
+.agromax-renewed .ag-frame.parcel-desk-toolbar .ag-forest::after { background:linear-gradient(95deg,#0b3027f7,#14382c77 60%,#102d29b0) }
+.agromax-renewed .studio-content .ag-frame:is(.scn-hero,.twin-workbench-hero){border-radius:24px;padding:clamp(22px,3.6vw,60px)}
+.agromax-renewed .studio-content .ag-frame.scn-hero .scn-context {width:fit-content;background:#fffffff0;padding:8px 12px;border-radius:16px}
+.agromax-renewed .studio-content .season-home {--home-gap:clamp(16px,1.6vw,28px);padding:var(--home-gap) var(--ag-page-gutter);background:linear-gradient(#dde9e4,#f6f7f1 700px)}
+.agromax-renewed .season-home-hero {border-radius:30px;background:#16392f;align-items:center;box-shadow:0 18px 42px -24px #072c25aa;grid-template-columns:minmax(0,1fr) minmax(295px,29%);padding-right:clamp(22px,3vw,54px)}
+html.agromax-ui .agromax-renewed .season-home-hero .season-home-welcome {background:none;box-shadow:none;padding-inline:clamp(24px,4.2vw,72px);min-height:clamp(355px,31vw,490px)}
+html.agromax-ui .agromax-renewed .season-home-welcome h1 {font-size:clamp(40px,5.25vw,88px);letter-spacing:-.06em}
+html.agromax-ui .agromax-renewed .season-home-hero .season-home-weather {
+  background:linear-gradient(125deg,#fcfff6f5,#f2fbf4ce);backdrop-filter:blur(20px);
+  border:1px solid #ffffff98;min-height:0;gap:9px;padding:clamp(18px,2vw,34px);border-radius:22px;
+  box-shadow:0 14px 48px #13292224;
+}
+html.agromax-ui .agromax-renewed .season-home-hero .season-home-cta {background:#e7f6b3;border-color:transparent;color:#173724;border-radius:100px;padding:13px 22px;gap:24px}
+.agromax-renewed .season-home-hero .season-home-date {letter-spacing:.025em;color:#e6f5bf}
+.agromax-renewed .season-home-hero .season-home-status p {color:white}
+.agromax-renewed .season-home .home-observation-trend {background:linear-gradient(145deg,#edf7f6,#f5f8ed);border-radius:18px;padding:18px}
+.ag-samples {display:flex;gap:4px;overflow:auto;padding:4px;scrollbar-width:thin}
+html.agromax-ui .agromax-renewed .ag-samples button {flex:1 0 44px;min-height:44px;padding:4px;font-size:12px;border:0;border-radius:10px;background:transparent;color:#345758}
+html.agromax-ui .agromax-renewed .ag-samples button:is(:hover,[aria-pressed=true]) {background:#164d44;color:white}
+html.agromax-ui .living-shell.season-top-shell.agromax-renewed .studio-topbar.agromax-topbar {
+  background:linear-gradient(108deg,#092821,#173d34 58%,#102f2a);color:#fff;border:none;min-height:76px;
+}
+html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar :is(.agromax-icon-button,.season-home-nav button,.studio-topbar-actions button,.agromax-search-trigger kbd) {color:#f3faed;background:transparent;border-color:transparent}
+html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar .studio-topbar-actions :is(.agromax-search-trigger,button:hover){background:#ffffff12;border-color:#ffffff26}
+html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar :is(.season-home-nav button[aria-current=page],.agromax-profile-trigger){color:#112d24;background:#dff3ac;border-radius:30px}
+.agromax-renewed :is(.season-home-nav,.agromax-subnav){position:relative;isolation:isolate}
+.agromax-renewed :is(.season-home-nav,.agromax-subnav)::before {
+ content:"";position:absolute;inset:50% auto auto 0;translate:var(--tab-start,0) -50%;height:42px;width:var(--tab-size,0);border-radius:24px;background:#ffffff19;pointer-events:none;opacity:0;z-index:-1;
+}
+.agromax-renewed .agromax-subnav::before {background:#234c3c0e}
+.agromax-renewed :is(.season-home-nav,.agromax-subnav):is(:hover,:focus-within)::before {opacity:1}
+html.agromax-ui .agromax-renewed .agromax-topbar :focus-visible {outline:2px solid #f3d796;outline-offset:-3px}
+.agromax-renewed .studio-content :is(table,figure,output){font-variant-numeric:tabular-nums}
+.agromax-renewed .studio-content table tbody tr:hover > td {box-shadow: inset 0 0 0 999px #3a9b880c}
+@media (prefers-reduced-motion:no-preference) {
+ .agromax-renewed :is(.season-home-nav,.agromax-subnav)::before {transition:translate .26s cubic-bezier(.2,.75,.18,1),width .23s,opacity .15s}
+ .ag-frame .ag-panorama .scene-film {animation:ag-focus 1.3s cubic-bezier(.18,.74,.2,1) backwards}
+ .ag-frame :is(h1,.season-home-status,.season-home-hero-actions),.agromax-renewed .season-home-hero .season-home-weather {animation:ag-lift .55s cubic-bezier(.16,.72,.18,1) backwards}
+ .ag-frame .season-home-status {animation-delay:75ms}
+ .ag-frame .season-home-hero-actions,.agromax-renewed .season-home-hero .season-home-weather {animation-delay:135ms}
+ .agromax-renewed .season-home-hero button svg {transition:translate .25s}
+ .agromax-renewed .season-home-hero button:hover svg:last-child {translate:4px 0}
+ .agromax-renewed :is(.home-observation-trend,.intel-trend,.forecast-trend) svg {animation:ag-sweep .7s ease-out backwards}
+ .agromax-renewed .studio-content .workspace-light-cut {height:4px;--cut-tint:#bada76}
+}
+@keyframes ag-focus {from{transform:scale(1.085)}}
+@keyframes ag-lift {from{opacity:.12;translate:0 16px}}
+@keyframes ag-sweep {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(max-width:850px){
+ .agromax-renewed .season-home-hero {grid-template-columns:minmax(0,1fr);padding:0 14px 14px;gap:0;border-radius:22px}
+ html.agromax-ui .agromax-renewed .season-home-hero .season-home-welcome {padding:26px 8px;min-height:265px}
+ html.agromax-ui .agromax-renewed .season-home-hero .season-home-weather {display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:16px}
+ .season-home-hero .home-weather-main {grid-area:1/2/3/3}
+ .season-home-hero .home-weather-main strong {font-size:36px}
+ .season-home-hero .home-weather-main svg {display:none}
+ .season-home-hero :is(.home-weather-facts,p,.home-weather-source){grid-column:1/-1}
+ .ag-frame :is(.ag-light,.ag-space)::after {background:linear-gradient(90deg,#edf6f6fa,#eff7f7b8 70%,#ffffff55)}
+ .agromax-renewed .studio-content .ag-frame.parcel-desk-toolbar {padding:16px}
+ .agromax-renewed .studio-content .ag-frame:not(.season-home-hero) {max-width:100%;margin-inline:auto}
+}
+
+.agromax-renewed .workspace-scene:has(.ag-frame) > .workspace-scene-art {display:none}
+html.agromax-ui .agromax-renewed .ag-frame.terra-hero :is(h1,p){color:#fff}
+.agromax-renewed .forecast-heading-controls {background:#f7fcfaf2;padding:7px;border-radius:16px}
+.agromax-renewed .studio-content :is(.forecast-desk,.satellite-desk) {padding-inline:clamp(12px,3vw,58px);padding-top:8px}
+.agromax-renewed .studio-content .scn-plot {background:linear-gradient(155deg,#f9fcff,#e3f2fa);box-shadow:0 12px 36px #18374a0d}
+.agromax-renewed .scn-plot .scn-tooltip {border-radius:15px;backdrop-filter:blur(10px);background:#fffffff2}
+.agromax-renewed .scn-plot-body svg {touch-action:pan-y}
+.agromax-renewed .studio-content .scn-callout {background:linear-gradient(110deg,#e4efd8,#e2f2f1)}
+.agromax-renewed .studio-content .scn-controls {background:linear-gradient(150deg,#f6f0e4,#faf9f6);border-radius:22px}
+.agromax-renewed .studio-content .scn-controls input[type=range] {cursor:pointer}
+html.agromax-ui .agromax-renewed .studio-content .filiz-guide .filiz-composer {background:linear-gradient(145deg,#fff,#f4f9f5);border-radius:24px;box-shadow:0 18px 40px -28px #15372b55}
+html.agromax-ui .agromax-renewed .filiz-guide .filiz-question-form textarea {background:#fff;border:1px solid #bed3c9;border-radius:18px;padding:18px}
+html.agromax-ui .agromax-renewed .filiz-guide .filiz-query-starters button {border-radius:26px;background:#e0eee7;border-color:#d2e3d7;color:#17382d}
+html.agromax-ui .agromax-renewed .filiz-guide .filiz-question-form button {background:#143d33;color:white;border-radius:28px}
+@media(max-width:850px){
+ .ag-dawn::after {background:linear-gradient(115deg,#08271fef,#09251f77 90%)}
+ .agromax-renewed .ag-frame.forecast-heading .forecast-heading-controls {width:100%}
+}
+@media(prefers-reduced-motion:no-preference) {
+ .scn-plot-body svg polyline {animation:ag-sweep .9s ease-out backwards}
+ @supports(animation-timeline:view()) {
+  .agromax-renewed :is(.scn-outcome-grid article,.season-home-lower > section,.forecast-days,.intel-chapter > header,.history-ledger-heading,.memory-section-heading,.satellite-section-heading,.filiz-source-drawer) {
+    animation:ag-lift linear backwards;animation-timeline:view();animation-range:entry 0% entry 30%;
+  }
+ }
+}

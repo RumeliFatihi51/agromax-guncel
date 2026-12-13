@@ -1,0 +1,22 @@
+.scenario-terrain{padding:clamp(12px,2vw,26px);background:#17372f;color:#eff7ed;border-radius:19px;overflow:hidden;margin-block:12px}
+.scenario-terrain header{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:10px}
+.scenario-terrain h3,.scenario-terrain p,.scenario-terrain dt,.scenario-terrain dd{color:inherit;margin:0}
+.dynamic-desk .scenario-terrain h3{color:#f4fbf2;font-size:clamp(1.1rem,2vw,1.65rem);letter-spacing:-.035em;margin:0 0 4px}
+.scenario-sample{display:inline-block;background:#f6cf9120;color:#ffe7b5;padding:3px 8px;border-radius:5px;font-size:.72rem;font-weight:700}
+.scenario-terrain p{font-size:.82rem;color:#c5ded1;margin-block:6px}
+.scenario-terrain label{color:#edf6e8;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.scenario-terrain input[type=range]{accent-color:#bbdf99;flex-basis:100%;width:100%}
+.scenario-terrain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.scenario-terrain-grid article{min-width:0;background:#e2f8dd0b;border-radius:12px;overflow:hidden;border:1px solid #6ca48666;padding:9px}
+.scenario-terrain-grid select{max-width:100%;min-width:0}
+.scenario-terrain-map,.flight-terrain-map{height:clamp(240px,44vh,530px);position:relative;overflow:hidden;background:#122c24;border-radius:9px;margin-block:8px}
+.scenario-terrain-map .spatial-map,.flight-terrain-map .spatial-map{height:100%;min-height:0;position:relative}
+.scenario-terrain-map .spatial-map-canvas,.flight-terrain-map .spatial-map-canvas{width:100%;height:100%}
+.flight-terrain-status{position:absolute;top:10px;left:10px;background:#142e28f2;color:#edf7e9;border-radius:6px;padding:5px 8px;pointer-events:none}
+.scenario-terrain dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.scenario-terrain dt{font-size:.76rem;color:#c6ded1}
+.scenario-terrain dd{font-weight:800;font-variant-numeric:tabular-nums}
+.scenario-terrain [data-stress=true]{color:#ffc59a}
+.scenario-root{display:flex;align-items:center;gap:14px;min-height:58px;padding:6px 4px 10px}
+.scenario-root-block{width:40px;height:31px;background:linear-gradient(0deg,#60c3ce var(--root-water),#b88760 var(--root-water));transform:skewY(-13deg);box-shadow:7px -5px #467362;border-radius:2px}
+@media(max-width:740px){.scenario-terrain-grid{grid-template-columns:1fr}.scenario-terrain-map{height:265px}}

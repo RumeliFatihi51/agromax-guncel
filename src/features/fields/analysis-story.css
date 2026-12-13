@@ -1,0 +1,88 @@
+html.agromax-ui .living-shell.season-top-shell.studio-page-field-insights :is(.studio-main,.studio-content) { background: #f4eddf; }
+html.agromax-ui .living-shell.studio-page-field-insights .studio-content { padding: 0 0 30px; }
+.workspace-scene[data-scene="field-insights"]:has(.analysis-story) > .workspace-scene-art { display: none; }
+html.agromax-ui .analysis-story { --story-ink: #163c2c; --story-map-height: clamp(370px, 34vw, 520px); color: var(--story-ink); font-family: var(--font-ui, Manrope, sans-serif); display: block; }
+.analysis-story-controls {
+  display: flex; flex-wrap: wrap; padding: 14px 3vw; gap: 12px 25px; align-items: center;
+}
+.analysis-story-controls label { display: flex; align-items: center; flex-wrap: wrap; color: #243b30; gap: 8px; }
+.analysis-story-controls select { max-width: min(270px, 80vw); background: #fcf5e8; }
+.analysis-story-hero { position: relative; isolation: isolate; margin: 0 12px; }
+.analysis-story-map { position: relative; overflow: hidden; border-radius: 20px; isolation: isolate; background: #274033; }
+html.agromax-ui .analysis-story-map .parcel-map { border: 0; border-radius: 0; }
+html.agromax-ui .analysis-story-map .basemap-switch { display: none; }
+.analysis-story-brief {
+  position: absolute; z-index: 520; left: clamp(15px, 3vw, 48px); top: 50%; transform: translateY(-50%); width: min(37%, 480px);
+  padding: clamp(18px, 2.7vw, 42px); background: #fff3dbed; color: #143a2b; border-radius: 21px;
+  backdrop-filter: blur(10px); border: 1px solid #fff5e0; box-shadow: 0 12px 30px #142b2540;
+}
+html.agromax-ui .analysis-story h1, html.agromax-ui .analysis-story h2, html.agromax-ui .analysis-story h3 {
+  font-family: var(--font-ui, Manrope, sans-serif); color: #123528; letter-spacing: -.04em; line-height: 1.13;
+}
+html.agromax-ui .analysis-story h1 { font-size: clamp(28px, 3.5vw, 55px); margin: 13px 0; font-weight: 850; overflow-wrap: anywhere; }
+html.agromax-ui .analysis-story h2 { font-size: clamp(26px, 3vw, 43px); margin: 0 0 10px; font-weight: 850; }
+.analysis-story-brief p { margin: 0 0 12px; line-height: 1.5; }
+.analysis-story-brief .analysis-story-kicker { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.analysis-story-kicker::after { content: ""; width: 42px; height: 3px; background: #b87b21; border-radius: 4px; }
+.analysis-story-map-tools, .analysis-story-map-status, .analysis-story-map-key { position: absolute; z-index: 510; right: 14px; }
+.analysis-story-map-tools { top: 14px; display: flex; border: 1px solid #f4e8d1; border-radius: 14px; background: #183529; padding: 3px; }
+html.agromax-ui .analysis-story-map-tools button { background: transparent; border: 0; color: #fff6dd; border-radius: 10px; min-height: 38px; padding: 5px 13px; }
+html.agromax-ui .analysis-story-map-tools button[aria-pressed="true"] { background: #f7ecd7; color: #173a2b; }
+.analysis-story-map-tools button:disabled { opacity: .62; }
+.analysis-story-map-status, .analysis-story-map-key { left: auto; bottom: 50px; max-width: 55%; background: #173528ef; color: #fff6de; padding: 8px 12px; border-radius: 9px; font-size: .8rem; }
+.analysis-story-map-key { display: flex; gap: 8px; align-items: center; bottom: 72px; }
+.analysis-story-map-key i { display: block; width: 65px; height: 8px; border-radius: 20px; }
+.analysis-story-explanation, .analysis-story-indices { padding: clamp(22px, 4vw, 56px) 3vw; }
+.analysis-story-explanation { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); align-items: start; gap: 15px 24px; }
+.analysis-story-chart, .analysis-story-evidence article { border: 1px solid #ddd0b9; border-radius: 16px; background: #fbf4e7; padding: clamp(12px, 1.6vw, 22px); }
+.analysis-story-chart header { display: flex; justify-content: space-between; align-items: center; gap: 9px; flex-wrap: wrap; }
+.analysis-story-chart h3, .analysis-story-evidence h3 { display: flex; gap: 8px; align-items: center; margin: 0 0 5px; }
+.analysis-story-evidence { display: grid; gap: 9px; }
+.analysis-story-evidence article:first-child { background: #e0e7d2; }
+.analysis-story-evidence article p { margin: 0; }
+.analysis-story-trend { width: 100%; height: auto; display: block; color: #243a2c; }
+.analysis-story-trend text { fill: currentColor; font-size: 13px; }
+.analysis-story-indices { border-top: 1px solid #bcae906e; }
+.analysis-story-table { overflow-x: auto; border: 1px solid #d3c5a9; border-radius: 16px; background: #fffaef; }
+.analysis-story-table table { width: 100%; min-width: 730px; border-collapse: collapse; text-align: start; font-variant-numeric: tabular-nums; }
+.analysis-story-table :is(th,td) { padding: 11px 12px; border-bottom: 1px solid #dfd4bf; text-align: start; }
+.analysis-story-table thead { background: #ebdfc8; }
+.analysis-story-table tbody th span { background: #dce6ce; padding: 5px 8px; border-radius: 7px; }
+.analysis-story-spark { width: 110px; height: 33px; }
+.analysis-story-source { overflow-wrap: anywhere; }
+.analysis-story-export {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px;
+  border-radius: 18px; padding: 20px; margin: 0 3vw; background: #dfe8cf;
+}
+.analysis-story-export div { flex: 1 1 260px; }
+html.agromax-ui .analysis-story-export h2 { margin: 0; font-size: clamp(21px,2vw,30px); }
+.analysis-story-export p { margin: 5px 0 0; }
+.analysis-story-extra summary { cursor: pointer; font-weight: 750; }
+@media (max-width: 760px) {
+  html.agromax-ui .analysis-story { --story-map-height: clamp(225px,75vw,350px); }
+  .analysis-story-hero { display: flex; flex-direction: column-reverse; gap: 8px; }
+  .analysis-story-brief { position: static; transform: none; width: auto; backdrop-filter: none; box-shadow: none; }
+  .analysis-story-explanation { grid-template-columns: minmax(0,1fr); }
+}
+@media print {
+  body:has(.analysis-story) :is(.studio-sidebar,.studio-topbar,.agromax-subnav-bar,.studio-page-footer,
+    .analysis-story-map,.analysis-story-controls,.analysis-story-export,.analysis-story button,.analysis-story select) { display: none !important; }
+  html.agromax-ui .living-shell.studio-page-field-insights :is(.studio-main,.studio-content) { background: white; }
+  .analysis-story-hero { margin: 0; }
+  .analysis-story-brief { position: static; transform: none; width: auto; box-shadow: none; border: 0; background: white; }
+  .analysis-story-explanation { display: block; }
+  .analysis-story-evidence { margin-top: 12px; }
+  .analysis-story-chart, .analysis-story-evidence article, .analysis-story-table tr { break-inside: avoid; }
+  .analysis-story-table { overflow: visible; }
+  .analysis-story-table table { min-width: 0; font-size: 10px; }
+  .analysis-story-table :is(th,td) { padding: 5px; }
+}
+
+.analysis-story-print-title { display: none; }
+@media print {
+  .analysis-story-print-title { display: block; font-weight: 800; margin: 18px 3vw 0; }
+  .analysis-story-extra::details-content { content-visibility: visible; display: block; }
+}
+
+.analysis-story-map-key { bottom: 92px; right: 55px; max-width: calc(100% - 72px); flex-wrap: wrap; }
+.analysis-story-map-key span { white-space: nowrap; }

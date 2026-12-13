@@ -1,0 +1,98 @@
+.twin-workbench {
+  --twin-ink:#183c36;
+  --twin-line:#cbdfe3;
+  --twin-muted:#4b6469;
+  --twin-paper:#fffdf7;
+  color:var(--twin-ink);
+  font-family:Manrope,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  max-width:1550px;
+  margin:auto;
+}
+html.agromax-ui .living-shell.season-top-shell.studio-page-twin .studio-content { max-width:1600px; padding:10px clamp(12px,2.4vw,36px) 28px; }
+.studio-shell .twin-workbench button {
+  display:inline-flex; gap:7px; align-items:center; justify-content:center; min-height:42px;
+  padding:7px 12px; color:#193e3c; background:#f8fcfd; border:1px solid #b8d4da; border-radius:8px;
+  font:700 12px/1.3 Manrope,system-ui,sans-serif; cursor:pointer;
+}
+.studio-shell .twin-workbench button:hover:not(:disabled) { filter:brightness(.95); }
+.twin-workbench button:disabled { opacity:.55; cursor:not-allowed; }
+.twin-workbench :focus-visible { outline:2px solid #1586b5; outline-offset:3px; }
+.twin-workbench-hero {
+  display:flex; align-items:end; gap:20px; flex-wrap:wrap; justify-content:space-between;
+  padding:clamp(20px,3vw,40px); min-height:158px; border-radius:17px 17px 0 0;
+  background:linear-gradient(90deg,#e4f4fc 5%,#e4f4fcf9 44%,#e4f4fca8 72%,#e4f4fc57),
+    url('/visuals/intelligence-wheat.webp') right 33%/cover;
+}
+.studio-shell .twin-workbench-hero h1 { color:#183c36; margin:0; font:800 clamp(33px,4vw,53px)/1 Manrope,sans-serif; letter-spacing:-.06em; }
+.twin-workbench-hero p { margin:8px 0 0; }
+.twin-workbench-hero label { display:grid; gap:6px; min-width:0; font-size:12px; font-weight:750; }
+.twin-workbench select { max-width:100%; min-height:40px; background:#fffdf9; color:#193e3c; border:1px solid var(--twin-line); border-radius:8px; padding:6px 10px; }
+.twin-workbench-hero select { width:min(260px,76vw); }
+.studio-shell .twin-workbench-hero nav { display:flex; width:auto; flex:0 1 auto; align-items:center; gap:5px; flex-wrap:wrap; }
+.studio-shell .twin-workbench-hero nav button { width:auto; }
+.twin-band { padding:clamp(16px,2.5vw,34px); background:#f5fbfd; border-top:1px solid #d9e7e9; scroll-margin-top:88px; }
+.twin-band > header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:15px; }
+.twin-band > header svg { color:#19655c; }
+.studio-shell .twin-band h2,.studio-shell .twin-band h3 { color:var(--twin-ink); letter-spacing:-.04em; }
+.studio-shell .twin-band h2 { margin:0; font-size:clamp(23px,2.6vw,37px); }
+.studio-shell .twin-band h3 { margin:0 0 10px; font-size:clamp(17px,1.8vw,25px); }
+.twin-band > header p { margin:0; color:var(--twin-muted); font-size:13px; }
+.twin-setup-grid,.twin-validation-grid { display:grid; grid-template-columns:minmax(0,1.95fr) minmax(0,1fr); gap:14px; align-items:start; }
+.twin-geo,.twin-input-ledger,.twin-measurements { border:1px solid var(--twin-line); border-radius:13px; overflow:hidden; min-width:0; background:var(--twin-paper); }
+.twin-geo-tools { display:flex; gap:5px; padding:8px; flex-wrap:wrap; background:#e5f3f6; }
+.studio-shell .twin-geo-tools button[aria-pressed=true] { color:#fff; background:#14545b; }
+.twin-geo .spatial-workbench { margin:0; border:0; background:#f8fbfa; }
+.twin-geo .spatial-workbench-header { padding:6px 10px; min-height:0; justify-content:end; }
+.twin-geo .spatial-workbench-header > div:first-child { display:none; }
+.twin-geo .spatial-stage { height:clamp(330px,36vw,470px); min-height:0; }
+.twin-geo .spatial-stage:fullscreen { height:100%; }
+.twin-geo .spatial-readout,.twin-geo .spatial-footer { padding:10px 12px; }
+.twin-input-ledger,.twin-measurements { padding:clamp(13px,1.7vw,21px); }
+.twin-input-ledger details,.twin-extra { border:1px solid var(--twin-line); border-radius:8px; padding:0 12px; margin-top:8px; background:#f7faf7; }
+.twin-workbench summary { padding:11px 0; cursor:pointer; font-size:13px; font-weight:770; }
+.twin-input-ledger summary svg { margin:0 8px 0 3px; vertical-align:middle; color:#217468; }
+.twin-input-ledger summary span { margin-left:8px; color:#456b71; }
+.twin-input-ledger details p,.twin-measurements p { color:var(--twin-muted); font-size:13px; }
+.twin-input-ledger details button { margin-bottom:10px; }
+.twin-context-strip { margin-top:12px; padding:10px 13px; background:#dceff2; border-radius:9px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; font-size:12px; }
+.twin-context-strip span { display:inline-flex; align-items:center; gap:7px; }
+.studio-shell .twin-context-strip button { margin-left:auto; background:#ffe1b5; border-color:#edcc9e; }
+.twin-experiment { background:#e4f3fc; }
+html.agromax-ui .living-shell.cinematic-shell .twin-experiment .sim-console {
+  --sim-ink:#123c3d;
+  --sim-muted:#456671;
+  --sim-border:#c9dfe5;
+  color:var(--sim-ink); background:transparent; padding:0; border:0; margin:0;
+}
+.twin-experiment .sim-grid { grid-template-columns:minmax(210px,.72fr) minmax(0,2.25fr); }
+html.agromax-ui .twin-experiment .sim-grid > :is(.sim-main,.sim-controls,.sim-results,.twin-model-table),html.agromax-ui .living-shell.cinematic-shell .twin-experiment .sim-proposal { padding:14px; color:#153f46; border:1px solid var(--twin-line); border-radius:11px; background:#fbfdfb; }
+.twin-experiment .sim-grid > .sim-results,.twin-experiment .twin-model-table { grid-column:2; }
+html.agromax-ui .living-shell.cinematic-shell .twin-experiment :is(.sim-plot,.sim-wait,.sim-timeline) { background:#f3f9fb; color:#153f46; }
+.twin-experiment .sim-plot svg text { fill:#385867; }.twin-experiment .sim-plot svg line { stroke:#b8cdd5; }
+.twin-experiment .sim-plot svg .sim-cursor { stroke:#486c80; }
+.twin-experiment .sim-series-a { color:#24854b; }.twin-experiment .sim-series-b { color:#147ee6; }
+html.agromax-ui .twin-experiment .sim-controls :is(input,select) { background:#fff; color:#163f42; border-color:#c4d9df; color-scheme:light; }
+.studio-shell .twin-experiment .sim-run { background:#09535b; color:white; }
+.twin-experiment .sim-error { color:#9c3c23!important; }
+.twin-day-values { display:flex; gap:15px; font-weight:800; color:#24854b; }.twin-day-values span{color:#1570c9}
+.twin-model-table,.twin-measurements { overflow-wrap:anywhere; }
+.twin-model-table table,.twin-measurements table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+.twin-model-table caption { text-align:left; font-weight:800; padding-bottom:9px; }
+.twin-workbench :is(.twin-model-table,.twin-measurements) :is(td,th) { padding:7px 6px; border-bottom:1px solid var(--twin-line); }
+.twin-model-table thead th { background:#e0edf2; }.twin-model-table p { font-size:11px; margin-bottom:0; }
+.twin-link-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.twin-validation { background:#fcf9f1; border-radius:0 0 16px 16px; }
+.twin-measurements svg { width:100%; display:block; }.twin-measurements line { stroke:#bed2d8; }.twin-measurements circle { fill:#2d8d62; stroke:white; stroke-width:1.5; }.twin-measurements text { fill:#47676b; font-size:11px; }
+.twin-readings > div { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--twin-line); font-size:13px; }.twin-readings dd { margin:0; text-align:end; }
+.twin-empty { padding:20px; margin:0; color:#44636a; background:#eef7f9; }
+@media(max-width:850px) {
+ .twin-setup-grid,.twin-validation-grid,.twin-experiment .sim-grid { grid-template-columns:minmax(0,1fr); }
+ .twin-experiment .sim-grid > :is(.sim-results,.twin-model-table) { grid-column:1; order:4; }
+ .twin-geo .spatial-stage { height:340px; }
+}
+@media(max-width:520px) {
+ .twin-geo .spatial-control-deck { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .twin-geo .spatial-control-deck label { min-width:0; }
+ .twin-context-strip button { width:100%; }
+}

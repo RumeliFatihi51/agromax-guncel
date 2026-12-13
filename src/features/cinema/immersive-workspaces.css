@@ -1,0 +1,322 @@
+/* Editorial working surfaces. Controls, status colors and map layers retain
+   their own styles. Media is context, never a substitute for measured data. */
+html.agromax-ui .living-shell.cinematic-shell .studio-content {
+  --edition-line: #74837440;
+  --edition-paper: #f1f0e5;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-primary-nav .studio-nav-link {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #dbe9ca17;
+  background: transparent;
+  padding-inline: 16px;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-primary-nav .studio-nav-link.is-active {
+  color: #eff5c9;
+  background: linear-gradient(90deg, #d7e8af19, transparent);
+  box-shadow: inset 2px 0 #d7e8af;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-primary-nav .studio-nav-link.is-active .canopy-nav-icon,
+html.agromax-ui .living-shell.cinematic-shell .studio-primary-nav .studio-nav-link.is-active .nav-copy > small {
+  color: #d5e3ae;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-primary-nav .studio-nav-link:hover {
+  transform: none;
+  background-color: #d7e8af0a;
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-section-nav {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--edition-line);
+  border-radius: 0;
+  padding: 0 0 12px;
+  gap: 18px;
+  box-shadow: none;
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-section-nav button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 2px;
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-section-nav button[aria-current="page"] {
+  color: #153b30;
+  font-weight: 800;
+}
+
+/* Open typography and a photographic cut replace the repeated banner box. */
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.workspace-heading, .studio-page-title):has(> .scene-header-media) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) {
+  --opening-paper: #edf0e5;
+  --opening-ink: #183c31;
+  --opening-muted: #4e6258;
+  --opening-accent: #456b48;
+  --opening-media-width: 49%;
+  --opening-fade: linear-gradient(90deg, var(--opening-paper), transparent 20%);
+  min-height: clamp(270px, 27vw, 390px);
+  padding: 36px 52% 36px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: clip;
+  align-content: center;
+  margin-bottom: 28px;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) :is(h1, h2) {
+  font-size: clamp(34px, 3.8vw, 64px);
+  font-weight: 650;
+  line-height: 1.04;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  max-width: 17ch;
+  color: var(--opening-ink);
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) p {
+  color: var(--opening-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  max-width: 45ch;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) :is(.px-kicker, .workspace-eyebrow, .filiz-stage-kicker) {
+  color: var(--opening-accent);
+}
+html.agromax-ui .living-shell.cinematic-shell .scene-header-media {
+  border-radius: 48% 3px 3px 3px;
+  inset-block: 8px;
+}
+html.agromax-ui .living-shell.cinematic-shell .scene-header-media::after {
+  background: linear-gradient(0deg, #0d281e35, transparent 55%);
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-scene[data-stage="ledger"] :has(> .scene-header-media),
+html.agromax-ui .living-shell.cinematic-shell .workspace-scene[data-stage="folio"] :has(> .scene-header-media) {
+  --opening-ink: #483b2e;
+  --opening-muted: #695c4d;
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-scene:is([data-stage="ledger"], [data-stage="folio"]) .scene-header-media {
+  border-radius: 2px;
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-scene[data-stage="orbit"] .scene-header-media {
+  border-radius: 50% 50% 3px 3px;
+}
+html.agromax-ui .living-shell.cinematic-shell .workspace-scene[data-stage="exchange"] .scene-header-media {
+  border-radius: 3px 3px 50% 3px;
+}
+
+/* Unboxed information hierarchy, with strong rules between actual sections. */
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(
+  .px-surface, .terra-surface, .records-panel, .business-register,
+  .cost-breakdown, .field-comparison-table, .report-create,
+  .business-settings-section, .integration-register, .workspace-metric) {
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--edition-line);
+  background: transparent;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-surface, .terra-surface, .business-settings-section, .records-panel) {
+  padding: 24px 0;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.workspace-section-heading, .terra-heading, .panel-head) {
+  padding-block: 12px;
+  border-bottom: 1px solid var(--edition-line);
+  margin-bottom: 18px;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.workspace-metric-value, .business-money-summary strong) {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.055em;
+  font-weight: 550;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-metric {
+  padding: 22px 16px 18px 0;
+  border-inline-end: 1px solid var(--edition-line);
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-table-wrap, .terra-table, .business-register, .field-comparison-table) {
+  border-radius: 0;
+  box-shadow: none;
+  background: #fffcf37a;
+  font-variant-numeric: tabular-nums;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-table-wrap, .terra-table, .business-register) :is(td, th) {
+  padding-block: 16px;
+  border-color: var(--edition-line);
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-table-wrap, .terra-table, .business-register) thead th {
+  background: #243f3310;
+  font-size: 11px;
+  letter-spacing: .05em;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-table-wrap, .terra-table, .business-register) tbody tr:hover {
+  background: #dfe8d760;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :is(.px-context-bar, .fields-toolbar, .terra-context) {
+  background: transparent;
+  border: 0;
+  border-block: 1px solid var(--edition-line);
+  border-radius: 0;
+  padding: 16px 0;
+  box-shadow: none;
+}
+html.agromax-ui .living-shell.cinematic-shell .px-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  counter-reset: source-entry;
+}
+html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 2fr);
+  gap: 12px 24px;
+  align-items: start;
+}
+html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface > h2 { font-size: 25px; margin: 0; }
+html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface > p { margin: 0; }
+html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface > a { grid-column: 3; }
+
+/* Filiz is a conversation with a vertical living portrait, not a dashboard. */
+@media (min-width: 1080px) {
+  html.agromax-ui .living-shell.cinematic-shell .filiz-workbench {
+    grid-template-columns: minmax(240px, .72fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: 32px;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene="assistant"] .filiz-stage {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    min-height: 680px;
+    padding: 36px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: space-between;
+    border-radius: 160px 160px 8px 8px;
+    background: #173e2e;
+    --opening-ink: #f3f4df;
+    --opening-muted: #e6ecd9;
+    --opening-accent: #e2edba;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-stage-identity { padding-top: 190px; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-stage .scene-header-media {
+    width: 100%; inset: 0; border-radius: inherit;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-stage .scene-header-media::after {
+    background: linear-gradient(0deg, #112b20f5, #112b20a8 55%, #112b2020);
+  }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-workbench > :not(.filiz-stage) { grid-column: 2; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-workbench .filiz-research { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-workbench .filiz-research > * { grid-area: auto; }
+}
+html.agromax-ui .living-shell.cinematic-shell .filiz-workbench .filiz-composer { border-top: 0; }
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene="assistant"] :is(.filiz-composer, .filiz-source-drawer) {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] .spatial-workbench {
+  border-radius: 2px;
+  border: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+html.agromax-ui .living-shell.cinematic-shell .filiz-chat-log {
+  background: transparent; border: 0; padding-inline: 0; min-height: 180px;
+}
+html.agromax-ui .living-shell.cinematic-shell .filiz-query-starters button {
+  border-radius: 30px; padding: 10px 16px; background: transparent;
+}
+html.agromax-ui .living-shell.cinematic-shell .filiz-question-form textarea {
+  border-radius: 16px 16px 0 16px; background: #fffdf7;
+}
+
+/* Twin is a terrain instrument. Its opening is deliberately compact. */
+html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] .twin-deck:has(> .scene-header-media) {
+  min-height: 180px; padding: 20px 0; margin-bottom: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px;
+}
+html.agromax-ui .living-shell.cinematic-shell .twin-deck .scene-header-media {
+  width: 30%; opacity: .36; border-radius: 80% 0 0 0;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .twin-deck-copy > span { color: #476342; }
+html.agromax-ui .living-shell.cinematic-shell .twin-deck-actions {
+  border-top: 0; padding-top: 0; gap: 12px;
+}
+html.agromax-ui .living-shell.cinematic-shell .twin-deck-actions button {
+  background: #f5f6eb; color: #1b4334; border: 1px solid #69836b48; border-radius: 28px; padding: 12px 18px;
+}
+html.agromax-ui .living-shell.cinematic-shell .twin-deck-actions button[aria-pressed="true"] {
+  background: #254b3c; color: #f8f5e3;
+}
+html.agromax-ui .living-shell.cinematic-shell .sim-console {
+  border: 0; border-radius: 0; padding: 28px; margin-top: 24px;
+  background: #122f29;
+}
+html.agromax-ui .living-shell.cinematic-shell .sim-heading { margin-bottom: 26px; }
+html.agromax-ui .living-shell.cinematic-shell :is(.sim-controls, .sim-results, .sim-plot, .sim-wait, .sim-proposal) {
+  border: 0; border-top: 1px solid #77988b50; border-radius: 0; background: transparent; padding: 18px 0;
+}
+html.agromax-ui .living-shell.cinematic-shell .sim-grid { gap: 24px; }
+html.agromax-ui .living-shell.cinematic-shell .sim-map { border-radius: 2px; }
+
+/* Research uses a broad notebook column and an inset input margin. */
+html.agromax-ui .living-shell.cinematic-shell .terra-grid {
+  grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr); gap: 40px;
+}
+html.agromax-ui .living-shell.cinematic-shell .terra-grid > :nth-child(2) {
+  border-inline-start: 1px solid var(--edition-line); padding-inline-start: 24px;
+}
+html.agromax-ui .living-shell.cinematic-shell .terra-chart {
+  background: #e0e8d9; border: 0; border-radius: 0; padding: 24px;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .terra .terra-nav {
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px 20px;
+  padding: 0; background: transparent; border-radius: 0;
+}
+html.agromax-ui .living-shell.cinematic-shell .studio-content .terra .terra-nav button {
+  width: auto; flex: 0 1 auto; border-radius: 0; background: transparent;
+  color: #294c3a; padding: 12px 0; box-shadow: none;
+}
+html.agromax-ui .living-shell.cinematic-shell .flight-planner-map { border-radius: 2px; box-shadow: none; }
+html.agromax-ui .living-shell.cinematic-shell .flight-planner-settings { border-radius: 0; box-shadow: none; }
+
+@media (max-width: 1079px) {
+  html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) {
+    min-height: 260px; padding-right: 45%; --opening-media-width: 42%;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .terra-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  html.agromax-ui .living-shell.cinematic-shell .terra-grid > :nth-child(2) { border-inline: 0; padding-inline-start: 0; }
+}
+@media (max-width: 640px) {
+  html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) {
+    min-height: 190px; padding: 22px 0; --opening-media-width: 44%; margin-bottom: 16px;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .scene-header-media { opacity: .18; border-radius: 50% 0 0 0; }
+  html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene] :has(> .scene-header-media) :is(h1, h2) {
+    font-size: 38px; max-width: 18ch;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .workspace-section-nav { gap: 18px; }
+  html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface > a { grid-column: auto; }
+  html.agromax-ui .living-shell.cinematic-shell .sim-console { padding: 18px 12px; }
+  html.agromax-ui .living-shell.cinematic-shell .sim-grid { gap: 16px; }
+  html.agromax-ui .living-shell.cinematic-shell .twin-deck-actions button { flex: 1 1 44%; padding: 10px; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-stage { --opening-ink: #183c31; --opening-muted: #4e6258; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-stage-status { position: static; justify-self: start; }
+  html.agromax-ui .living-shell.cinematic-shell .filiz-workbench .filiz-chat-log:has(> .filiz-chat-empty) {
+    min-height: 60px; height: auto; padding-block: 8px;
+  }
+  html.agromax-ui .living-shell.cinematic-shell .studio-content .workspace-scene[data-scene="assistant"] .filiz-stage {
+    min-height: 150px; margin-bottom: 0; padding-block: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface { transition: padding-left 220ms ease, background-color 220ms ease; }
+  html.agromax-ui .living-shell.cinematic-shell .px-sources > .px-surface:hover { padding-left: 12px; background: #dbe5d935; }
+}
+

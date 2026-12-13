@@ -1,0 +1,49 @@
+.agromax-renewed .studio-content { position: relative; }
+.workspace-light-cut {
+  --cut-tint: #7caa99;
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: clip;
+  opacity: 0;
+  pointer-events: none;
+}
+.workspace-light-cut:is([data-route="satellite"],[data-route="field-studio"],[data-route="flight"],[data-route="weather"],[data-route="assistant"],[data-route="earth-network"]) { --cut-tint: #70a8c6; }
+.workspace-light-cut:is([data-route="reports"],[data-route="history"],[data-route="finance"],[data-route="economics"]) { --cut-tint: #c49c64; }
+.workspace-light-cut::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 6%, var(--cut-tint) 54%, transparent 97%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-light-cut { animation: workspace-cut-light 520ms ease-out both; }
+  .workspace-light-cut::after { animation: workspace-cut-travel 500ms cubic-bezier(.2,.64,.28,1) both; }
+  .agromax-renewed :is(.studio-topbar,.agromax-subnav,.studio-content) :is(button, a[role="button"], summary):not(:disabled) {
+    transition: background-color 170ms ease, color 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+  }
+  .agromax-renewed :is(.studio-topbar,.agromax-subnav,.studio-content) :is(button, summary):not(:disabled):active {
+    box-shadow: inset 0 0 0 2px #668eaa68;
+  }
+  .agromax-renewed :is(.season-home-nav,.agromax-subnav) [aria-current="page"] {
+    animation: workspace-selected 240ms ease-out;
+  }
+  .agromax-renewed .studio-content :is(details[open] > :not(summary),[role="tabpanel"],[data-motion-reveal],.filiz-chat-turn,.business-action-status) {
+    animation: workspace-reveal 230ms cubic-bezier(.2,.68,.26,1) backwards;
+  }
+  .agromax-renewed .studio-content :is(dialog[open],.modal-backdrop > [role="dialog"]) {
+    animation: workspace-dialog-enter 240ms cubic-bezier(.19,.68,.29,1) backwards;
+  }
+  .agromax-renewed .studio-content dialog[open]::backdrop { animation: workspace-backdrop 200ms ease-out backwards; }
+  .agromax-renewed .filiz-ai-console .filiz-stage::before {
+    animation: workspace-hero-focus 820ms cubic-bezier(.16,.68,.24,1) backwards;
+  }
+}
+@keyframes workspace-cut-light { 0%,100% { opacity: 0; } 22%,62% { opacity: .85; } }
+@keyframes workspace-cut-travel { from { transform: translateX(-52%); } to { transform: translateX(25%); } }
+@keyframes workspace-selected { from { box-shadow: inset 0 -2px 0 #729c86; } to { box-shadow: inset 0 -2px 0 transparent; } }
+@keyframes workspace-reveal { from { opacity: .58; } to { opacity: 1; } }
+@keyframes workspace-dialog-enter { from { opacity: .6; } to { opacity: 1; } }
+@keyframes workspace-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes workspace-hero-focus { from { transform: scale(1.045); opacity: .66; } to { transform: scale(1); opacity: 1; } }

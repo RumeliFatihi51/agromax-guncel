@@ -1,0 +1,97 @@
+import { expect, test } from "@playwright/test";
+
+test("prepares a season, compares expenses, and opens the same record in all three workspaces and Filiz", async ({page},info)=>{
+  const field=(info.project.name==="mobile"?"b":"a").repeat(32);
+  await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
+  await page.goto("/?account=existing");
+  await page.getByLabel("E-posta adresiniz").fill(info.project.name+"@example.invalid");
+  await page.getByLabel("Şifreniz",{exact:true}).fill("browser-fixture-password-123");
+  await page.getByRole("button",{name:"Platforma giriş yap"}).click();
+  await expect(page.locator(".filiz-companion-trigger")).toBeVisible();
+  await page.goto("/#twin?field="+field);
+  const desk=page.getByRole("region",{name:"Sezon İkizi",exact:true});
+  await desk.getByRole("button",{name:"Sezon planı hazırla"}).click();
+  await desk.getByLabel("Çalışma adı").fill("Kışlık buğday çalışma planı");
+  for(const [plan,expense] of [["Mevcut plan","1500"],["Alternatif plan","1200"]]) {
+    await desk.getByRole("button",{name:plan,exact:true}).click();
+    await desk.getByRole("button",{name:"İş veya gider ekle"}).click();
+    await desk.getByLabel("İş adı").fill("Tohum ve ekim");
+    await desk.getByLabel("Gider türü").selectOption("seed");
+    await desk.getByLabel("Planlanan gider (₺)").fill(expense);
+  }
+  const response=page.waitForResponse(res=>res.url().endsWith("/learning/season-twin")&&res.request().method()==="POST");
+  await desk.getByRole("button",{name:"Hesapla ve karşılaştır"}).click();
+  const saved=await response;
+  expect(saved.status(),await saved.text()).toBe(201);
+  const {run}=await saved.json();
+  await expect(desk.getByText(/Referansa göre fark.*300,00/)).toBeVisible();
+  await desk.getByRole("button",{name:"Ekonomi",exact:true}).click();
+  await expect(page).toHaveURL(new RegExp("#economics.*"+run.id));
+  await expect(desk.getByText("Kışlık buğday çalışma planı",{exact:true})).toBeVisible();
+  await desk.getByRole("button",{name:"Senaryolar",exact:true}).click();
+  await expect(page).toHaveURL(new RegExp("#scenarios.*"+run.id));
+  await expect(desk.getByText(/Referansa göre fark.*300,00/)).toBeVisible();
+  expect(await desk.evaluate(node=>node.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
+  const memory=page.locator(".decision-memory");
+  await memory.locator(":scope > summary").click();
+  await expect(memory.getByRole("heading",{name:"Kışlık buğday çalışma planı"})).toBeVisible();
+  await memory.getByRole("button",{name:"Yeniden değerlendirmeyi sıraya al"}).click();
+  await expect(memory.getByRole("status").filter({hasText:"İstek kaydedildi"})).toBeVisible();
+  await expect(memory.getByText("Yeniden inceleme isteği",{exact:true})).toBeVisible();
+  await memory.getByText("Kaynaklar ve sürümler",{exact:true}).click();
+  await expect(memory.getByText("Hesap penceresi",{exact:true})).toBeVisible();
+  await expect(memory.getByText("Parsel sınırı",{exact:true})).toBeVisible();
+  await memory.getByText("Karar inceleme kuyruğu",{exact:true}).click();
+  await expect(memory.getByText("Bu görünümde inceleme yok.",{exact:true})).toBeVisible();
+  await memory.getByText("Karar gerekçeleri",{exact:true}).click();
+  await expect(memory.getByRole("combobox",{name:"Karar adımı"})).toBeVisible();
+  await memory.getByText("Planın ekip ve ekipman durumu",{exact:true}).click();
+  await expect(memory.getByText("Bu koşum için kaynak denetimi bekleniyor.",{exact:true}).or(
+    memory.getByText("Gelecek iş yok",{exact:true})).or(memory.getByText("Çakışma bulunmadı",{exact:true}))).toBeVisible();
+  await memory.getByText("Geçmiş bir ana dön",{exact:true}).click();
+  await memory.getByLabel("Tarih ve saat · İstanbul").fill("2020-01-01T10:00");
+  await memory.getByRole("button",{name:"Geçmişi getir"}).click();
+  await expect(memory.getByText("Seçilen ana kadar kayıtlı karar durumu bulunamadı.",{exact:true})).toBeVisible();
+  await expect(memory.getByRole("button",{name:"Dökümü indir"})).toBeVisible();
+  const recent=new Date(Date.now()+3*60*60*1000).toISOString().slice(0,19).replace(/:00$/,"");
+  await memory.getByLabel("Tarih ve saat · İstanbul").fill(recent);
+  await memory.getByRole("button",{name:"Geçmişi getir"}).click();
+  await expect(memory.getByRole("button",{name:"O tarihteki koşumu aç"})).toBeVisible();
+  expect(await memory.evaluate(node=>node.getBoundingClientRect().right<=innerWidth+1)).toBe(true);
+  await memory.screenshot({path:info.outputPath("decision-memory.png")});
+  await desk.screenshot({path:info.outputPath("season-twin.png")});
+  const linked=await page.request.get("/api/v1/assistant/brief?screen=scenarios&fieldId="+field+"&seasonTwin="+run.id);
+  expect(linked.ok(),await linked.text()).toBe(true);
+  expect((await linked.json()).findings.some((row:{fact?:{source:string}})=>row.fact?.source==="season-twin:"+run.id)).toBe(true);
+  await page.goto("/#intelligence?field="+field);
+  await page.locator(".agromax-context-route > summary").click();
+  await memory.getByText("İşletme genelinde kararlar",{exact:true}).click();
+  await memory.getByRole("combobox",{name:"Görünüm",exact:true}).selectOption("watching");
+  await expect(memory.getByRole("button",{name:"Karar hafızasını aç",exact:true})).toBeVisible();
+  await memory.getByRole("button",{name:"Karar hafızasını aç",exact:true}).click();
+  await expect(memory.getByRole("heading",{name:"Kışlık buğday çalışma planı"})).toBeVisible();
+  const day = new Date(Date.now()+3*60*60*1000).toISOString().slice(0,10);
+  const cost = await page.request.post("/api/v1/records/cost",{
+    headers:{Origin:new URL(page.url()).origin},
+    data:{fieldId:field,date:day,title:"Karar zinciri tarayıcı gideri",category:"labor",amountMinor:12500,currency:"TRY"},
+  });
+  expect(cost.status(),await cost.text()).toBe(201);
+  const expense=await cost.json();
+  await page.goto("/#finance?field="+field);
+  const row=page.getByRole("row").filter({hasText:"Karar zinciri tarayıcı gideri"});
+  await row.getByText("Kayıt ayrıntıları",{exact:true}).click();
+  await row.getByRole("button",{name:"Karar zincirini aç"}).click();
+  await expect(page).toHaveURL(new RegExp("memory-expense.*"+expense.id+"|"+expense.id+".*memory-expense"));
+  const dossier=page.locator(".decision-dossier");
+  await expect(dossier.getByText("Yeni gider",{exact:true})).toBeVisible();
+  await expect(dossier.getByText("Sürüm 1",{exact:false})).toBeVisible();
+  const [proof]=await Promise.all([page.waitForEvent("download"),dossier.getByRole("button",{name:"Son sayfanın kanıt dosyasını indir"}).click()]);
+  expect(proof.suggestedFilename()).toMatch(/^agromax-karar-zinciri-[a-f0-9]{12}\.json$/);
+  await dossier.getByLabel("O ana kadar · İstanbul").fill("2020-01-01T10:00");
+  await dossier.getByRole("button",{name:"Tarihe dön"}).click();
+  await expect(dossier.getByText("Bu kaynak için kaydedilmiş karar olayı bulunmadı.",{exact:true})).toBeVisible();
+  await dossier.getByRole("button",{name:"Güncel olaylara dön"}).click();
+  await expect(dossier.getByText("Yeni gider",{exact:true})).toBeVisible();
+  expect(await dossier.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+  await dossier.screenshot({path:info.outputPath("decision-dossier.png")});
+});

@@ -1,0 +1,13 @@
+.spatial-entry{box-sizing:border-box;width:100%;display:flex;gap:13px;align-items:center;text-align:start;padding:12px 16px;margin:10px 0;border:1px solid #467363;border-radius:16px;background:radial-gradient(ellipse at 14% -35%,#467760 0%,transparent 67%),linear-gradient(110deg,#15362d,#102922);color:#f6faf2;font:inherit;min-height:58px;cursor:pointer;transition:background-color .18s,border-color .18s;box-shadow:0 6px 16px #0a2c2318}
+.spatial-entry:hover,.spatial-entry[aria-pressed=true]{border-color:#b5de91;background-color:#2d573c}
+.spatial-entry:focus-visible{outline:3px solid #7fa26b;outline-offset:3px}
+.spatial-entry>svg:last-child{margin-inline-start:auto;flex-shrink:0;color:#d3efad}
+.spatial-entry-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;background:#dceeaf20;color:#d8f0b1;border-radius:10px}
+.spatial-entry strong,.spatial-entry small{display:block;color:inherit}
+.spatial-entry small{margin-top:2px;font-size:.79rem;color:#c8decd}
+.spatial-entry[data-inline]{width:auto;margin:0;padding:5px 11px;min-height:42px;border-radius:11px;font-size:.8rem;display:inline-flex}
+.spatial-entry[data-inline] .spatial-entry-icon{width:26px;height:26px}
+.spatial-entry[data-inline] .spatial-entry-icon svg{width:16px;height:16px}
+.spatial-entry-row{display:flex;gap:10px;flex-wrap:wrap}
+.spatial-entry-row>.spatial-entry{flex:1 1 230px;margin:5px 0}
+@media (prefers-reduced-motion:reduce){.spatial-entry{transition:none}}

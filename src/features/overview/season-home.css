@@ -1,0 +1,162 @@
+
+.season-home {
+  --season-map-height: clamp(260px, 26vw, 385px);
+  --home-gap: clamp(16px, 2vw, 30px);
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(12px, 1.6vw, 25px) clamp(8px, 1.1vw, 18px);
+  display: grid;
+  gap: var(--home-gap);
+}
+.season-home-hero, .season-home-field-grid, .season-home-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: var(--home-gap);
+  align-items: stretch;
+}
+.season-home-lower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.season-home-welcome, .season-home .season-home-weather {
+  position: relative;
+  border-radius: var(--ag-radius-large, 26px);
+  text-align: start;
+}
+.season-home-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(24px, 3.8vw, 64px);
+  min-height: clamp(286px, 29vw, 395px);
+  color: #f6f8ed;
+  background: linear-gradient(92deg, #122d23 2%, #163329ee 33%, #183428a6 66%, #17332a37),
+    url("/visuals/films/tarim2/dawn.webp") 62% 59% / cover #1f3b2d;
+  box-shadow: 0 12px 32px #1f34281c;
+}
+.season-home .season-home-date {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin: 0 0 18px;
+  color: #e1e7d3;
+  font-size: .82rem;
+  font-weight: 700;
+}
+html.agromax-ui .agromax-renewed .season-home-welcome h1 {
+  font: 790 clamp(2.15rem, 4.65vw, 4.65rem)/1.03 var(--font-ui);
+  letter-spacing: -.065em;
+  color: #fcfcf3;
+  margin: 0 0 18px;
+  overflow-wrap: anywhere;
+}
+html.agromax-ui .agromax-renewed .season-home-status h2 {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font: 760 clamp(1rem, 1.6vw, 1.36rem)/1.35 var(--font-ui);
+  letter-spacing: -.025em;
+  color: #f0f8dd;
+  margin: 0 0 7px;
+}
+.season-home-status h2 svg { flex: none; color: #bfda98; margin-top: 2px; }
+.season-home-status p { color: #edf0e4; margin: 0; line-height: 1.58; max-width: 52ch; font-size: .91rem; }
+.season-home-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+.season-home-hero-actions > small { color: #e5ebd9; }
+html.agromax-ui .agromax-renewed .season-home-cta {
+  display: inline-flex; justify-content: space-between; align-items: center; gap: 14px;
+  min-height: 46px; padding: 8px 16px; border: 1px solid #f0f2df;
+  background: #f5f6e8; color: #1d3b2c; border-radius: 12px; font-size: .87rem; font-weight: 800;
+}
+html.agromax-ui .agromax-renewed .season-home-cta:hover { background: #e2eccb; color: #153226; }
+html.agromax-ui .agromax-renewed .season-home-weather {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 12px;
+  width: 100%; margin: 0; padding: clamp(20px, 2.65vw, 39px);
+  border: 1px solid #cfdfdc; color: #1f3b38;
+  background: linear-gradient(103deg, #ebf6f3 0%, #e6f1efed 45%, #d7e9e9c2 100%),
+    url("/visuals/weather-horizon-v2.png") 70% 56% / cover #e5f1f1;
+  box-shadow: 0 10px 28px #163b3110;
+}
+html.agromax-ui .agromax-renewed .season-home-weather:hover { border-color: #779f98; }
+.home-weather-heading, .home-weather-parcel, .home-weather-facts, .home-weather-facts > span { display: flex; align-items: center; gap: 7px; }
+.home-weather-heading { justify-content: space-between; font-weight: 800; }
+.home-weather-parcel { color: #3d5957; overflow-wrap: anywhere; }
+.home-weather-main { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-block: 4px; }
+.home-weather-main div { display: grid; gap: 3px; font-weight: 750; }
+.home-weather-main strong { font-size: clamp(3rem, 5.1vw, 5.65rem); font-weight: 680; line-height: .96; letter-spacing: -.075em; }
+.home-weather-main svg { color: #3b6c68; flex: none; }
+.home-weather-facts { flex-wrap: wrap; gap: 8px 16px; font-size: .78rem; }
+.home-weather-facts span { border: 1px solid #b6cbc6; background: #fbfffc8c; border-radius: 8px; padding: 5px 8px; }
+.season-home-weather p { color: #284b45; margin: 0; padding-top: 11px; border-top: 1px solid #92b6b0; font-size: .86rem; }
+.home-weather-source { color: #426760; font-size: .73rem; }
+.season-home-field-grid > section, .season-home-lower > section {
+  min-width: 0;
+  padding: clamp(15px, 2vw, 25px);
+  border: 1px solid var(--ag-line, #d8e2da);
+  background: var(--ag-surface, #ffffff);
+  border-radius: var(--ag-radius-large, 26px);
+}
+.season-home-field-head, .season-home-section-head, .season-home-field > footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+}
+.season-home-field-head, .season-home-section-head { margin: 0 0 16px; }
+.season-home-field-head label { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 7px; color: #4b6b5a; }
+.season-home-field-head label svg { flex: none; }
+html.agromax-ui .agromax-renewed .season-home-field-head select {
+  width: auto; min-width: 120px; max-width: min(42vw, 245px); min-height: 42px;
+  background: #f5f8f4; border: 1px solid var(--ag-line, #d8e2da); border-radius: 10px;
+}
+html.agromax-ui .agromax-renewed .season-home :is(.season-home-field-head, .season-home-section-head) h2 {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font: 800 clamp(1.13rem, 1.6vw, 1.55rem)/1.2 var(--font-ui);
+  letter-spacing: -.045em; color: var(--ag-ink, #203825);
+}
+html.agromax-ui .agromax-renewed .season-home :is(.season-home-section-head button,.home-inline-action) {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 2px;
+  border: 0; background: transparent; color: #315e4a; font-size: .81rem; font-weight: 800;
+}
+.season-home-map { overflow: hidden; isolation: isolate; border-radius: 16px; background: #edf1e8; }
+html.agromax-ui .season-home-map .parcel-map { border: 0; border-radius: 0; }
+.season-home-field > footer { padding-top: 12px; }
+.home-observation-trend { margin: 0 0 15px; padding: 14px; border-radius: 15px; background: #edf5ef; color: #214839; }
+.home-observation-trend figcaption { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 10px; align-items: center; font-weight: 750; font-size: .83rem; }
+.home-observation-trend figcaption strong { font-size: 1.44rem; font-variant-numeric: tabular-nums; }
+.home-observation-trend figcaption small { margin-inline-start: 5px; font-size: .68rem; color: #4a665c; }
+.home-trend-period { display: flex; align-items: center; gap: 3px; color: #4a665c; font-size: .72rem; }
+.home-observation-trend svg { display: block; }
+.home-observation-trend > svg { width: 100%; height: auto; margin-block: 8px; }
+.home-observation-trend line { stroke: #bfd5c8; stroke-dasharray: 2 3; }
+.home-observation-trend polyline { stroke: #377661; fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.home-observation-trend circle { fill: #377661; stroke: #edf5ef; stroke-width: 1; }
+.home-trend-axis { display: flex; justify-content: space-between; gap: 8px; color: #47685b; font-size: .72rem; }
+.season-home-field-head h2 + span { display: inline-block; margin-top: 3px; color: #4b6b5a; font-size: .78rem; }
+.home-observation-trend summary { min-height: 30px; cursor: pointer; font-size: .74rem; }
+.home-observation-trend dl { margin: 0; font-size: .75rem; }
+.home-observation-trend dl div { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; border-top: 1px solid #cee0d4; }
+.home-observation-trend dd { margin: 0; font-weight: 800; }
+.season-home-thumbnails { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+html.agromax-ui .season-home-observation {
+  display: grid; align-content: start; text-align: start; gap: 4px; padding: 0; border: 0;
+  background: transparent; color: var(--ag-ink, #203825); min-width: 0; overflow-wrap: anywhere;
+}
+.season-home-observation small { color: #496357; font-size: .71rem; line-height: 1.4; }
+.season-home-thumbnail { display: grid; place-items: center; aspect-ratio: 2; border-radius: 10px; overflow: hidden; background: #e8efe6; color: #4a765e; }
+.season-home-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
+.season-home-tasks ul { margin: 0; padding: 0; list-style: none; }
+html.agromax-ui .season-home-tasks li button {
+  width: 100%; display: flex; gap: 10px; align-items: center; text-align: start;
+  min-height: 48px; padding: 8px 0; background: transparent; color: #27483a; border: 0; border-top: 1px solid #e2eae3; border-radius: 0;
+}
+.season-home-tasks li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.season-home-tasks li small { display: block; color: #567365; }
+.season-home-tasks li i { width: 7px; height: 7px; border-radius: 50%; background: #b27640; }
+html.agromax-ui .agromax-renewed .season-home-filiz .dashboard-filiz { padding: 0; margin: 0; background: transparent; border: 0; min-height: 0; box-shadow: none; }
+.season-home-notice { margin: 0; }
+@media (max-width: 850px) {
+  .season-home-hero, .season-home-field-grid { grid-template-columns: minmax(0,1fr) minmax(0,.85fr); }
+}
+@media (max-width: 700px) {
+  .season-home-hero, .season-home-field-grid, .season-home-lower { grid-template-columns: minmax(0,1fr); }
+  .season-home { --season-map-height: clamp(225px, 52vw, 330px); }
+  .season-home-welcome { min-height: 272px; }
+  .season-home-field-head label { max-width: 56%; }
+  html.agromax-ui .agromax-renewed .season-home-field-head select { max-width: min(44vw, 220px); }
+}

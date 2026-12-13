@@ -1,0 +1,56 @@
+.dc-desk{margin:0 0 22px;padding:clamp(15px,2vw,24px);border:1px solid var(--line,#d3dece);border-radius:22px;background:var(--panel,#f8faf3);color:var(--ink,#213b30)}
+.dc-heading,.dc-actions,.dc-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dc-heading svg{color:#5f805a;flex:none}
+.dc-heading h2,.dc-heading p{margin:0}
+.dc-heading small{margin-left:auto;overflow-wrap:anywhere}
+.dc-panel>summary,.dc-detail>summary{cursor:pointer}
+.dc-panel>summary::-webkit-details-marker{display:none}
+.dc-panel>summary:after{content:"+";font-size:1.25rem;line-height:1;margin-left:5px}
+.dc-panel[open]>summary:after{content:"−"}
+.dc-callout{margin:14px 0;padding:14px 18px;border-radius:14px;background:var(--surface-alt,#e7efe1)}
+.dc-callout h3,.dc-callout p{margin:.35rem 0}
+.dc-status{margin-top:.65rem;font-size:.8rem}
+.dc-priorities,.dc-outlook{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin:14px 0}
+.dc-priorities article,.dc-outlook article{border:1px solid var(--line,#d3dece);padding:13px 15px;border-radius:14px;display:grid;gap:4px;align-content:start;min-width:0}
+.dc-priorities p{margin:.1rem 0}
+.dc-table{overflow-x:auto;margin:12px 0}
+.dc-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:left;min-width:490px}
+.dc-table caption{text-align:left;font-size:.82rem;margin:0 0 8px}
+.dc-table :is(th,td){padding:9px 12px;border-bottom:1px solid var(--line,#d3dece)}
+.dc-table tbody td:last-child{font-weight:650}
+.dc-detail{padding-top:10px;margin-top:12px;border-top:1px solid var(--line,#d3dece)}
+.dc-detail summary svg{vertical-align:middle;margin-right:6px}
+.dc-inputs{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:12px 0}
+.dc-inputs label{display:grid;gap:3px;font-size:.85rem}
+.dc-inputs input{width:fit-content;max-width:100%;min-height:38px}
+.dc-form fieldset{display:flex;flex-wrap:wrap;gap:10px 15px;max-height:12rem;overflow:auto;margin:12px 0;padding:10px 12px;border:1px solid var(--line,#d3dece);border-radius:10px}
+.dc-check{display:inline-flex;gap:6px;align-items:center}
+.dc-source-list code,.dc-detail code{display:block;overflow-wrap:anywhere;font-size:.76rem}
+.dc-source-list li{margin:5px 0}
+.dc-desk { border-color: #a69b7e55; background: var(--panel,#fbf8ed); box-shadow: 0 10px 30px #223b2210; }
+.dc-panel { padding: clamp(14px, 2vw, 26px); }
+.dc-panel>summary { border-radius: 16px; background: linear-gradient(105deg,#15352a,#305341); padding: 13px 16px; color: #fbf5e6; }
+.dc-panel>summary:after { margin-left: 0; }
+.dc-summary-copy { display: grid; gap: 3px; min-width: 0; }
+.dc-summary-copy strong { font-size: clamp(1rem, 1.65vw, 1.32rem); }
+.dc-summary-copy small { margin: 0; color:#e1e8d3; }
+.dc-summary-label { margin-left: auto; font-size: .82rem; color:#f3d49f; }
+.dc-emblem { display: grid; place-items: center; border-radius: 12px; width: 42px; height: 42px; background: #f1e6cb24; }
+.dc-emblem svg { color: #f3d49f; }
+.dc-verdict { padding: clamp(16px, 2.3vw, 29px); border-left: 3px solid #638260; background: linear-gradient(115deg,#dce9d4,#edf1df); color:#1e3b29; }
+.dc-verdict[data-state=needs_review],.dc-verdict[data-state=needs_data] { border-left-color: #aa7236; background: linear-gradient(115deg,#f3e3c6,#f7eddb); color:#493418; }
+.dc-verdict h3 { font-size: clamp(1.27rem, 2vw, 2rem); letter-spacing: -.035em; }
+.dc-priorities article,.dc-outlook article { border-radius: 16px; background: color-mix(in srgb,var(--panel,#f8f5e9) 90%,#76a271); }
+.dc-priorities article { border-top: 3px solid #7b946e; }
+.dc-outlook article { border-top: 2px solid #759583; }
+.dc-outlook article > strong { font-size: clamp(1.35rem, 2vw, 1.8rem); }
+.dc-table { border-radius: 14px; border:1px solid var(--line,#d3dece); }
+.dc-table caption { padding:10px 12px 0; }
+.dc-table thead { background: #71946d21; }
+.dc-table tr:last-child > * { border-bottom:0; }
+.dc-detail > summary { padding:7px 2px; font-weight:700; }
+@media(max-width:520px) {
+  .dc-summary-label { display:none; }
+  .dc-panel>summary:after { margin-left:auto; }
+  .dc-panel>summary { padding:10px; }
+}

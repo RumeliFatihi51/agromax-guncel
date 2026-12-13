@@ -1,0 +1,86 @@
+name: AgroMax QGroundControl Windows
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - name: Checkout QGroundControl 5.1.5
+        uses: actions/checkout@v7
+        with:
+          repository: mavlink/qgroundcontrol
+          ref: 3a67d31f0c36bf3fe38ec52970d250a89d0aaf67
+          fetch-depth: 0
+          persist-credentials: false
+          fetch-tags: true
+      - name: Checkout AgroMax branding
+        uses: actions/checkout@v7
+        with:
+          path: agromax
+          persist-credentials: false
+      - name: Apply branding
+        shell: pwsh
+        run: |
+          node agromax/tools/qgroundcontrol/brand.mjs .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node agromax/tools/qgroundcontrol/desktop.mjs .
+          exit $LASTEXITCODE
+      - name: Setup the upstream Windows toolchain
+        uses: ./.github/actions/build-setup
+        with:
+          qt-host: windows
+          qt-arch: win64_msvc2022_64
+          aqt-source: git+https://github.com/miurahr/aqtinstall.git@8d961e61720b3c06583517fbc68d57ec0a4e9f95
+          build-type: Release
+      - uses: ./.github/actions/cmake-configure
+        with:
+          build-dir: ${{ runner.temp }}/agromax-qgc
+          stable: 'true'
+          extra-args: >-
+            -DQGC_APP_NAME=AgroMax-QGroundControl
+            -DQGC_ORG_NAME=AgroMax
+            -DQGC_ENABLE_GST_VIDEOSTREAMING=ON
+      - uses: ./.github/actions/cmake-build
+        with:
+          build-dir: ${{ runner.temp }}/agromax-qgc
+      - uses: ./.github/actions/cmake-install
+        with:
+          build-dir: ${{ runner.temp }}/agromax-qgc
+      - name: Verify the installer payload and package desktop integration
+        shell: pwsh
+        run: |
+          $build = Join-Path $env:RUNNER_TEMP 'agromax-qgc'
+          $installer = @(Get-ChildItem -LiteralPath $build -Filter '*installer*.exe' -File)
+          if ($installer.Count -ne 1) { throw 'Expected exactly one Windows installer.' }
+          $test = Join-Path $env:RUNNER_TEMP 'agromax-qgc-install-test'
+          $result = Start-Process -FilePath $installer[0].FullName -ArgumentList '/S', "/D=$test" -Wait -PassThru -WindowStyle Hidden
+          if ($result.ExitCode -ne 0 -or !(Test-Path -LiteralPath (Join-Path $test 'bin/AgroMax-QGroundControl.exe'))) {
+            throw 'The installer did not produce a branded executable.'
+          }
+          $command = (Get-Item 'HKLM:\Software\Classes\agromax-qgc\shell\open\command').GetValue('')
+          if ($command -ne ('"' + (Join-Path $test 'bin\AgroMax-QGroundControl.exe') + '"')) {
+            throw 'The installer did not register the fixed web-to-desktop command.'
+          }
+          $out = New-Item (Join-Path $env:RUNNER_TEMP 'agromax-groundcontrol-artifact') -ItemType Directory
+          Copy-Item -LiteralPath $installer[0].FullName -Destination (Join-Path $out.FullName 'AgroMax-QGroundControl-Windows-x64.exe')
+          foreach ($runtime in @('Qt6WebEngineQuick.dll', 'QtWebEngineProcess.exe', 'qtwebenginequickplugin.dll')) {
+            if (!(Get-ChildItem -LiteralPath $test -Recurse -File -Filter $runtime)) {
+              throw "Missing packaged desktop runtime: $runtime"
+            }
+          }
+      - name: Verify the installed GUI starts
+        uses: ./.github/actions/verify-executable
+        with:
+          binary-path: ${{ runner.temp }}/agromax-qgc-install-test/bin/AgroMax-QGroundControl.exe
+          type: exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: agromax-desktop-windows-x64
+          path: ${{ runner.temp }}/agromax-groundcontrol-artifact/
+          if-no-files-found: error

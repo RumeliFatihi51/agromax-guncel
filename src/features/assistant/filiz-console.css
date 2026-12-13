@@ -1,0 +1,172 @@
+html.agromax-ui .agromax-renewed .studio-content .filiz-ai-console {
+  --filiz-ink: #192c40;
+  --filiz-muted: #526477;
+  --filiz-paper: #fdfeff;
+  --filiz-frost: #eef5fa;
+  --filiz-border: #ccdae7;
+  --filiz-blue: #264e74;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.5vw, 22px);
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  color: var(--filiz-ink);
+}
+html.agromax-ui .agromax-renewed .filiz-ai-console > * {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  min-width: 0;
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .studio-content .workspace-scene[data-scene="assistant"] .filiz-ai-console .filiz-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  grid-area: auto / 1 / auto / -1;
+  flex-direction: row;
+  margin: 0;
+  min-height: clamp(135px, 14vw, 210px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 30px;
+  padding: clamp(17px, 3vw, 40px);
+  border-radius: 22px;
+  background: #142c43;
+  color: #f4f9ff;
+}
+.filiz-ai-console .filiz-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #142c43 8%, #142c43eb 50%, #142c436c),
+    url("/visuals/films/tarim2/filiz-context.webp") 65% 49% / cover;
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .filiz-ai-console .filiz-stage-identity {
+  display: flex;
+  gap: clamp(11px, 2vw, 22px);
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+}
+.filiz-ai-console .filiz-stage-identity > .filiz-brand-avatar {
+  flex: 0 0 auto;
+  color: #eaf9db;
+  background: #789f963d;
+  border: 1px solid #c4e6da6b;
+}
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-stage h1 {
+  font: 780 clamp(34px, 5vw, 69px)/1 var(--font-ui);
+  letter-spacing: -.065em;
+  color: #fff;
+  margin: 0 0 6px;
+}
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-stage h1 span {
+  font-size: .52em;
+  margin-inline-start: 0;
+  color: #c6e539;
+  letter-spacing: -.04em;
+  vertical-align: baseline;
+}
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-stage p {
+  max-width: 54ch;
+  color: #e3eef7;
+  font-size: clamp(13px, 1.4vw, 16px);
+  line-height: 1.45;
+}
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-stage-status {
+  position: static;
+  max-width: 100%;
+  background: #192f42;
+  border: 1px solid #aac8e484;
+  color: #edf7ff;
+  border-radius: 50px;
+  white-space: normal;
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .filiz-ai-console .filiz-console-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(305px, .51fr);
+  grid-template-rows: auto;
+  align-items: start;
+  gap: clamp(13px, 1.8vw, 23px);
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .filiz-ai-console .filiz-console-layout > * { grid-area: auto; min-width: 0; }
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-record-rail { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; min-width: 0; align-content: start; }
+.filiz-ai-console .filiz-record-rail .filiz-work-grid { grid-template-columns: minmax(0, 1fr); }
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .studio-content .filiz-ai-console .business-settings-section {
+  position: relative;
+  min-width: 0;
+  padding: clamp(13px, 2vw, 23px);
+  margin: 0;
+  border: 1px solid var(--filiz-border);
+  border-radius: 17px;
+  background: var(--filiz-paper);
+  color: var(--filiz-ink);
+  box-shadow: 0 9px 25px #1d38520c;
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .studio-content .filiz-ai-console .filiz-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  padding: clamp(15px, 2vw, 27px);
+}
+.filiz-ai-console .filiz-section-heading { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--filiz-blue); }
+html.agromax-ui .agromax-renewed .filiz-ai-console .filiz-section-heading h2 {
+  margin: 0; color: var(--filiz-ink); font-size: clamp(17px, 2vw, 23px); letter-spacing: -.03em; line-height: 1.22;
+}
+.filiz-ai-console .filiz-session-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--filiz-frost);
+}
+.filiz-session-context > label:first-child { flex: 1 1 215px; min-width: 0; }
+.filiz-session-context > label:first-child select { width: 100%; text-overflow: ellipsis; }
+.filiz-ai-console :is(select,textarea,input) { color: var(--filiz-ink); max-width: 100%; min-width: 0; }
+.filiz-ai-console .filiz-session-context .spatial-entry { max-width: 100%; }
+.filiz-ai-console .filiz-chat-log { min-height: clamp(130px, 23vh, 245px); padding: 16px; border-radius: 13px; background: #f3f7fa; border-color: var(--filiz-border); }
+.filiz-ai-console .filiz-chat-empty { width: 100%; margin: auto; align-self: center; color: var(--filiz-muted); text-align: center; }
+.filiz-ai-console .filiz-chat-question { background: #e0edf8; color: #192f44; }
+.filiz-ai-console .filiz-chat-question small { color: #435b72; }
+.filiz-ai-console .filiz-answer { color: var(--filiz-ink); background: #fff; border-color: var(--filiz-border); }
+.filiz-ai-console .filiz-question-form { grid-template-columns: minmax(0, 1fr); }
+.filiz-ai-console .filiz-question-form .primary { justify-self: end; min-width: 110px; }
+.filiz-ai-console .filiz-consent { align-items: start; }
+.filiz-ai-console .filiz-consent input { flex: none; inline-size: 16px; block-size: 16px; }
+.filiz-ai-console .filiz-guide-view {
+  display: grid;
+  gap: 14px;
+  padding: clamp(14px, 3vw, 34px);
+  border: 1px solid #dae5ee;
+  border-radius: 15px;
+  background: radial-gradient(ellipse at 70% 0%, #e5f1fa, transparent 64%), #f6f9fc;
+}
+.filiz-guide-intro { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; justify-items: start; }
+.filiz-guide-mark { display: grid; place-items: center; inline-size: 53px; block-size: 53px; border-radius: 16px; color: #254e74; background: #dbe9f5; }
+.filiz-ai-console .filiz-guide-intro h3 { margin: 0; color: var(--filiz-ink); font-size: clamp(19px, 2.6vw, 31px); letter-spacing: -.036em; }
+.filiz-ai-console .filiz-guide-intro p { margin: 0; max-width: 59ch; color: var(--filiz-muted); }
+.filiz-guide-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.filiz-guide-actions button { display: inline-flex; align-items: center; gap: 7px; white-space: normal; }
+.filiz-guide-summary { display: grid; gap: 7px; border-top: 1px solid var(--filiz-border); padding-top: 12px; }
+.filiz-guide-summary article { padding: 8px 10px; border-radius: 8px; background: #fff; }
+.filiz-guide-summary :is(p, h3) { margin: 0; }
+.filiz-guide-summary small { color: var(--filiz-muted); }
+.filiz-ai-console .filiz-source-drawer > summary { display: flex; justify-content: space-between; gap: 8px; align-items: center; cursor: pointer; }
+.filiz-ai-console .filiz-source-drawer[open] > summary::after { display: none; }
+.filiz-source-search { position: relative; display: flex; align-items: center; gap: 8px; color: var(--filiz-muted); }
+.filiz-source-search input { width: 100%; }
+.filiz-source-list { max-height: min(350px, 62dvh); overflow: auto; overscroll-behavior: contain; }
+.filiz-ai-console .filiz-record-rail :is(.filiz-work-list li,.filiz-work-grid article,.business-fact,.filiz-actions h2) { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) {
+  html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .filiz-ai-console .filiz-console-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  html.agromax-ui .living-shell.cinematic-shell.agromax-renewed .filiz-ai-console .filiz-stage-identity { align-items: flex-start; }
+  .filiz-ai-console .filiz-stage-identity > .filiz-brand-avatar { width: 41px; height: 41px; }
+  .filiz-ai-console .filiz-session-context > :is(button,.spatial-entry) { width: 100%; }
+}

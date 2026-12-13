@@ -1,0 +1,123 @@
+.filiz-companion {
+  position: relative;
+  flex: none;
+  z-index: 3;
+  display: grid;
+  justify-items: end;
+}
+.studio-topbar-actions .filiz-companion-panel {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  max-height: min(655px, calc(100dvh - 110px));
+}
+html.agromax-ui .agromax-renewed .studio-topbar .filiz-companion-trigger {
+  box-shadow: none;
+  padding: 6px 10px;
+  min-height: 39px;
+}
+@media (max-width: 520px) {
+  html.agromax-ui .agromax-renewed .studio-topbar .filiz-companion-trigger {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: .72rem;
+  }
+}
+.filiz-companion-trigger, .filiz-companion-confirm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid #294d3e;
+  border-radius: 999px;
+  padding: 11px 18px;
+  background: #214638;
+  color: #f6faee;
+  font-weight: 750;
+  cursor: pointer;
+}
+.filiz-companion-trigger { min-height: 45px; box-shadow: 0 7px 22px #142d2a42; }
+.filiz-companion-panel {
+  width: min(380px, calc(100vw - 30px));
+  max-height: min(655px, calc(100dvh - 100px));
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 1px solid var(--line, #d9dfd2);
+  border-radius: 24px;
+  background: var(--panel, #f9f8f2);
+  color: var(--ink, #21372d);
+  box-shadow: 0 14px 52px #12292345;
+}
+.filiz-companion-panel > header {
+  padding: 15px 16px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  background: #e6eee0;
+  color: #203b30;
+}
+.filiz-companion-emblem {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #d4e4cb;
+  border-radius: 14px;
+}
+.filiz-companion-panel h2 { font-size: 19px; margin: 1px 0 0; line-height: 1.15; color: inherit; }
+.filiz-companion-panel p { margin: 4px 0 8px; font-size: 14px; line-height: 1.52; }
+.filiz-companion-panel small { font-size: 11px; overflow-wrap: anywhere; }
+.filiz-companion-close {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.filiz-companion-close:hover { background: #7aab8040; }
+.filiz-companion-body { overflow: auto; overscroll-behavior: contain; padding: 13px 16px; }
+.filiz-companion-picker { display: grid; gap: 5px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.filiz-companion-picker select { width: 100%; min-height: 39px; }
+.filiz-companion-tag { display: inline-block; margin: 0 0 6px; font-size: 11px; color: #66573b; background: #f7e9cd; border-radius: 20px; padding: 3px 9px; }
+.filiz-companion-finding {
+  margin: 8px 0;
+  padding: 11px;
+  border: 1px solid var(--line, #d9dfd2);
+  border-radius: 14px;
+}
+.filiz-companion-finding strong, .filiz-companion-finding small { display: block; }
+.filiz-companion-body nav { display: grid; gap: 4px; margin-top: 7px; }
+.filiz-companion-body button:not(.filiz-companion-confirm) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  min-height: 36px;
+  color: inherit;
+  text-align: left;
+  padding: 5px 8px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.filiz-companion-body button:not(.filiz-companion-confirm):hover { background: #a0c1a333; }
+.filiz-companion-body nav button svg:last-child { margin-left: auto; }
+.filiz-companion-panel footer {
+  margin: 0;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line, #d9dfd2);
+}
+.filiz-companion-error { color: #a84028; }
+.filiz-companion button:focus-visible, .filiz-companion select:focus-visible { outline: 2px solid #529b71; outline-offset: 2px; }
+
+html.agromax-ui .agromax-renewed .agromax-topbar:has(.filiz-companion-panel) { z-index: 1100; }

@@ -1,0 +1,189 @@
+html.agromax-ui .living-shell.studio-page-temporal {
+  --memory-ink: #163b3e; --memory-line: #d3d5ce; --memory-paper: #f2f0eb; --memory-copper: #c48e71;
+}
+html.agromax-ui .living-shell.studio-page-temporal .studio-main,
+html.agromax-ui .living-shell.studio-page-temporal .studio-content { background: #f2f0eb; }
+html.agromax-ui .living-shell.studio-page-temporal .studio-content { padding: 0 clamp(14px, 3vw, 50px) 35px; }
+html.agromax-ui .living-shell.studio-page-temporal .workspace-scene > .workspace-scene-art { display: none; }
+.memory-desk { color: var(--memory-ink); font-family: var(--font-ui); min-width: 0; padding-top: 30px; position: relative; font-variant-numeric: tabular-nums; }
+html.agromax-ui .living-shell .memory-desk :is(h1,h2,h3) { color: #173c40; font-family: var(--font-ui); letter-spacing: -.04em; line-height: 1.1; overflow-wrap: anywhere; }
+.memory-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+html.agromax-ui .living-shell .memory-heading h1 { font-size: clamp(34px,4.5vw,62px); font-weight: 800; margin: 0 0 5px; }
+.memory-heading p { margin: 0; color: #6b7168; font-size: clamp(15px,1.8vw,22px); }
+.memory-context { width: min(100%,330px); display: grid; gap: 8px; }
+html.agromax-ui .living-shell .memory-desk select { min-width: 0; width: 100%; min-height: 42px; border: 1px solid #bbbeb5; border-radius: 8px; background: #f6f3ed; color: #213e40; font-family: var(--font-ui); padding: 6px 10px; font-size: 13px; }
+html.agromax-ui .living-shell .memory-desk button { font-family: var(--font-ui); min-height: 40px; color: #234d4d; background: transparent; border: 0; }
+html.agromax-ui .living-shell .memory-desk :is(button,select,input,a,[role="button"]):focus-visible { outline: 3px solid #bb8567; outline-offset: 3px; }
+.memory-season-controls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin-block: 15px 20px; }
+.memory-season-controls label { display: flex; gap: 7px; align-items: center; }
+.memory-mini-season { width: 38px; height: 38px; border-radius: 50%; border: 7px dashed #73988a; }
+.memory-opening { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(250px,1fr); gap: 12px; align-items: stretch; }
+.memory-comparison { min-width: 0; overflow: hidden; background: #143c40; color: #f4f1e8; border-radius: 15px; }
+.memory-comparison > header, .memory-comparison > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 15px; }
+.memory-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+html.agromax-ui .living-shell .memory-modes button { color: #e7f1e9; padding: 6px 12px; border-radius: 8px; min-height: 35px; font-size: 12px; }
+html.agromax-ui .living-shell .memory-modes button[aria-pressed="true"] { background: #b7cbc0; color: #123638; font-weight: 800; }
+.memory-comparison header > label { display: flex; gap: 8px; align-items: center; flex: 1; max-width: 280px; min-width: 150px; }
+html.agromax-ui .living-shell .memory-comparison select { background: #1d484b; color: #eff7ef; border-color: #608184; min-height: 35px; font-size: 12px; }
+.memory-map-pair { position: relative; height: clamp(290px,29vw,420px); isolation: isolate; margin-inline: 10px; border-radius: 10px; overflow: hidden; }
+.memory-map-right, .memory-map-left { position: absolute; inset: 0; }
+.memory-map-right { z-index: 1; }
+.memory-map-left { z-index: 2; }
+.memory-map-pair[data-mode="split"] .memory-map-left { right: 50%; }
+.memory-map-pair[data-mode="split"] .memory-map-right { left: 50%; }
+.memory-map-pair .parcel-map { border: 0; border-radius: 0; }
+.memory-map-pair .basemap-switch { display: none; }
+.memory-map-pair .leaflet-control-zoom { margin-right: 8px; margin-bottom: 32px; }
+.memory-map-left .leaflet-control-attribution { max-width: 45%; }
+.memory-map-pair .leaflet-control-attribution { font-size: 8px; }
+.memory-map-left .mapbox-wordmark { bottom: 15px; }
+.memory-date-label { position: absolute; z-index: 600; top: 10px; font-weight: 700; font-size: 12px; background: #163e3cdd; color: #fff6e8; border: 1px solid #dcead530; border-radius: 6px; padding: 6px 9px; pointer-events: none; }
+.memory-date-before { left: 10px; }.memory-date-after { right: 10px; }
+.memory-curtain { position: absolute; z-index: 590; top: 0; bottom: 0; width: 2px; background: #f9f3df; touch-action: none; cursor: ew-resize; }
+.memory-curtain > span { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; color: #194446; background: #f9f7ef; box-shadow: 0 4px 15px #0d282740; }
+.memory-comparison footer label { display: flex; align-items: center; min-width: 0; gap: 8px; font-size: 11px; flex: 1 1 140px; }
+.memory-comparison footer select { width: 115px !important; }
+.memory-curtain-control { flex-basis: 170px !important; }
+.memory-curtain-control input { width: 100%; min-width: 50px; accent-color: #bed1c4; }
+.memory-map-source { display: block; padding: 0 15px 12px; color: #bed0c8; font-size: 10px; }
+.memory-map-legend { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 0 15px 12px; color: #c8d7cf; font-size: 10px; }
+.memory-map-legend i { width: 115px; height: 6px; border-radius: 3px; }
+.memory-contact-sheet { display: flex; gap: 12px; padding: 0 18px 14px; }
+html.agromax-ui .living-shell .memory-contact-sheet button { display: grid; gap: 4px; padding: 4px; border-radius: 5px; background: #f2eee4; color: #2a4b47; box-shadow: 0 4px 10px #051c2735; }
+.memory-contact-sheet button:first-child { transform: rotate(-3deg); }
+.memory-contact-sheet button:last-child { transform: rotate(2deg); }
+.memory-contact-sheet img { width: 100px; height: 45px; object-fit: contain; background: #c4cdb6; }
+.memory-contact-sheet span { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 9px; }
+.memory-comparison > p { padding: 0 14px; color: #f2e6d9; font-size: 12px; }
+.memory-journal { min-width: 0; display: flex; flex-direction: column; padding: clamp(18px,2vw,28px); border-radius: 15px; background: #173f45; color: #eef3ed; }
+html.agromax-ui .living-shell .memory-journal h2 { display: flex; gap: 12px; align-items: center; color: #f1f3ed; font-weight: 800; font-size: clamp(20px,2.2vw,31px); margin: 0 0 16px; }
+.memory-journal ol { list-style: none; padding: 0; margin: 0 0 20px; }
+.memory-journal li { display: flex; gap: 12px; padding: 15px 0; border-bottom: 1px solid #aac7b82e; align-items: start; }
+.memory-journal li > svg { flex-shrink: 0; color: #b6d1c3; margin-top: 5px; }
+html.agromax-ui .living-shell .memory-journal button { text-align: left; padding: 0; color: #edf1ec; line-height: 1.5; min-width: 0; font-size: 13px; }
+.memory-journal button strong,.memory-journal button span { display: block; }
+.memory-journal li button { display: block !important; }
+.memory-journal button span { font-size: 12px; color: #b7cbc6; margin-top: 5px; }
+.memory-journal a { color: #deb394; border-top: 1px solid #8eb3a650; margin-top: auto; padding-top: 15px; text-align: right; text-decoration: none; font-weight: 700; font-size: 13px; }
+.memory-track-section { margin-top: 48px; }
+.memory-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+html.agromax-ui .living-shell .memory-section-heading h2,.memory-season-story > h2 { font-size: clamp(25px,3.1vw,43px); font-weight: 800; margin: 0; }
+.memory-section-heading > label { width: min(100%,280px); }
+.memory-track-layout { display: grid; grid-template-columns: minmax(0,3fr) minmax(210px,.9fr); gap: 16px; }
+.memory-tracks { min-width: 0; border: 1px solid #dcded7; border-radius: 12px; padding: 12px; background: #f6f3ed; }
+.memory-track { display: grid; grid-template-columns: 100px minmax(0,1fr); align-items: center; min-width: 0; border-bottom: 1px solid #dde0d7; min-height: 95px; }
+.memory-track > div:first-child { display: grid; align-content: center; gap: 5px; font-size: 12px; }
+.memory-track > div:first-child small { justify-self: start; color: #426666; background: #dae5dd; border-radius: 4px; padding: 2px 6px; font-size: 10px; }
+.memory-track svg { display: block; width: 100%; height: auto; overflow: visible; }
+.memory-track svg text { fill: #536461; font-family: var(--font-ui); font-size: 12px; }
+.memory-grid { stroke: #dce2d9; stroke-width: 1; }
+.memory-track [role="button"] { cursor: pointer; }
+.memory-track-empty { min-height: 95px; display: flex; align-items: center; color: #687b75; font-size: 12px; padding-left: 20px; border-left: 1px dashed #c7d3cb; }
+.memory-day-slider { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 12px; padding: 14px 0 0; font-size: 12px; }
+.memory-day-slider input { width: 100%; accent-color: #a76f53; min-height: 30px; }
+.memory-date-inspector { min-width: 0; padding: 22px; background: #7894a4; border-radius: 12px; color: #fbfaf4; }
+html.agromax-ui .living-shell .memory-date-inspector h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: #fffdf5; font-size: 20px; font-weight: 700; margin: 0; padding-bottom: 16px; border-bottom: 1px solid #e2eeee70; }
+.memory-date-inspector dl { margin: 0; }
+.memory-date-inspector dl > div { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 17px 0; border-bottom: 1px solid #e2eeee50; font-size: 13px; }
+.memory-date-inspector dd { margin: 0; text-align: right; font-weight: 800; }
+.memory-date-inspector small { display: block; font-size: 10px; font-weight: 400; color: #e8eeed; margin-top: 4px; }
+.memory-date-inspector p { font-size: 12px; margin: 20px 0 0; font-style: italic; color: #f0f4ef; }
+.memory-provenance { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 20px; font-size: 11px; color: #65746c; }
+.memory-provenance p { flex: 1 1 400px; }
+.memory-provenance button { font-size: 12px; }
+.memory-season-story { margin-top: 42px; scroll-margin-top: 100px; }
+.memory-story-spread { display: grid; grid-template-columns: minmax(250px,1fr) minmax(0,1.8fr); gap: 28px; margin-top: 22px; align-items: start; }
+.memory-season-dial { color: #f4f5e7; border-radius: 13px; padding: 16px; background: #1a474b; min-width: 0; }
+.memory-season-dial svg { width: 100%; display: block; max-height: 330px; }
+.memory-season-dial text { font-size: 11px; font-family: var(--font-ui); fill: #e7efe6; }
+.memory-season-dial .memory-dial-year { font-size: 28px; font-weight: 800; }
+.memory-dial-track { fill: none; stroke: #688d8660; stroke-width: 9px; }
+.memory-season-dial > div { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; padding-bottom: 4px; font-size: 11px; }
+.memory-season-dial > div span { display: flex; align-items: center; gap: 5px; }
+.memory-season-dial i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.memory-season-dial [role="button"] { cursor: pointer; }
+.memory-ledger { min-width: 0; }
+.memory-ledger header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 15px; }
+html.agromax-ui .living-shell .memory-ledger h3 { font-size: clamp(18px,2vw,26px); font-weight: 800; margin: 0; }
+html.agromax-ui .living-shell .memory-ledger header button { border-radius: 7px; background: #dbb69e; color: #34443b; padding: 7px 12px; font-size: 12px; }
+.memory-ledger ol { list-style: none; padding: 0; margin: 0; max-height: 410px; overflow: auto; }
+.memory-ledger li { display: grid; grid-template-columns: 34px 60px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 15px 0; border-bottom: 1px solid #d4d8ce; font-size: 12px; }
+.memory-ledger li[data-active="true"] { background: #dbe6de; }
+.memory-ledger li > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e0e9e1; }
+.memory-ledger strong,.memory-ledger small { display: block; overflow-wrap: anywhere; }
+.memory-ledger small { font-size: 11px; color: #6d776e; margin-top: 3px; }
+.memory-ledger button { font-size: 11px; white-space: nowrap; padding: 0 6px; }
+.memory-source-footer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 35px; margin-top: 35px; border-top: 1px solid #cdd4c9; padding-top: 24px; }
+.memory-source-footer h3 { font-size: 20px; margin: 0 0 18px; font-weight: 800; }
+.memory-coverage { display: grid; grid-template-columns: minmax(110px,.8fr) minmax(80px,1.7fr) 65px; gap: 10px; align-items: center; font-size: 11px; margin-block: 8px; }
+.memory-coverage strong { overflow-wrap: anywhere; }
+.memory-coverage > span { display: flex; gap: 3px; }
+.memory-coverage i { display: block; flex: 1; height: 8px; background: #dce2d9; }
+.memory-coverage i[data-observed="true"] { background: #679a88; }
+.memory-source-footer small { font-size: 10px; color: #67766c; }
+.memory-export { display: flex; flex-direction: column; align-items: end; justify-content: end; gap: 9px; }
+html.agromax-ui .living-shell .memory-export button:first-child { display: flex; align-items: center; gap: 8px; background: #19484e; color: #f5f5e9; padding: 10px 16px; border-radius: 8px; font-weight: 700; }
+.memory-export button { font-size: 12px; }
+.memory-event-detail { position: fixed; z-index: 1200; right: 20px; bottom: 25px; width: min(390px,calc(100vw - 30px)); padding: 26px; background: #fbf8f0; color: #1b4244; border: 1px solid #bdc9bc; border-radius: 14px; box-shadow: 0 15px 70px #173c3d40; }
+.memory-event-close { position: absolute; top: 6px; right: 6px; }
+.memory-event-detail h3 { margin: 8px 0; }.memory-event-detail p { overflow-wrap: anywhere; }
+.memory-empty { text-align: center; padding: 65px 20px; color: #305755; }
+.memory-empty button { margin: 10px; border-bottom: 1px solid #658e7b !important; }
+.memory-warning { color: #835632; padding: 12px; background: #ece3cd; border-radius: 8px; }
+.memory-caption { color: #697970; font-size: 11px; }
+.memory-record-tools { margin-top: 25px; border-top: 1px solid #cdd4c9; color: #23494a; padding-top: 18px; }
+.memory-record-tools > summary { cursor: pointer; font-size: 13px; font-weight: 700; min-height: 35px; }
+@media(max-width: 950px) {
+  .memory-opening { grid-template-columns: minmax(0,1.8fr) minmax(220px,1fr); }
+  .memory-track-layout { grid-template-columns: minmax(0,1fr); }
+  .memory-date-inspector dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 25px; }
+  .memory-story-spread { grid-template-columns: minmax(230px,1fr) minmax(0,1.5fr); gap: 16px; }
+  .memory-ledger li { grid-template-columns: 30px 50px minmax(0,1fr); }
+  .memory-ledger li > button { grid-column: 3; justify-self: end; }
+}
+@media(max-width: 650px) {
+  .memory-opening,.memory-story-spread { grid-template-columns: minmax(0,1fr); }
+  .memory-context { width: 100%; }
+  .memory-season-controls { justify-content: flex-start; }
+  .memory-map-pair { height: 295px; }
+  .memory-journal { padding: 22px; }
+  .memory-journal ol { display: flex; flex-wrap: wrap; gap: 0 15px; }
+  .memory-journal li { flex: 1 1 170px; padding-block: 10px; }
+  .memory-track-section { margin-top: 30px; }
+  .memory-track { grid-template-columns: 70px minmax(0,1fr); min-height: 90px; }
+  .memory-track svg { min-width: 420px; }
+  .memory-tracks { overflow-x: auto; }
+  .memory-track > div:first-child { font-size: 11px; }
+  .memory-day-slider { grid-template-columns: minmax(0,1fr); gap: 0; position: sticky; left: 0; }
+  .memory-season-dial { max-width: 390px; width: 100%; justify-self: center; }
+  .memory-source-footer { grid-template-columns: minmax(0,1fr); }
+  .memory-export { align-items: start; }
+  .memory-ledger li { grid-template-columns: 30px 50px minmax(0,1fr); }
+  .memory-event-detail { bottom: 90px; }
+  .memory-season-story { margin-top: 30px; }
+}
+.parcel-memory-ledger {
+  margin: 22px 0; padding: clamp(18px, 3vw, 34px);
+  color: #20382f; background: #faf8f0; border: 1px solid #d9dfd1; border-radius: 20px;
+}
+.parcel-memory-ledger > header,.memory-ledger-tools,.memory-sync-notice {
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+}
+.parcel-memory-ledger > header h2 { margin: 5px 0; color: #20382f; font-size: clamp(24px, 3vw, 38px); letter-spacing: -.04em; }
+.parcel-memory-ledger > header p { margin: 0; color: #416057; }
+.memory-ledger-kicker,.memory-ledger-tools label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.memory-ledger-kicker { font-size: 11px; font-weight: 800; letter-spacing: .09em; }
+.memory-ledger-tools { justify-content: start; padding: 12px 0; margin-top: 14px; border-top: 1px solid #d9dfd1; font-size: 13px; }
+.memory-ledger-tools select { max-width: min(250px, 65vw); }
+.memory-ledger-events { list-style: none; padding: 0; margin: 0 0 12px; }
+.memory-ledger-events li { display: grid; grid-template-columns: 110px minmax(0,1fr) auto; padding: 12px 0; align-items: start; gap: 8px 16px; border-bottom: 1px solid #d9dfd1; overflow-wrap: anywhere; }
+.memory-ledger-events li div { display: grid; gap: 4px; }
+.memory-ledger-events li p { margin: 0; white-space: pre-wrap; }
+.memory-ledger-events :is(time,small) { color: #4e6358; font-size: 12px; }
+.memory-ledger-type { color: #426653; font-size: 11px; font-weight: 750; text-transform: uppercase; }
+.memory-ledger-empty { display: flex; align-items: center; gap: 10px; }
+.memory-sync-notice { padding: 10px 14px; background: #e2eddf; color: #204638; border-radius: 10px; margin-bottom: 12px; }
+@media (max-width:600px) {
+  .memory-ledger-events li { grid-template-columns: minmax(0,1fr); }
+  .memory-ledger-events li button { justify-self: start; }
+}
