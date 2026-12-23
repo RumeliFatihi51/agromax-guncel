@@ -1,0 +1,40 @@
+import { expect,test } from "@playwright/test";
+
+test("scout workspace maps rehearsal findings and gates operator review after signal loss",async({page,baseURL},info)=>{
+  test.setTimeout(80_000);
+  await page.setViewportSize(info.project.name==="mobile"?{width:390,height:844}:{width:1440,height:900});
+  await page.context().addCookies(process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair=>{
+    const i=pair.indexOf("=");return {name:pair.slice(0,i),value:pair.slice(i+1),url:baseURL!};
+  }));
+  await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
+  await page.goto("/#fields?field="+"e".repeat(32));
+  const menu=page.locator(".workspace-center-menu");
+  await menu.locator("summary").click();
+  await menu.getByRole("button",{name:"Canlı Keşif ve Müdahale Provası"}).click();
+  await page.getByLabel("Oturum adı").fill("İzole keşif · "+info.project.name);
+  await page.getByRole("button",{name:"Oturum aç"}).click();
+  const advance=page.getByRole("button",{name:"Bir sonraki prova verisini al"});
+  await expect(advance).toBeVisible();
+  await advance.click();
+  await expect(page.getByLabel("Bulgu 1",{exact:true})).toBeVisible();
+  await advance.click();
+  await expect(page.getByLabel("Bulgu 2",{exact:true})).toBeVisible();
+  await page.getByLabel("Bulgu 2",{exact:true}).click();
+  const approve=page.getByRole("button",{name:"Provayı onayla"});
+  await expect(approve).toBeEnabled();
+  await advance.click();
+  await expect(page.getByText("Akış bekleniyor veya kesildi",{exact:true})).toBeVisible();
+  await expect(approve).toBeDisabled();
+  await advance.click();
+  await expect(approve).toBeEnabled();
+  await page.getByLabel("Bulguyu ve koşulları inceledim.").check();
+  await approve.click();
+  await expect(page.getByText("Gözlem → Operatör incelemesi → Prova tamamlandı")).toBeVisible();
+  await expect(page.getByText("Prova kayıtları gerçek uygulama ve MRV hesaplarına girmez.")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
+  await page.locator(".live-scout").screenshot({path:info.outputPath("canli-kesif.png")});
+  await page.reload();
+  await expect(page.getByText("Gözlem → Operatör incelemesi → Prova tamamlandı")).toBeVisible();
+  await page.getByRole("button",{name:"Oturumu kapat"}).click();
+  await expect(page.getByText("Oturum kapatıldı",{exact:true}).last()).toBeVisible();
+});

@@ -1,0 +1,26 @@
+.work-center {display:grid;gap:16px;min-width:0;width:100%;max-width:1480px;margin-inline:auto}
+.work-center-body {display:grid;min-width:0;gap:16px}
+.work-center .work-center-header {display:flex;justify-content:space-between;align-items:end;gap:20px;padding:clamp(18px,4vw,38px);
+  border-radius:21px;background:#e8f2f5;border:1px solid #c2d9e1;color:#193e4b}
+html.agromax-ui .agromax-renewed .work-center-header :is(h1,p) {color:#193e4b;margin:.15em 0}
+.work-center-header h1 {font-size:clamp(27px,4vw,50px);line-height:1.13;letter-spacing:-.04em}
+.work-center-header label {display:grid;gap:6px;min-width:min(240px,100%);max-width:340px;font-weight:700}
+.work-center-header select {width:100%;min-width:0}
+.work-center-tabs {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.work-center-tabs [aria-pressed=true] {border-color:#2a6574;background:#e0f0f2;color:#163c47}
+.work-center :is(.vision-desk,.vision-content,.vision-training,.zone-layout,.zone-selected,.rm-body,.application-desk,.center-evidence) {min-width:0;max-width:100%}
+.work-center .center-evidence {background:#f7fbfc;border:1px solid #cfe1e8;border-radius:16px;padding:18px;overflow-wrap:anywhere;color:#193e4b}
+.work-center .vision-desk {margin:0}
+.work-center .vision-row :is(code,input,span) {min-width:0;overflow-wrap:anywhere}
+.sensor-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px}
+.sensor-overview article,.sensor-plot {background:#eaf4f7;color:#193e4b;border-radius:12px;padding:12px;min-width:0}
+.sensor-overview article {display:grid;gap:6px}
+.sensor-overview small {overflow-wrap:anywhere}
+.sensor-plot svg {display:block;width:100%;height:140px}
+.sensor-plot p {margin:.3rem 0;font-size:.85rem}
+.filiz-center-evidence {margin-block-end:18px;min-width:0}
+@media(max-width:620px) {
+  .work-center .work-center-header {display:grid;align-items:start;gap:12px;border-radius:15px}
+  .work-center .work-center-header label {max-width:100%}
+  .work-center .vision-content {padding-inline:10px}
+}

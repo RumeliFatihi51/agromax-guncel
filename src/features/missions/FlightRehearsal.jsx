@@ -305,6 +305,8 @@ export default function FlightRehearsal({ field, revision, preview, canWrite, in
           <p>{say("5 m üzerindeki örneklerde en düşük arazi açıklığı","Minimum terrain clearance in samples above 5 m")} {format(ground?.min," m")}{ground&&" · "+ground.count+"/"+ground.total+" · Mapzen"}</p>
           <button type="button" onClick={()=>download("agromax-prova-"+run.id+".json",{...run,terrainClearance:ground})}><ArrowDownToLine size={16}/>{say("Koşum ve kanıtı indir","Download run and evidence")}</button>
         </div>}
+        {run?.telemetryLog&&<a href={"/api/"+endpoint+"/"+run.id+"/telemetry"} download>
+          {say("Simülasyon telemetrisini indir (.tlog)","Download simulation telemetry (.tlog)")}</a>}
         {catalog?.records?.length>0&&<label>{say("Arşiv koşumu","Archived run")}<select value={id} onChange={event=>{
           setPlaying(false);setClock(null);setRun(null);setId(event.target.value);
         }}><option value="">{say("Koşum seç","Select a run")}</option>{catalog.records.map(row=>

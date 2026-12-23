@@ -14,6 +14,9 @@ import { openDatabase, initializeDatabase } from "./database.js";
 import { createPlatformService } from "./platform.js";
 import { enrichAnalysis } from "./analysis-report.js";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { flightArchiveUpload } from "../shared/flight-archive-route.js";
+import { localVisionOrigin, visionFieldRoute } from "../shared/vision-route.js";
 import { installLinkedDemo } from "./demo.js";
 import { guestEmail, isGuestEmail } from "../shared/guest.js";
 import { terrainUpload } from "../shared/terrain-upload.js";
@@ -64,9 +67,34 @@ export async function createApplication({
             `${process.env.VERCEL ? "https" : "http"}://${req.headers.host}`
         )
           return reply(403, { error: "İstek kaynağı doğrulanamadı." });
+        if (workspace?.receiveTradePassport && req.method === "GET" && (/^\/api\/v1\/trade\/public\/[a-f0-9]{32}$/.test(req.url.split("?")[0]) || req.url.startsWith("/api/v1/origin/"))) {
+          const response = await workspace.receiveTradePassport(new Request("http://localhost"+req.url));
+          res.statusCode = response.status;
+          response.headers.forEach((value,key)=>res.setHeader(key,value));
+          res.end(Buffer.from(await response.arrayBuffer()));
+          return;
+        }
+        if (workspace?.receiveCooperative && /^\/api\/v1\/cooperative\/external\/[a-f0-9]{32}\/[a-f0-9]{32}\/(fields|events)$/.test(req.url.split("?")[0])) {
+          const method = req.method;
+          const headers = new Headers();
+          for (const [key,value] of Object.entries(req.headers))
+            if (typeof value === "string") headers.set(key,value);
+          const response = await workspace.receiveCooperative(new Request("http://localhost"+req.url,{
+            method,headers,...(["GET","HEAD"].includes(method)?{}:{body:Readable.toWeb(req),duplex:"half"}),
+          }));
+          res.statusCode = response.status;
+          response.headers.forEach((value,key)=>res.setHeader(key,value));
+          res.end(Buffer.from(await response.arrayBuffer()));
+          return;
+        }
         const terrainFile = !process.env.VERCEL && workspace && req.method === "PUT" &&
           terrainUpload.test(req.url);
-        let body = terrainFile ? {} : req.body;
+        const flightPackage = !process.env.VERCEL && workspace && process.env.AGROMAX_DESKTOP_LOCAL === "1" &&
+          req.method === "POST" && flightArchiveUpload.test(req.url);
+        const visionPackage = workspace && req.method === "POST" && visionFieldRoute.test(req.url) &&
+          req.headers["content-type"]?.startsWith("multipart/form-data;") && localVisionOrigin("http://" + req.headers.host);
+        const binaryRequest = terrainFile || flightPackage || visionPackage;
+        let body = binaryRequest ? {} : req.body;
         if (body === undefined) {
           let raw = "";
           for await (const chunk of req) {
@@ -204,6 +232,16 @@ export async function createApplication({
             ...(workspace ? { commercial: true } : {}),
           });
         }
+        if (workspace?.receiveSensor && req.url.split("?")[0] === "/api/v1/sensor-readings") {
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers))
+            if (typeof value === "string" && key !== "content-length") headers.set(key, value);
+          const response = await workspace.receiveSensor(new Request("http://localhost/api/v1/sensor-readings", {
+            method: req.method, headers, ...(["GET", "HEAD"].includes(req.method) ? {} : { body: JSON.stringify(body) }),
+          }));
+          res.setHeader("Cache-Control", "private, no-store");
+          return reply(response.status, await response.json());
+        }
         if (!session) return reply(401, { error: "Oturum açmanız gerekiyor." });
         if (await platformService.routes({ req, body, session, reply, res })) return;
         if (
@@ -219,7 +257,7 @@ export async function createApplication({
               {
                 method: req.method,
                 headers,
-                ...(terrainFile ? { body: Readable.toWeb(req), duplex: "half" } : ["GET", "HEAD"].includes(req.method)
+                ...(binaryRequest ? { body: Readable.toWeb(req), duplex: "half" } : ["GET", "HEAD"].includes(req.method)
                   ? {}
                   : { body: JSON.stringify(body) }),
               },
@@ -231,7 +269,9 @@ export async function createApplication({
           res.statusCode = response.status;
           response.headers.forEach((value, key) => res.setHeader(key, value));
           res.setHeader("Cache-Control", "private, no-store");
-          res.end(Buffer.from(await response.arrayBuffer()));
+          if (req.method === "GET" && (req.url.includes("/flight-archive/") || req.url.includes("/vision/")) && response.body)
+            await pipeline(Readable.fromWeb(response.body), res);
+          else res.end(Buffer.from(await response.arrayBuffer()));
           return;
         }
         if (req.url.startsWith("/api/weather") && req.method === "GET") {

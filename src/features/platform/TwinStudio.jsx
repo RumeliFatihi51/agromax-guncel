@@ -133,7 +133,7 @@ export function TwinExamples({ field, canCopy, onCopy }) {
           <tr key={label}><th scope="row">{label}</th><td>{format(left)}</td><td>{format(right)}</td><td>{format(right - left)}</td></tr>)}
       </tbody></table></div>
       {canCopy && field?.geometry && <div className="twin-copy"><p>{field.name}{translate("için maliyet taslağı aç. Örnek değerleri kaydetmeden önce düzenleyebilirsin.")}</p>
-        {rows.map(({ plan, payload }) => <button type="button" className="secondary" key={plan.name} onClick={() => onCopy({ name: `${preset.name} · ${plan.name}`, payload })}>{plan.name}{translate("taslağını aç")}<ArrowDown size={15} /></button>)}</div>}
+        {rows.map(({ plan, payload }) => <button type="button" className="secondary" key={plan.name} onClick={() => onCopy({ name: `${preset.name} · ${plan.name}`, payload })}>{plan.name} {translate("taslağını aç")}<ArrowDown size={15} /></button>)}</div>}
     </div>
   </section>;
 }

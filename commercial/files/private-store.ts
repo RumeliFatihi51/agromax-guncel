@@ -9,6 +9,8 @@ export interface PrivateObjects {
 }
 export const contentHash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
+export const remoteFieldObjects = () =>
+  !!process.env.VERCEL || !!process.env.AGROMAX_SUPABASE_BUCKET || process.env.AGROMAX_FIELD_DATA_REMOTE === "true";
 export function supabaseObjectConfig() {
   const bucket = process.env.AGROMAX_SUPABASE_BUCKET;
   const endpoint = process.env.AGROMAX_SUPABASE_S3_ENDPOINT;

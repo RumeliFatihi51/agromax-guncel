@@ -13,11 +13,12 @@ test.use({
 });
 
 async function login(page: Page, account: string) {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
   await page.goto("/?account=existing");
   await page.getByLabel("E-posta adresiniz").fill(account + "@example.invalid");
-  await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
+  await page.getByPlaceholder("Şifrenizi girin").fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Merhaba/ })).toBeVisible();
 }
 
 test("paired scenarios share the terrain and select the same date; drone layers stay private and aligned", async ({ page, browser }, info) => {
@@ -71,6 +72,7 @@ test("paired scenarios share the terrain and select the same date; drone layers 
   const datasetPath = path + "/terrain-datasets";
   await page.goto("/#scenarios?field=" + fieldId);
   if (real) await page.reload();
+  await page.locator("#scn-details > summary").click();
   const comparison = page.getByRole("region", { name: "Su dengesi senaryolarının 3D karşılaştırması" });
   await expect(comparison.locator(".maplibregl-canvas")).toBeVisible({ timeout: 15_000 });
   await expect(comparison.locator(".maplibregl-canvas")).toHaveCount(1);
@@ -83,7 +85,8 @@ test("paired scenarios share the terrain and select the same date; drone layers 
   await expect(slider).toHaveAttribute("aria-valuetext", /21 Mar/);
   for (let i = 0; i < 2; i++) {
     const final = model.run.data.result.scenarios[i].days.at(-1).depletionMm;
-    await expect(panels.nth(i)).toContainText(final.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " mm");
+    const formatted = final.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+    await expect(panels.nth(i)).toContainText(new RegExp(formatted.replaceAll(".", "\\.") + "\\s*mm"));
   }
   const chart = comparison.getByRole("img", { name: /günlük su açığı/ });
   const chartBounds = (await chart.boundingBox())!;
@@ -114,13 +117,17 @@ test("paired scenarios share the terrain and select the same date; drone layers 
   ] as const) {
     const item = await init(fixture);
     expect((await page.request.put(item.uploads[0].url, { data: fixture })).ok()).toBe(true);
-    const rejected = await page.request.post(datasetPath + "/" + item.dataset.id + "/finish", { data: {} });
-    const { dataset } = await rejected.json();
+    const pending = await page.request.post(datasetPath + "/" + item.dataset.id + "/finish", { data: {} });
+    expect(pending.status()).toBe(202);
+    const statusPath = datasetPath + "/" + item.dataset.id;
+    await expect.poll(async () => (await (await page.request.get(statusPath)).json()).dataset.state).toBe("failed");
+    const { dataset } = await (await page.request.get(statusPath)).json();
     expect(dataset.state).toBe("failed");
     expect(dataset.error).toContain(message);
   }
   await page.goto("/#twin?field=" + fieldId);
   const twin = page.getByRole("region", { name: "Parsel modeli ve kaynakları" });
+  await twin.getByRole("button", { name: "Katmanlar ve ayarlar" }).click();
   await twin.getByText("Drone ortomozaik ve arazi modeli", { exact: true }).click();
   await twin.getByLabel("Çekim tarihi").fill(capturedOn);
   await twin.getByLabel("Görüntü kaynağı", { exact: true }).fill(source);
@@ -188,6 +195,7 @@ test("paired scenarios share the terrain and select the same date; drone layers 
     twinPerformance = await measure(twin.locator("canvas"));
   }
   await page.goto("/#scenarios?field=" + fieldId);
+  await page.locator("#scn-details > summary").click();
   await expect(comparison.getByLabel("Ortak arazi kaynağı")).toHaveValue(selected);
   await expect(comparison.locator(".spatial-scenario-source")).toContainText("Drone ortomozaik");
   if (evidence) await comparison.screenshot({ path: info.outputPath("senaryo-" + (mobile ? "390" : "1440") + ".png"), animations: "disabled" });

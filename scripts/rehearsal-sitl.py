@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import secrets
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -16,9 +17,10 @@ def emit(kind, **data):
 
 
 class Link:
-    def __init__(self, stream, system):
+    def __init__(self, stream, system, telemetry):
         self.stream = stream
         self.system = system
+        self.telemetry = telemetry
         self.mav = mav.MAVLink(self, srcSystem=255, srcComponent=190)
         self.mav.robust_parsing = True
         self.next_heartbeat = 0
@@ -39,6 +41,7 @@ class Link:
                 raise RuntimeError("Sanal uçuş motorunun bağlantısı kapandı.")
             for msg in self.mav.parse_buffer(data) or []:
                 if msg.get_srcSystem() == self.system and msg.get_srcComponent() == 1:
+                    self.telemetry.write(struct.pack(">Q", time.time_ns() // 1000) + msg.get_msgbuf())
                     yield msg
 
     def command(self, cmd, *values):
@@ -87,7 +90,8 @@ def connect(plan, exe, rawlog, settings):
             stream,_=listener.accept()
             with stream:
                 stream.settimeout(0.2)
-                fly(Link(stream,sysid),plan)
+                with rawlog.with_name("telemetry.tlog").open("wb") as telemetry:
+                    fly(Link(stream,sysid,telemetry),plan)
         finally:
             child.terminate()
             try:

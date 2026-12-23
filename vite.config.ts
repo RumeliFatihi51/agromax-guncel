@@ -10,7 +10,7 @@ export default defineConfig({
       src: "node_modules/cesium/Build/Cesium/" + name,
       dest: "cesium", rename: { stripBase: 4 },
     })) }),
-    ...(commercial ? [nitro(), workflow()] : []),
+    ...(commercial ? [nitro(), workflow({ dirs: ["workflows"] })] : []),
   ],
   ...(commercial
     ? {

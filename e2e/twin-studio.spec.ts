@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test("sample twin changes water timing and energy costs and opens a parcel draft", async ({ page }, info) => {
   await page.setViewportSize(info.project.name === "mobile" ? { width: 390, height: 844 } : { width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -7,11 +11,12 @@ test("sample twin changes water timing and energy costs and opens a parcel draft
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   await page.goto("/#twin");
-  await expect(page.getByRole("heading", { name: "Tarlan için iki plan dene." })).toBeVisible();
-  await expect(page.locator(".sim-map .leaflet-container")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tarlanın dijital ikizi" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Parsel modeli ve kaynakları" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("dijital-ikiz.png"), animations: "disabled" });
+  await page.goto("/#economics");
   await page.getByRole("button", { name: "Örnek ikizler", exact: true }).click();
   const gallery = page.getByRole("region", { name: "Örnek dijital ikizler" });
   await expect(gallery.getByText("Su açığı ilk kez 3. günde ayrışıyor.")).toBeVisible();
@@ -42,7 +47,8 @@ test("sample twin changes water timing and energy costs and opens a parcel draft
   await expect(page.getByRole("dialog").getByLabel("Dosya adı")).toHaveValue("Pompa ve bütçe · Plan B");
   await expect(page.getByRole("dialog").getByLabel("Birim fiyat · TRY/kWh")).toHaveValue("8");
   await page.goto("/#access");
-  await expect(page.getByRole("heading", { name: "AgroMax her ekranda." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Adresi kopyala" })).toBeVisible();
-  await page.locator(".access-portal").screenshot({ path: info.outputPath("dijital-erisim.png"), animations: "disabled" });
+  const offline=page.getByRole("region",{name:"İnternetsiz Saha paketi"});
+  await expect(offline.getByLabel("Saha paketi parseli")).toBeVisible();
+  await expect(offline.getByRole("button",{name:"Saha paketini indir"})).toBeVisible();
+  await offline.screenshot({path:info.outputPath("dijital-erisim.png"),animations:"disabled"});
 });

@@ -4,17 +4,17 @@ import type { CommercialDb } from "../db/store";
 
 export async function dispatchPendingWork(
   db: CommercialDb,
-  startAnalysis: (id: string) => Promise<unknown>,
+  startAnalysis: ((id: string) => Promise<unknown>) | undefined,
   startReport: (id: string) => Promise<unknown>,
 ) {
   const [analyses, pendingReports] = await Promise.all([
-    db
+    startAnalysis ? db
       .select({ id: farmJobs.id })
       .from(farmJobs)
       .innerJoin(jobExecutions, eq(jobExecutions.jobId, farmJobs.id))
       .where(eq(farmJobs.state, "queued"))
       .orderBy(asc(farmJobs.createdAt), asc(farmJobs.id))
-      .limit(20),
+      .limit(20) : [],
     db
       .select({ id: reports.id })
       .from(reports)
@@ -28,6 +28,7 @@ export async function dispatchPendingWork(
     [analyses, startAnalysis],
     [pendingReports, startReport],
   ] as const) {
+    if (!start) continue;
     for (const { id } of jobs) {
       try {
         await start(id);

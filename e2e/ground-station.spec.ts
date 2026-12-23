@@ -3,9 +3,12 @@ test.use({launchOptions:{args:['--enable-webgl','--enable-gpu']}});
 test('AI Studio lab opens from field studio and retains simulation controls',async({page},info)=>{
   test.setTimeout(180000);
   const cookies=process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!;
-  await page.context().addCookies(cookies.split('; ').map(pair=>{const i=pair.indexOf('=');return{name:pair.slice(0,i),value:pair.slice(i+1),url:'http://127.0.0.1:5182',httpOnly:true,sameSite:'Lax' as const};}));
+  await page.context().addCookies(cookies.split('; ').map(pair=>{const i=pair.indexOf('=');return{name:pair.slice(0,i),value:pair.slice(i+1),url:`http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`,httpOnly:true,sameSite:'Lax' as const};}));
   const failures:string[]=[];page.on('pageerror',error=>failures.push(error.message));
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
   await page.goto('/#field-studio');
+  const extras=page.getByLabel("Diğer stüdyo araçları");
+  await extras.click();
   await page.getByRole('button',{name:'Uydu ve Drone Laboratuvarı'}).click();
   const dialog=page.getByRole('dialog',{name:'Uydu ve Drone Simülasyon Laboratuvarı'});
   await expect(dialog).toBeVisible();
@@ -37,6 +40,7 @@ test('AI Studio lab opens from field studio and retains simulation controls',asy
   await expect(dialog.getByText(/Temsili çalışma kaydedildi/)).toBeVisible();
   await dialog.getByRole('button',{name:'Stüdyoya dön'}).click();
   await expect(dialog).toHaveCount(0);
+  await extras.click();
   await expect(page.getByRole('button',{name:'Uydu ve Drone Laboratuvarı'})).toBeVisible();
   expect(failures).toEqual([]);
 });

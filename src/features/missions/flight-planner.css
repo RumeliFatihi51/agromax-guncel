@@ -29,3 +29,37 @@
 @media(max-width: 420px) {
   .flight-planner .qgc-input-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.flight-planner .flight-archive {
+  display: block;
+  margin-block-start: 24px;
+}
+.flight-archive h2 {
+  margin-block: 0 8px;
+}
+.flight-archive-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-block: 16px;
+  align-items: end;
+}
+.flight-archive-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.flight-archive-form input {
+  max-width: 100%;
+}
+.flight-archive-record {
+  padding: 12px 0;
+  border-top: 1px solid var(--border, #d1ded5);
+}
+.flight-archive-record summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.flight-archive-record li {
+  margin-block: 6px;
+}

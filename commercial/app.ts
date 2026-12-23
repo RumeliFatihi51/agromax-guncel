@@ -1,3 +1,10 @@
+import {guideRoutes} from "./operations/guide-api";
+import {macroRoutes} from "./operations/macro-api";
+import {healthRoutes} from "./field-learning/health-watch";
+import {warRoutes} from "./agronomy/war-api";
+import {stationRoutes} from "./station/api";
+import {agronomyRoutes} from "./agronomy/api";
+import {environmentRoutes} from "./microclimate/api";
 import { earthRoutes } from "./field-learning/earth-api";
 import { farmOperationsRoutes } from "./operations/farm-api";
 import { rehearsalRoutes } from "./rehearsal/api";
@@ -51,12 +58,40 @@ import { dispatchTerraPilot } from "./terra-brain/production";
 import { terrainRoutes } from "./terrain/api";
 import { plantRoutes } from "./plants/api";
 import { terrainUpload } from "../shared/terrain-upload.js";
+import { terrainChunkBytes } from "./terrain/storage";
+import { ingestSensor, sensorIngestPath, sensorRoutes } from "./field-data/sensors";
+import { observationJobRoutes } from "./field-data/observation-jobs";
+import { fieldEvidenceRoutes } from "./field-data/evidence";
+import { fieldGuidanceFollowUps } from "./field-data/follow-ups";
+import { applicationRoutes } from "./operations/application-api";
+import { roiMrvRoutes } from "./operations/roi-mrv/api";
+import { scoutRoutes } from "./records/scout";
+import { seasonFinanceRoutes } from "./operations/season-finance-api";
+import { physicsRoutes } from "./terrain/physics-api";
+import { fleetRoutes } from "./operations/fleet-api";
+import { tradeMarketRoutes } from "./operations/trade-market-api";
+import { tradeDealRoutes } from "./operations/trade-deals-api";
+import { tradeRoutes } from "./operations/trade-api";
+import { publicTrade } from "./operations/trade-passport";
+import { clearingRoutes } from "./operations/clearing-api";
+import { liveScoutRoutes } from "./operations/live-scout-api";
+import { regionalIntelligenceRoutes } from "./field-learning/regional-intelligence-api";
+import { cooperativeRoutes } from "./operations/coop-api";
+import { externalCoop } from "./operations/coop-integrations";
+import { flightArchiveUpload } from "../shared/flight-archive-route.js";
+import { flightArchiveRoutes } from "./flight-archive/api";
+import { visionRoutes } from "./vision/api";
+import { visionWorkerRoutes } from "./vision/queue";
+import { localVisionOrigin, visionFieldRoute } from "../shared/vision-route.js";
 import { intelligenceRoutes } from "./intelligence/api";
 import { offlineRoutes } from "./records/offline";
 export async function createCommercialApplication(options: RuntimeOptions) {
   const { store } = options,
     db = store.db;
-  const identity = createIdentity(store, options),
+  const localRegistration=process.env.AGROMAX_DESKTOP_LOCAL==="1" &&
+    options.baseURL==="http://127.0.0.1:5173" && !process.env.VERCEL &&
+    !process.env.AGROMAX_DATABASE_URL && !process.env.DATABASE_URL;
+  const identity = createIdentity(store, {...options,localRegistration}),
     legacy = await createCompatibility(store, options);
   async function getActor(headers: Headers): Promise<Actor> {
     const session = await identity.auth.api.getSession({ headers });
@@ -96,7 +131,7 @@ export async function createCommercialApplication(options: RuntimeOptions) {
   async function authRequest(request: Request) {
     const path = new URL(request.url).pathname;
     if (
-      !identity.mailConfigured &&
+      !identity.mailConfigured && !(localRegistration && path==="/api/auth/sign-up/email") &&
       [
         "/api/auth/sign-up/email",
         "/api/auth/request-password-reset",
@@ -136,16 +171,31 @@ export async function createCommercialApplication(options: RuntimeOptions) {
             "İstek kaynağı doğrulanamadı.",
             403,
           );
-        request = await boundedRequest(request);
+        const passport = await publicTrade(request, options.store);
+        if (passport) return passport;
+        const external = await externalCoop(request, options.store, options.secret);
+        if (external) return external;
+        const flightPackage = method === "POST" && flightArchiveUpload.test(path) &&
+          !process.env.VERCEL && process.env.AGROMAX_DESKTOP_LOCAL === "1";
+        const worker = await visionWorkerRoutes(request, db);
+        if (worker) return worker;
+        if (path === sensorIngestPath) return await ingestSensor(db, request);
+        const visionPackage = method === "POST" && visionFieldRoute.test(path) && localVisionOrigin(url) &&
+          request.headers.get("content-type")?.startsWith("multipart/form-data;");
+        if (!flightPackage && !visionPackage)
+          request = await boundedRequest(request, method === "PUT" && terrainUpload.test(path) ? terrainChunkBytes : (path === "/api/v1/trade/screen" || /^\/api\/v1\/market\/(?:lots|offers)/.test(path)) ? 565000 : /^\/api\/v1\/deals\/(?:room-file|deal-file)\//.test(path) ? 420000 : undefined);
         if (path === "/api/runtime" && method === "GET")
           return Response.json({
             runtime: "commercial",
             emailConfigured: identity.mailConfigured,
             salesEnabled: false,
+            localRegistration,
           });
         if (path.startsWith("/api/auth/")) return await authRequest(request);
-        const body = method === "PUT" && terrainUpload.test(path) ? {} : await readBody(request);
+        const body = flightPackage || visionPackage || method === "PUT" && terrainUpload.test(path) ? {} : await readBody(request);
         if (path === "/api/guest" && method === "POST") {
+          if (process.env.AGROMAX_SQL_LAB === "1")
+            throw new DomainError("LAB_ACCOUNT_REQUIRED", "SQL laboratuvarına örnek işletme hesabıyla giriş yap.", 403);
           const current = await identity.auth.api.getSession({ headers: request.headers });
           if (current) return Response.json({ ...current.user, commercial: true, guest: isGuestEmail(current.user.email) });
           const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -203,6 +253,8 @@ export async function createCommercialApplication(options: RuntimeOptions) {
           if (path === "/api/logout")
             return Response.json({ ok: true }, { headers: response.headers });
           const data = (await response.json()) as { user: Actor };
+          if(path==="/api/register" && data.user?.id && typeof body.businessName==="string")
+            await createOrganization(db, data.user, {name:body.businessName});
           return Response.json(
             { ...data.user, commercial: true },
             { headers: response.headers },
@@ -374,7 +426,7 @@ export async function createCommercialApplication(options: RuntimeOptions) {
           path,
           method,
         };
-        for (const handler of [earthRoutes, farmOperationsRoutes, rehearsalRoutes, learningRoutes, assistantRoutes, reportRoutes, recordRoutes, simulationRoutes, terraRoutes, intelligenceRoutes, offlineRoutes, terrainRoutes, plantRoutes]) {
+        for (const handler of [earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, environmentRoutes, healthRoutes, warRoutes, agronomyRoutes, physicsRoutes, fleetRoutes, stationRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, rehearsalRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, assistantRoutes, reportRoutes, recordRoutes, simulationRoutes, terraRoutes, intelligenceRoutes, offlineRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
           const response = await handler(input);
           if (response) {
             if (response.status===202 && process.env.AGROMAX_TERRA_BRAIN_SERVERLESS==="true" &&
@@ -392,3 +444,5 @@ export async function createCommercialApplication(options: RuntimeOptions) {
     },
   };
 }
+
+

@@ -6,6 +6,7 @@ import { containsPoint, metricFrame } from "../../../shared/spatial";
 import { mergeMissionRecords } from "../../../shared/mission-evidence";
 import ParcelMap from "../fields/ParcelMap";
 import QgcPlanPanel from "./QgcPlanPanel";
+import FlightArchive from "./FlightArchive";
 import "./flight-planner.css";
 
 const FlightRehearsal=lazy(()=>import("./FlightRehearsal"));
@@ -84,5 +85,6 @@ export default function FlightPlanner({ field, fields, onField, context, records
           homePoint={home} onPreview={setPreview} />
       </aside>
     </div>
+    <FlightArchive field={field} revision={context.geometryHash} canWrite={canWrite}/>
   </div>;
 }

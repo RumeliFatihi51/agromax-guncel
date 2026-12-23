@@ -15,7 +15,10 @@ import { api, setOrganizationId } from "./api";
 import { clearOffline, readOffline } from "./offline";
 import { syncFieldNotes } from "./sync/offline-field-notes";
 import { clearOperationCopy, readOperationCopy } from "./sync/farm-offline";
+import { loadScout } from "./features/platform/ScoutSetup";
+import { notifyWorkspaceChange, workspaceSync } from "./sync/sync-hub";
 import ErrorBoundary from "./components/ErrorBoundary";
+import {ActiveProvider,Active} from "./features/platform/Active";
 import PreferenceProvider from "./components/PreferenceProvider";
 import useWorkspacePage from "./components/useWorkspacePage";
 import { platformPages } from "../shared/platform";
@@ -24,6 +27,27 @@ const FieldStudio = lazy(() => import("./features/spatial/FieldStudio"));
 const ArchitectWorkspace = lazy(() => import("./features/architect/ArchitectWorkspace"));
 const CropPortfolio = lazy(() => import("./features/platform/crop-intelligence/CropPortfolio"));
 const FieldJourney = lazy(() => import("./features/platform/FieldJourney"));
+const FieldDataGuidance = lazy(() => import("./features/assistant/FieldDataGuidance"));
+const ApplicationDesk = lazy(() => import("./features/platform/ApplicationDesk"));
+const RegionalIntelligence = lazy(() => import("./features/platform/RegionalIntelligence"));
+const RegionalEvidence = lazy(() => import("./features/platform/RegionalIntelligence").then(module=>({default:module.RegionalEvidence})));
+const SeasonFinance = lazy(() => import("./features/platform/SeasonFinance"));
+const AgronomyDesk = lazy(() => import("./features/platform/AgronomyDesk"));
+const EnvironmentDesk = lazy(() => import("./features/platform/EnvironmentDesk"));
+const PhysicsTwin = lazy(() => import("./features/platform/PhysicsTwin"));
+const FleetDesk = lazy(() => import("./features/platform/FleetDesk"));
+const TradeDesk = lazy(() => import("./features/platform/TradeDesk"));
+const ClearingDesk = lazy(() => import("./features/platform/ClearingDesk"));
+const HealthWatch = lazy(() => import("./features/platform/HealthWatch"));
+const Macro=lazy(()=>import("./features/platform/Macro"));
+const Origins=lazy(()=>import("./features/platform/Origins"));
+const Solar=lazy(()=>import("./features/platform/Solar"));
+const WarRoom = lazy(() => import("./features/platform/WarRoom"));
+const StationMesh = lazy(() => import("./features/platform/StationMesh"));
+const LiveScout = lazy(() => import("./features/platform/LiveScout"));
+const WorkspaceCenters = lazy(() => import("./features/platform/WorkspaceCenters"));
+const centerPages=new Set(["vision","sensors","calibration","impact","application-center","access"]);
+const CooperativeDesk = lazy(() => import("./features/platform/CooperativeDesk"));
 const DecisionDesk = lazy(() => import("./features/platform/DecisionDesk"));
 const DecisionMemory = lazy(() => import("./features/platform/DecisionMemory"));
 const FarmPlanDesk = lazy(() => import("./features/platform/FarmPlanDesk"));
@@ -85,7 +109,7 @@ function filizScreenSelection({ page, location, fieldId, visual, operation }) {
   if (fieldId&&fieldId===location.field&&location.metric==="decision-chain"&&location.analysis)
     return {cropDecision:location.analysis};
   if (page === "operations") return { operation: filizOperations[operation] ?? "season" };
-  if (page === "intelligence" && visual?.type === "zone" && visual.fieldId === fieldId)
+  if (["intelligence","calibration"].includes(page) && visual?.type === "zone" && visual.fieldId === fieldId)
     return { zone: visual.zone, season: visual.season };
   if (!fieldId || fieldId !== location.field) return {};
   if (location.metric==="field-evidence" && location.analysis)
@@ -171,6 +195,22 @@ export default function App() {
     return () => { active = false; window.removeEventListener("online", flush); };
   }, [user?.id, offlineOrganization]);
   useEffect(()=>{
+    if (!user?.id || !activeWorkspace?.id) return;
+    const org=activeWorkspace.id,actor=user.id;
+    let running=true;
+    const allowed=()=>running&&workspaceSync.scope===org&&activeWorkspace.role!=="viewer";
+    const flush=()=>loadScout().then(store=>{
+      if(!running)return;
+      const current=store.activeKit();
+      if(current&&(current.actor!==actor||current.org!==org))store.setActive(null);
+      if(allowed())return store.syncKits(actor,org,allowed).then(sent=>{if(sent&&allowed())notifyWorkspaceChange(org);});
+    }).catch(()=>{});
+    void flush();
+    window.addEventListener("online",flush);
+    const timer=window.setInterval(()=>{if(!document.hidden)void flush();},15000);
+    return ()=>{running=false;window.clearInterval(timer);window.removeEventListener("online",flush);};
+  },[user?.id,activeWorkspace?.id,activeWorkspace?.role]);
+  useEffect(()=>{
     if(!dataRevision||!user)return;
     const controller=new AbortController();
     api("records",undefined,"GET",{signal:controller.signal}).then(value=>{if(!controller.signal.aborted){setRecords(value);setRecordError("");}}).catch(error=>{if(!controller.signal.aborted)setRecordError(error.message);});
@@ -213,7 +253,7 @@ export default function App() {
   }, [user?.id, user?.commercial]);
   const [entryError, setEntryError] = useState("");
   const entry = new URLSearchParams(window.location.search);
-  const accountEntry = entry.get("account") === "existing" || entry.get("flow") === "reset";
+  const accountEntry = ["existing","register"].includes(entry.get("account")) || entry.get("flow") === "reset";
   async function enterWorkspace() {
     setLoading(true);
     setEntryError("");
@@ -309,6 +349,29 @@ export default function App() {
   const onCropField=useCallback(id=>setCropContext(previous=>previous?.key===cropContextKey&&previous.id===id?previous:{key:cropContextKey,id}),[cropContextKey]);
   const cropFieldId=cropContext?.key===cropContextKey?cropContext.id:destinationField;
   const workspaceField = fields.find(field => field.id === cropFieldId);
+  async function switchWorkspace(id, next) {
+    const previous=activeWorkspace?.id;
+    if (id===previous) { next?.(); return; }
+    if (!commercial?.organizations.some(org=>org.id===id)) return;
+    const saved=readOffline();
+    if (saved?.userId===user.id && saved.organizationId===previous && saved.drafts.length) {
+      setError(translate("İşletmeyi değiştirmeden önce bekleyen saha notlarını eşitle."));
+      navigate("access",saved.field.id);
+      return;
+    }
+    setReady(false);
+    setRecords([]);
+    setOrganizationId(id);
+    try {
+      await api("v1/organizations/select",{organizationId:id});
+      await reloadWorkspace();
+      next?.();
+    } catch(error) {
+      setOrganizationId(previous);
+      setError(error.message);
+      setReload(n=>n+1);
+    }
+  }
   function navigate(id, fieldId = location.field, options = {}) {
     const { assistantContext, assistantAction, assistantDecision, taskName, question, ...routeOptions } = options;
     options = routeOptions;
@@ -381,6 +444,7 @@ export default function App() {
     setOrganizationId("");
     clearOffline();
     clearOperationCopy();
+    localStorage.removeItem("agromax-scout-active-v1");
     setCommercial(null);
     setUser(null);
     setRecords([]);
@@ -400,8 +464,8 @@ export default function App() {
     <h1>{translate("Çalışma alanı açılamadı.")}</h1><p role="alert">{entryError}</p>
     <button className="primary" onClick={enterWorkspace}>{translate("Tekrar dene")}</button>
   </section>;
-  if (accountEntry && (!user || user.guest || entry.get("flow") === "reset"))
-    return <Auth existingOnly onLogin={next => {
+  if (accountEntry)
+    return <Auth startRegister={entry.get("account")==="register"} onLogin={next => {
       const url = new URL(window.location.href);
       url.searchParams.delete("account");
       url.searchParams.delete("flow");
@@ -474,6 +538,40 @@ export default function App() {
   else if (activeWorkspace && ["twin","economics","tasks"].includes(page) && location.metric==="farm-portfolio")
     content=<FarmPlanDesk key={activeWorkspace.id+":"+page+":"+location.analysis}
       fields={fields} fieldId={destinationField} routeId={location.analysis} page={page} workspace={activeWorkspace} onNavigate={navigate}/>;
+  else if (activeWorkspace && page === "cooperative")
+    content=<CooperativeDesk key={activeWorkspace.id} fields={fields} onNavigate={navigate}
+      memberOrganizations={commercial.organizations.map(org=>org.id)}
+      onParcelWorkspace={(org,id,field)=>switchWorkspace(org,()=>navigate(id,field))}/>;
+  else if (activeWorkspace && page==="trade")
+    content=<TradeDesk key={activeWorkspace.id+":"+(location.view||"")+":"+(location.plan||"")} {...{fields,location}}/>;
+  else if (activeWorkspace && page==="clearing")
+    content=<ClearingDesk key={activeWorkspace.id} {...{fields,location}}/>;
+  else if (activeWorkspace && page==="health-watch") content=<HealthWatch key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if(activeWorkspace && page==="active-ai") content=<Active navigate={navigate}/>;
+  else if(activeWorkspace && page==="macro") content=<Macro key={activeWorkspace.id} fields={fields}/>;
+  else if(activeWorkspace && page==="origins") content=<Origins key={activeWorkspace.id} location={location} onNavigate={navigate}/>;
+  else if(activeWorkspace && page==="solar") content=<Solar key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="war-room") content=<WarRoom key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="station-mesh")
+    content=<StationMesh key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="fleet")
+    content=<FleetDesk key={activeWorkspace.id} {...{fields,location}}/>;
+  else if (activeWorkspace && ["growth-twin","soil-twin"].includes(page))
+    content=<AgronomyDesk key={activeWorkspace.id+":"+page} {...{page,fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && ["microclimate","data-cube"].includes(page))
+    content=<EnvironmentDesk key={activeWorkspace.id+":"+page} {...{page,fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="physics-twin")
+    content=<PhysicsTwin key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="season-finance")
+    content=<SeasonFinance key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="live-scout")
+    content=<LiveScout key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && page==="regional-intelligence")
+    content=<RegionalIntelligence key={activeWorkspace.id} {...{fields,location}} onNavigate={navigate}/>;
+  else if (activeWorkspace && centerPages.has(page))
+    content=<WorkspaceCenters key={activeWorkspace.id+":"+page} workspace={activeWorkspace}
+      {...{page,location,user,fields,tasks,onFilizVisual}} onNavigate={navigate}
+      offline={offlineOrganization?{userId:user.id,organizationId:offlineOrganization,tasks}:null}/>;
   else if (page === "overview")
     content = (
       <Dashboard
@@ -628,6 +726,16 @@ export default function App() {
       workspace={activeWorkspace} onNavigate={navigate}/>;
   else if (page === "tasks")
     content = <>
+      {activeWorkspace && (destinationField || fields[0]?.id) && <FieldDataGuidance
+        key={activeWorkspace.id+":"+(destinationField || fields[0].id)+":"+getLocale()}
+        fieldId={destinationField || fields[0].id} locale={getLocale()} canWrite={activeWorkspace.role!=="viewer"}
+        onOpen={next=>navigate(next,destinationField || fields[0].id)}/>}
+      {activeWorkspace && fields.filter(field=>field.id===(destinationField||fields[0]?.id)&&field.geometry&&!field.demo)
+        .map(field=><ApplicationDesk key={activeWorkspace.id+":"+field.id} field={field} compact
+          canWrite={activeWorkspace.role!=="viewer"} onNavigate={navigate}/>)}
+      {offlineOrganization&&<button type="button" className="secondary" onClick={()=>navigate("access",destinationField || fields[0]?.id)}>
+        {translate("İnternetsiz Saha paketlerini aç")}
+      </button>}
       {activeWorkspace&&<FarmOperations key={activeWorkspace.id+":"+destinationField+":"+location.metric+":"+location.analysis}
         workspace={activeWorkspace} userId={user.id} initialField={destinationField}
         initialOperation={location.metric==="memory-operation"?location.analysis:undefined}
@@ -706,6 +814,14 @@ export default function App() {
     );
   else if (page === "assistant")
     content = activeWorkspace ? (
+      <>
+      {!!(cropFieldId || fields[0]?.id) && <details className="filiz-center-evidence" open={location.view==="assessment" || undefined}>
+        <summary>{translate("Filiz’in saha değerlendirmesi")}</summary>
+        <FieldDataGuidance key={activeWorkspace.id+":"+(cropFieldId||fields[0].id)} fieldId={cropFieldId||fields[0].id}
+          locale={getLocale()} canWrite={activeWorkspace.role!=="viewer"} onOpen={next=>navigate(next,cropFieldId||fields[0].id)}/>
+      </details>}
+      {!!(cropFieldId||fields[0]?.id)&&<RegionalEvidence fieldId={cropFieldId||fields[0].id} onNavigate={navigate} compact/>}
+      <Active compact navigate={navigate}/>
       <FilizWorkspace
         key={`${activeWorkspace.id}:${destinationField}:${assistantEntry?.request ?? 0}`}
         fields={fields}
@@ -719,6 +835,7 @@ export default function App() {
         onNavigate={navigate}
         onCropField={onCropField}
       />
+      </>
     ) : (
       <Filiz key={`${destinationField}:${filizQuestion}`} initialQuestion={filizQuestion} fields={fields} tasks={tasks} onNavigate={navigate} />
     );
@@ -767,10 +884,11 @@ export default function App() {
     );
   return (
     <PreferenceProvider preferences={{ ...commercial?.preferences, locale: getLocale() }}>
+      <ActiveProvider fields={fields} org={activeWorkspace?.id}>
       <AppShell
         studioFieldId={cropFieldId}
         page={page}
-        scene={page === "fields" || (["weather", "settings"].includes(page) && activeWorkspace) ? null :
+        scene={(["fields","cooperative","regional-intelligence","live-scout","season-finance","physics-twin","health-watch","active-ai","macro","origins","solar","war-room","microclimate","data-cube","growth-twin","soil-twin","station-mesh","fleet","clearing","trade"].includes(page)||centerPages.has(page)) || (["weather", "settings"].includes(page) && activeWorkspace) ? null :
           page === "operations" ? `operations-${operationPage}` : page}
         user={user}
         fields={fields}
@@ -796,27 +914,7 @@ export default function App() {
               className="business-organization-select"
               aria-label={translate("Çalışma alanı seç")}
               value={activeWorkspace?.id || ""}
-              onChange={async (event) => {
-                const id = event.target.value,
-                  previous = activeWorkspace?.id;
-                const saved = readOffline();
-                if (saved?.userId === user.id && saved.organizationId === previous && saved.drafts.length) {
-                  setError(translate("İşletmeyi değiştirmeden önce bekleyen saha notlarını eşitle."));
-                  navigate("access", saved.field.id);
-                  return;
-                }
-                setReady(false);
-                setRecords([]);
-                setOrganizationId(id);
-                try {
-                  await api("v1/organizations/select", { organizationId: id });
-                  await reloadWorkspace();
-                } catch (e) {
-                  setOrganizationId(previous);
-                  setError(e.message);
-                  setReload((n) => n + 1);
-                }
-              }}
+              onChange={event=>switchWorkspace(event.target.value)}
             >
               {commercial.organizations.map((o) => (
                 <option key={o.id} value={o.id}>
@@ -865,6 +963,7 @@ export default function App() {
           />
         )}
       </AppShell>
+      </ActiveProvider>
     </PreferenceProvider>
   );
 }

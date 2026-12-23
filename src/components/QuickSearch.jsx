@@ -14,7 +14,7 @@ export default function QuickSearch({ fields, onNavigate, onField, onClose, comm
   const ref = useDialogFocus(onClose);
   const tr = getLocale() === "tr";
   const needle = normalize(query.trim());
-  const modules = availableModules(commercial);
+  const modules = availableModules(commercial).filter(([id]) => id !== "trade");
   const groups = workspaceSections.map(({ label, pages }) => ({ label: label[tr ? 0 : 1], ids: pages }));
   const listed = new Set(groups.flatMap(group => group.ids));
   groups.push({ label: tr ? "Genel" : "General", ids: modules.map(([id]) => id).filter(id => !listed.has(id)) });

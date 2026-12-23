@@ -82,7 +82,7 @@ test("expense, field activity, scenario and prescription views preserve saved da
   await screenshot("receteler");
   await page.getByRole("button", { name: "Yeni reçete taslağı", exact: true }).click();
   await expect(dialog.getByLabel("Dosya adı", { exact: true })).toBeVisible();
-  await page.goto("/?account=existing#assistant?field=" + fieldId);
+  await page.goto("/#assistant?field=" + fieldId);
   await expect(page.getByRole("heading", { name: /Filiz/ }).first()).toBeVisible();
   await expect(page.getByLabel("Hangi parsele bakalım?")).toHaveValue(fieldId);
   await page.locator(".filiz-source-drawer > summary").click();

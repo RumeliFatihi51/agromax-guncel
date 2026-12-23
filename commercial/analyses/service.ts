@@ -242,6 +242,7 @@ export async function finishAnalysis(
       !job ||
       !execution ||
       execution.runId !== runId ||
+      (runId.startsWith("data-worker:") && (!execution.workerLease || execution.workerLease.valueOf() <= Date.now())) ||
       job.state !== "running"
     )
       return;

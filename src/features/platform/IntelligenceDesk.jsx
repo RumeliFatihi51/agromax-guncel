@@ -8,6 +8,7 @@ import WaterBalance from "./WaterBalance";
 import ClaimsPanel from "./ClaimsPanel";
 import LearningPanel from "./LearningPanel";
 import DiscoveryDesk from "./DiscoveryDesk";
+import VisionSignal from "../architect/VisionSignal";
 import { summarizeFieldAnalysis } from "../fields/field-insights";
 import { dailyForecast } from "../weather/forecast-data";
 import { memorySegments } from "./memory-data";
@@ -200,6 +201,7 @@ export default function IntelligenceDesk({
     </>)}
 
     {section(2, "Gözlemi kanıtla birlikte oku", <>
+      {commercial && <VisionSignal fieldId={field.id} onOpen={() => onNavigate("vision", field.id)}/>}
       <div className="intel-evidence-grid">
         <div><Tabs items={["Uydu", "Hava", "Saha", "Kanıtlar"]} value={evidence} onChange={setEvidence} label="Kanıt kaynakları" />
           {evidence === "Uydu" && <EvidenceTable headers={["Kaynak", "Tarih", "Gösterge", "Kapsama", "Durum"]}>

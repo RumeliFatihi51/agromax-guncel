@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test("plant catalog, film and photo inspection are usable", async ({ page }, info) => {
   await page.setViewportSize(info.project.name === "mobile" ? { width: 390, height: 844 } : { width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -10,10 +14,10 @@ test("plant catalog, film and photo inspection are usable", async ({ page }, inf
   await page.getByLabel("E-posta adresiniz").fill(`${info.project.name}@example.invalid`);
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
-  if (info.project.name === "mobile") await page.getByRole("button", { name: "Menüyü aç" }).click();
-  await page.getByRole("navigation", { name: "Ana gezinme" }).getByRole("button", { name: "Bitki Tanıma" }).click();
-  await expect(page).toHaveURL(/#plant-studio$/);
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("navigation", { name: "Ana gezinme" }).getByRole("button", { name: "Filiz", exact: true }).click();
+  await page.getByRole("navigation", { name: "Bölüm sekmeleri" }).getByRole("button", { name: "Bitki Tanıma" }).click();
+  await expect(page).toHaveURL(/#plant-studio(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Bitki Tanıma." })).toBeVisible();
   await expect(page.getByText("Fotoğraf incelemesi için görüntü destekli Filiz modeli yapılandırılmalı.")).toBeVisible();
   expect((await page.request.post("/api/v1/plants/inspect", { data: { image: "" } })).status()).toBe(503);
@@ -25,7 +29,7 @@ test("plant catalog, film and photo inspection are usable", async ({ page }, inf
   await expect(page.getByRole("button", { name: "Videoyu oynat" })).toBeVisible();
   await page.getByRole("button", { name: "Fotoğrafla başla" }).click();
   await expect(page.locator("#plant-scan-title")).toBeFocused();
-  await expect(page).toHaveURL(/#plant-studio$/);
+  await expect(page).toHaveURL(/#plant-studio(?:\?|$)/);
 
   const search = page.getByRole("searchbox", { name: "Katalogda ara" });
   await search.fill("bugday");

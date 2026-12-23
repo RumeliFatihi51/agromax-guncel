@@ -35,6 +35,8 @@ const NasaObservations = lazy(() => import('./NasaObservations'));
 const SpatialWorkbench = lazy(() => import('../spatial/SpatialWorkbench'));
 const SpatialAtlas = lazy(() => import('../spatial/SpatialAtlas'));
 const PrescriptionViewer = lazy(() => import('../spatial/PrescriptionViewer'));
+const ApplicationDesk = lazy(() => import('./ApplicationDesk'));
+const RoiMrvDesk = lazy(() => import('./RoiMrvDesk'));
 const IntelligenceViewer = lazy(() => import('../spatial/IntelligenceViewer'));
 const spatialLoading = <div className="studio-module-loading" role="status">{translate("3D çalışma alanı hazırlanıyor…")}</div>;
 const date=value=>value?new Date(value).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'medium',timeStyle:'short'}):'—';
@@ -246,6 +248,8 @@ export default function PlatformWorkspace({page,fields,tasks,onTask,initialField
         {decisionPage && <button className="secondary" onClick={()=>setReload(n=>n+1)} disabled={busy}><RefreshCw size={16}/>{translate("Yenile")}</button>}
         {decisionPage && !dynamicDesk && <SpatialEntry inline field={field} view="costs" onNavigate={onNavigate}/>}
       </div>}
+      {prescriptionsPage && commercial && field?.geometry && !field.demo &&
+        <ApplicationDesk key={activeId+":"+getLocale()} field={field} canWrite={canWrite} onNavigate={onNavigate}/>}
       {decisionPage&&examples&&<TwinExamples field={field} canCopy={canWrite} onCopy={setEditor}/>}
       {decisionPage&&examples?null:page==='access'?<><AccessPortal onNavigate={onNavigate} offline={!!offline}/>{offline&&<OfflineTools fields={fields} {...offline}/>}</>:<>
         {!fields.length&&page==='drones'&&<SourceCards sources={bootstrap?.drones||[]}/>}
@@ -278,6 +282,9 @@ export default function PlatformWorkspace({page,fields,tasks,onTask,initialField
             </section>}
             {claimsEnabled&&['evidence','contradictions','investigation','intelligence'].includes(page)&&<ClaimsPanel key={activeId} fieldId={activeId} page={page} canWrite={canWrite}/>}
             {['intelligence','contradictions'].includes(page)&&<><section className="px-surface px-section"><h2>{page==='intelligence'?translate("İncelemeye nereden başlamalı?"):translate("Kayıt hazırlık kontrolleri")}</h2><p>{translate("Kontroller: parsel sınırı, ürün bilgisi, güncel geometriye ait sonuç, eski sınırdaki kayıtlar ve son işlem hatası.")}</p><Checks context={context} onNavigate={onNavigate}/></section><Notice>{page==='intelligence'?translate("Yapay zekâ anomali modeli bağlı değil. Aşağıdaki işaretler açıklanabilir kayıt kurallarından gelir; hastalık veya neden teşhisi değildir."):translate("Bu aşama tam uydu–sensör–saha çelişki çözümlemesi değildir. İşaretlerin bulunmaması tarımsal doğruluk veya risksizlik onayı sayılmaz.")}</Notice><div className="px-actions"><button className="primary" onClick={()=>onNavigate('investigation',field.id)}>{translate("Saha incelemesi oluştur")}<Plus size={17}/></button><button className="secondary" onClick={()=>onNavigate('assistant',field.id)}>{translate("Filiz’i aç")}<ArrowUpRight size={16}/></button></div></>}
+            {(decisionPage || page==='mrv')&&commercial&&field.geometry&&!field.demo&&
+              <Suspense fallback={spatialLoading}><RoiMrvDesk key={activeId+page} field={field} mode={decisionPage?"roi":"mrv"}
+                canWrite={canWrite} onNavigate={onNavigate}/></Suspense>}
             {decisionPage && <>
               <ScenarioComparison records={records} chart hectares={field.geometry ? field.area / 10 : null}/>
               {(seasonDesk || dynamicDesk) && <details className="economics-model-drawer"

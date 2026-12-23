@@ -10,7 +10,7 @@ export default defineConfig({
   ],
   outputDir: "data/browser-results",
   use: {
-    baseURL: "http://127.0.0.1:5182",
+    baseURL: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     actionTimeout: 15000,

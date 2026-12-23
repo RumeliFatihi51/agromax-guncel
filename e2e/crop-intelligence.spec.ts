@@ -67,11 +67,13 @@ test("new crop water balance flows from Architect to scenarios, scout calendar a
 
   for (const route of ["twin", "scenarios", "economics", "assistant", "field-insights", "field-studio", "satellite", "reports", "mrv"]) {
     await page.goto("/#" + route + "?field=" + subject.field.id);
+    await page.locator(".agromax-context-route > summary").click();
     const card = page.getByRole("complementary", { name: "Tarla Zekâsı ürün özeti" });
     await expect(card).toContainText(subject.field.name);
     await expect(card).toContainText("hesaplanan kök su açığı");
   }
   await page.goto("/#overview?field="+subject.field.id);
+  await page.getByText("İşletme öncelikleri ve tarla araçları",{exact:true}).click();
   await page.getByText("Tarlalarımda su ve saha kontrolü",{exact:true}).click();
   const portfolio=page.locator(".crop-portfolio");
   await expect(portfolio.getByText(subject.field.name+" · "+subject.label)).toBeVisible();

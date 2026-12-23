@@ -2,6 +2,7 @@ import type { SqlClient, Store } from "../db/store";
 import { DomainError } from "../core/errors";
 import { uid } from "../organizations/service";
 import { scoped } from "../terra-brain/service";
+import { businessDay } from "../operations/farm-planner";
 import { dayNumber, localDay, evaluateParcel, type Manifest } from "./engine";
 import { discoveryDigest, discoveryMethod, discoveryPolicy, evaluateDiscovery,
   type DiscoveryInput, type FieldCheck, type FollowUp, type Region, type Signal } from "./discovery-engine";
@@ -115,6 +116,7 @@ function contextFor(input: Manifest, study: Study, signal: Signal) {
 }
 
 export async function refreshDiscovery(tx: SqlClient, scope: Scope, input: Manifest, assessment: ReturnType<typeof evaluateParcel>, cutoff: string) {
+  const fieldDay=businessDay(new Date(cutoff));
   const earliest = new Date(Date.parse(input.day) - discoveryPolicy.followUpDays * 86400000).toISOString().slice(0, 10);
   const jobs = input.synthetic ? [] : await spatialEvidence(tx, scope, cutoff, earliest, input.day);
   const signal = trigger(input, assessment, jobs);
@@ -125,7 +127,7 @@ export async function refreshDiscovery(tx: SqlClient, scope: Scope, input: Manif
     [uid(), ...scopeValues(scope), fingerprint, JSON.stringify(signal), signal.day, input.synthetic, cutoff]);
   }
   const studies = (await getCases(tx, scope, cutoff, false)).filter(study =>
-    study.synthetic === input.synthetic && active(study.signal.day, input.day));
+    study.synthetic === input.synthetic && active(study.signal.day, fieldDay));
   for (const study of studies) {
     const original = study.signal;
     const job = jobs.find(row => row.analysis === original.analysis && row.day === original.day && regionFor(row));
@@ -134,7 +136,7 @@ export async function refreshDiscovery(tx: SqlClient, scope: Scope, input: Manif
     const resolved = { ...original, region: original.region ?? last?.manifest.signal.region ?? regionFor(job) };
     const manifest = { ...contextFor(input, study, resolved),
       measurements: study.synthetic ? [] : await readFollowUps(tx, scope, resolved, cutoff, input.day),
-      checks: study.synthetic ? [] : await readChecks(tx, scope, study, cutoff, input.day),
+      checks: study.synthetic ? [] : await readChecks(tx, scope, study, cutoff, fieldDay),
     } satisfies DiscoveryInput;
     const result = evaluateDiscovery(manifest);
     const inputDigest = discoveryDigest(manifest);
@@ -154,7 +156,7 @@ async function reviewsFor(tx: SqlClient, scope: Scope, study: string, cutoff: st
 }
 
 export async function discoveryIndex(tx: SqlClient, scope: Scope, now: string) {
-  const day = now.slice(0, 10);
+  const day = businessDay(new Date(now));
   const studies = await getCases(tx, scope, now, true);
   return studies.map(study => ({ ...study, current: study.geometry === scope.geometry && active(study.signal.day, day) }));
 }
@@ -181,7 +183,7 @@ export async function discoveryDetail(tx: SqlClient, scope: Scope, id: string, n
   return {
     study, review, changes,
     history: history.map(({ id, cutoff, result }) => ({ id, cutoff, status: result.status })),
-    current: study.geometry === scope.geometry && active(study.signal.day, now.slice(0, 10)),
+    current: study.geometry === scope.geometry && active(study.signal.day, businessDay(new Date(now))),
     reproducible: review.method === discoveryMethod && discoveryDigest(review.manifest) === review.inputDigest &&
       discoveryDigest(review.result) === review.resultDigest && discoveryDigest(evaluateDiscovery(review.manifest)) === review.resultDigest,
   };
@@ -189,11 +191,12 @@ export async function discoveryDetail(tx: SqlClient, scope: Scope, id: string, n
 
 export async function saveDiscoveryCheck(tx: SqlClient, scope: Scope & { actor: string }, studyId: string, input: StoredCheck, now: string) {
   const study = await getCase(tx, scope, studyId);
+  const today=businessDay(new Date(now));
   if (!study) throw new DomainError("DISCOVERY_NOT_FOUND", "Araştırma kaydı bulunamadı.", 404);
-  if (study.geometry !== scope.geometry || !active(study.signal.day, now.slice(0, 10)))
+  if (study.geometry !== scope.geometry || !active(study.signal.day, today))
     throw new DomainError("DISCOVERY_ARCHIVED", "Bu araştırma arşivde. Güncel parselden devam et.", 409);
   if (study.synthetic) throw new DomainError("DISCOVERY_SAMPLE", "Bu örnek araştırma yalnızca okunabilir.", 409);
-  if (localDay(input.day) !== input.day || input.day > now.slice(0, 10) || !active(study.signal.day, input.day))
+  if (localDay(input.day) !== input.day || input.day > today || !active(study.signal.day, input.day))
     throw new DomainError("DISCOVERY_CHECK_DATE", "Gözlem tarihi araştırmanın saha kontrolü aralığında olmalı.", 422);
   const fingerprint = discoveryDigest([scope.actor, input]);
   await tx.query(`insert into field_learning.discovery_checks(id,org_id,field_id,case_id,actor_id,observed_on,payload,fingerprint)

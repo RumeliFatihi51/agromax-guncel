@@ -1,0 +1,63 @@
+BEGIN;
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM drizzle.__drizzle_migrations WHERE created_at>1797627600000) THEN
+  RAISE EXCEPTION 'Rollback newer migrations before 0067';
+ END IF;
+END $$;
+LOCK TABLE trade.market_purchase_costs IN ACCESS EXCLUSIVE MODE;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM trade.market_purchase_costs WHERE settlement_event IS NOT NULL) THEN
+    RAISE EXCEPTION 'Rollback would orphan 5C purchase costs. Restore a pre-0067 backup or reconcile them first.';
+  END IF;
+END $$;
+DROP TRIGGER escrow_postings_match_state ON trade.escrow_postings;
+DROP TRIGGER escrow_state_matches_postings ON trade.settlements;
+DROP FUNCTION trade.assert_escrow_postings();
+DROP VIEW trade.escrow_reconciliation;
+DROP TRIGGER purchase_cost_source_guard ON trade.market_purchase_costs;
+DROP FUNCTION trade.purchase_cost_source_guard();
+DROP INDEX trade.market_lot_org_timeline;
+DROP INDEX trade.market_offer_org_timeline;
+DROP INDEX trade.market_contract_seller_timeline;
+DROP INDEX trade.market_contract_buyer_timeline;
+DROP INDEX trade.market_delivery_timeline;
+DROP INDEX trade.deal_room_owner_idx;
+DROP INDEX trade.deal_room_guest_idx;
+DROP INDEX trade.deal_doc_room_idx;
+DROP INDEX trade.deal_doc_settlement_idx;
+DROP INDEX trade.settlement_sample_seller_timeline;
+DROP INDEX trade.settlement_sample_buyer_timeline;
+DROP INDEX field_learning.clearing_booked_provider_timeline;
+DROP INDEX field_learning.clearing_booked_demander_timeline;
+ALTER TABLE trade.settlement_events DROP CONSTRAINT escrow_event_hash_shape;
+ALTER TABLE trade.deal_messages DROP CONSTRAINT message_hash_shape;
+ALTER TABLE trade.audit DROP CONSTRAINT trade_audit_hash_shape;
+ALTER TABLE trade.settlement_samples DROP CONSTRAINT escrow_quality_deviation;
+ALTER TABLE trade.settlement_samples DROP CONSTRAINT escrow_sample_parties_fk;
+ALTER TABLE trade.settlement_approvals DROP CONSTRAINT escrow_approver_tenant_fk;
+ALTER TABLE trade.settlements DROP CONSTRAINT settlement_nonnegative_balance;
+ALTER TABLE trade.settlements DROP CONSTRAINT settlement_contract_parties_fk;
+ALTER TABLE trade.market_deliveries DROP CONSTRAINT delivery_contract_seller_fk;
+ALTER TABLE trade.market_deliveries DROP CONSTRAINT delivery_valid_state;
+ALTER TABLE trade.market_contracts DROP CONSTRAINT market_contract_offer_lot_fk;
+ALTER TABLE trade.market_contracts DROP CONSTRAINT contract_distinct_parties;
+ALTER TABLE trade.market_contracts DROP CONSTRAINT contract_seller_identity;
+ALTER TABLE trade.market_contracts DROP CONSTRAINT contract_party_identity;
+ALTER TABLE trade.market_actions DROP CONSTRAINT market_action_decision_tenant_fk;
+ALTER TABLE trade.market_actions DROP CONSTRAINT market_action_offer_lot_fk;
+ALTER TABLE trade.market_actions DROP CONSTRAINT market_action_state;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_parent_lot_fk;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_decision_tenant_fk;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_admission_tenant_fk;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_positive_price;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_valid_state;
+ALTER TABLE trade.market_offers DROP CONSTRAINT offer_lot_identity;
+ALTER TABLE trade.market_lots DROP CONSTRAINT lot_admission_tenant_fk;
+ALTER TABLE trade.market_lots DROP CONSTRAINT lot_positive_terms;
+ALTER TABLE trade.market_lots DROP CONSTRAINT lot_mode_allowed;
+ALTER TABLE trade.market_purchase_costs DROP CONSTRAINT purchase_cost_source_key;
+ALTER TABLE trade.market_purchase_costs DROP COLUMN settlement_event;
+ALTER TABLE trade.market_purchase_costs ADD CONSTRAINT market_purchase_costs_id_fkey
+  FOREIGN KEY (id) REFERENCES trade.market_deliveries(id);
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at=1797627600000;
+COMMIT;

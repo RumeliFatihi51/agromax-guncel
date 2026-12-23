@@ -156,7 +156,7 @@ export default function NasaObservations({ field, initialSource }) {
       {!activeDate && !error && <p role="status">{dates ? translate("NASA bu katman için güncel tarih yayımlamadı.") : translate("NASA katman tarihi alınıyor…")}</p>}
       {field.geometry && activeDate && ["modis", "viirs"].includes(source) &&
         <RegionalNdvi key={field.id + source + activeDate} fieldId={field.id} source={source} date={activeDate} />}
-      {activeDate && <p>{translate("Görüntü tarihi")}{activeDate} · <a href={`https://worldview.earthdata.nasa.gov/?l=${product.layer}&t=${activeDate}`} target="_blank" rel="noreferrer">{translate("NASA Worldview’de aç")}</a></p>}
+      {activeDate && <p>{translate("Görüntü tarihi")} {activeDate} · <a href={`https://worldview.earthdata.nasa.gov/?l=${product.layer}&t=${activeDate}`} target="_blank" rel="noreferrer">{translate("NASA Worldview’de aç")}</a></p>}
     </> : <>
       {!error && !scenes && field.geometry && end && <p role="status">{translate("NASA kataloğu sorgulanıyor…")}</p>}
       {scenes && !scene && <p role="status">{translate("Bu parseli kapsayan katalog kaydı bulunamadı.")}</p>}

@@ -1,0 +1,27 @@
+.season-finance{display:grid;gap:1rem;min-width:0}
+.season-finance-hero,.season-sheet{padding:clamp(1rem,2.7vw,2rem);border:1px solid #c4d9dd;border-radius:1.25rem;min-width:0;overflow-wrap:anywhere}
+.season-finance-hero{display:flex;gap:1.1rem;justify-content:space-between;align-items:end;background:#183d49;color:#f7faf6}
+.season-finance .season-finance-hero :is(h1,p){color:#f7faf6;margin-block:0 .45rem}
+.season-sheet{background:#f7fbfc;color:#203941}
+.season-sheet h2{margin-block:0 .65rem}
+.season-sheet-title{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.65rem;align-items:start}
+.season-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:.85rem;margin-block:.85rem}
+.season-finance label{display:grid;gap:.25rem;min-width:0}
+.season-finance :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;min-height:42px}
+.season-finance-hero select{background:#f7faf6;color:#183d49}
+.season-actions,.season-checks{display:flex;flex-wrap:wrap;gap:.65rem;margin-block:.75rem}
+.season-finance :is(.season-checks label,.season-permit){display:flex;align-items:start;gap:.45rem;margin-block:.65rem}
+.season-checks{border:1px solid #c4d9dd;border-radius:.55rem;padding-inline:.65rem}
+.season-actions button{min-height:42px}
+.season-quantiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(153px,100%),1fr));gap:.65rem}
+.season-quantiles>div{background:#e2f0ee;border-radius:.75rem;padding:.7rem}
+.season-quantiles dd{margin:0;font-size:1.3rem;font-weight:750}
+.season-hist{display:grid;grid-template-columns:repeat(var(--season-bins,16),minmax(0,1fr));align-items:end;gap:3px;height:clamp(130px,20vw,200px);padding:.55rem .55rem 0;background:#e9f3f4;border-radius:.7rem .7rem 0 0;border-bottom:1px solid #6f9297}
+.season-hist>div{background:#327d76;border-radius:4px 4px 0 0}
+.season-axis{display:flex;justify-content:space-between;gap:.75rem;margin-block:.35rem 1rem;font-size:.85rem}
+.season-table{overflow:auto;max-width:100%}
+.season-finance table{border-collapse:collapse;text-align:start;width:100%}
+.season-finance :is(th,td){padding:.45rem;border-bottom:1px solid #d2e0e4;text-align:start}
+.season-finance details{margin-block:.85rem}
+.season-finance code{overflow-wrap:anywhere}
+@media(max-width:600px){.season-finance-hero{display:grid;align-items:start}}

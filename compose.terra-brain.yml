@@ -36,5 +36,29 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+  field-data-worker:
+    profiles: [field-data]
+    build:
+      context: .
+      dockerfile: Dockerfile.terra-brain
+    command: ["node", "dist/field-data-worker.mjs"]
+    restart: unless-stopped
+    environment:
+      AGROMAX_DATA_WORKER_DATABASE_URL: postgres://agromax_pilot:local-isolated-pilot@postgres:5432/agromax_pilot
+      AGROMAX_DATA_WORKER_ORGS: ${AGROMAX_DATA_WORKER_ORGS:-}
+      AGROMAX_FIELD_DATA_REMOTE: "true"
+      AGROMAX_SUPABASE_BUCKET: ${AGROMAX_SUPABASE_BUCKET:-}
+      AGROMAX_SUPABASE_S3_ENDPOINT: ${AGROMAX_SUPABASE_S3_ENDPOINT:-}
+      AGROMAX_SUPABASE_S3_REGION: ${AGROMAX_SUPABASE_S3_REGION:-}
+      AGROMAX_SUPABASE_S3_KEY_ID: ${AGROMAX_SUPABASE_S3_KEY_ID:-}
+      AGROMAX_SUPABASE_S3_SECRET: ${AGROMAX_SUPABASE_S3_SECRET:-}
+      SENTINEL_PROVIDER: ${SENTINEL_PROVIDER:-}
+      SENTINEL_CLIENT_ID: ${SENTINEL_CLIENT_ID:-}
+      SENTINEL_CLIENT_SECRET: ${SENTINEL_CLIENT_SECRET:-}
+      AGROMAX_SENTINEL_OPEN_ANALYSIS: ${AGROMAX_SENTINEL_OPEN_ANALYSIS:-false}
+      AGROMAX_LANDSAT_AWS_ENABLED: ${AGROMAX_LANDSAT_AWS_ENABLED:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 volumes:
   pilot-db:

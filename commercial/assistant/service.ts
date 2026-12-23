@@ -5,6 +5,7 @@ import type { Context } from "../organizations/service";
 import { requirePermission, uid } from "../organizations/service";
 import type { CommercialDb, Store } from "../db/store";
 import { cropFacts } from "../field-learning/crop-intelligence/assistant";
+import { visionFacts } from "../vision/facts";
 import {
   domainRecords,
   farmAnalyses,
@@ -32,6 +33,7 @@ import { learningEnabled } from "../field-learning/service";
 import { readDailyDecisions } from "../field-learning/decision-api";
 import type { DecisionReview } from "../field-learning/decision-review";
 import { scoped } from "../terra-brain/service";
+import { readFieldEvidence } from "../field-data/evidence";
 
 export async function fieldFacts(
   db: CommercialDb,
@@ -204,7 +206,19 @@ export async function fieldFacts(
       geometryVersion: version,
     });
   }
-  if (store) facts.push(...await cropFacts(store, ctx.organization.id, field, locale));
+  facts.push(...await visionFacts(db, ctx.organization.id, field.id, version, locale));
+  if (store) {
+    facts.push(...await cropFacts(store, ctx.organization.id, field, locale));
+    const completed=await scoped(store,ctx.organization.id,tx=>tx.query(`select id,version,plan->>'name' as name,
+      outcome->>'day' as day,outcome->>'areaHa' as area,outcome->>'amountDelta' as delta,plan->>'unit' as unit
+      from field_learning.application_plans where org_id=$1 and field_id=$2 and geometry=$3 and state='completed'
+      order by updated_at desc,id desc limit 4`,[ctx.organization.id,fieldId,version]),true);
+    const format=(value:unknown)=>new Intl.NumberFormat(locale,{maximumFractionDigits:3}).format(Number(value));
+    for(const row of completed.rows)facts.push({id:`application-${row.id}`,kind:"user_statement",
+      source:`application:${row.id}:v${row.version}`,observedAt:String(row.day),geometryVersion:version,
+      text:`${t("Kaydedilen saha uygulaması","Recorded field application")} · ${row.name} · ${format(row.area)} ha`+
+        (row.delta==null?"":` · ${t("Planlanan miktardan fark","Quantity difference from plan")} ${format(row.delta)} ${row.unit}`)});
+  }
   return facts;
 }
 const conversation = z.array(z.object({
@@ -312,6 +326,13 @@ export async function answerQuestion(
       if (fallback >= 0) facts.splice(fallback, 1);
     }
     facts.unshift(...contextual);
+  }
+  if (store && /(?:nem|sulama|su açığı|eksik|ölçüm|sensör|yağış|hava|moisture|irrigat|missing|measurement|sensor|rain|weather)/iu.test(data.question)) {
+    const guidance=await readFieldEvidence(store,ctx,field,data.locale);
+    const evidence=guidance.facts.map(item=>({id:"data-guidance/"+item.code,text:item.text,source:item.source,kind:item.kind,
+      observedAt:item.day,methodVersion:guidance.method}));
+    facts.unshift({id:"data-guidance",text:guidance.summary+" "+guidance.next.text,source:`data-guidance:${guidance.revision}`,
+      kind:"calculated",observedAt:guidance.day,methodVersion:guidance.method},...evidence);
   }
   if (parcelForecast && !facts.some(fact => fact.id === "screen-weather") && /(?:hava|yağış|sıcaklık|rüzg[aâ]r|don|meteoroloji|weather|rain|temperature|wind|frost)/iu.test(data.question)) {
     try {

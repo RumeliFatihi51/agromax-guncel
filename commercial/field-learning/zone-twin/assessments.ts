@@ -7,6 +7,7 @@ import type { BoundaryVersion, Season } from "./contracts";
 import { filterCropSources } from "../crop-intelligence/source-lineage";
 import { publishCropDecision } from "../crop-decisions/publisher";
 import { activeReceipts } from "./coverage";
+import { hybridContext } from "./hybrid-context";
 import { freezeZoneAssessment, zoneWaterMethod } from "./model";
 import type { ModelManifest, ZoneAssessment } from "./model";
 import { databaseNow, receiptsAt, scopeKeys } from "./receipts";
@@ -39,6 +40,7 @@ export async function saveAssessment(tx:SqlClient,key:Key,today:string,requested
     boundary:{id:key.boundary.id,version:key.boundary.version,shapeDigest:key.boundary.shapeDigest,
       fieldRevision:key.boundary.fieldRevision,areaM2:key.boundary.areaM2},
     receipts:sources,sequence:all.at(-1)?.sequence??0,
+    ...(key.season.cropConfiguration && {hybrid:await hybridContext(tx,key,addDays(day,-1),cutoff)}),
   };
   const {result,digest,resultDigest}=freezeZoneAssessment(manifest);
   const kind=historical?"historical":"current";

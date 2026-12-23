@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test.use({ launchOptions: { args: ["--enable-webgl", "--enable-unsafe-swiftshader"] } });
 
 test("existing-account owners can start standard parcel analysis without commercial email verification", async ({ page }, info) => {
@@ -16,7 +20,7 @@ test("existing-account owners can start standard parcel analysis without commerc
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   await page.goto("/#fields?field=" + id);
   const update = page.getByRole("button", { name: "Uydu verilerini güncelle", exact: true });
   await expect(update).toBeEnabled();
@@ -45,7 +49,7 @@ test("3D geometry, numeric Sentinel layers and dated comparisons work through th
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   const savedObservation = await page.request.post("/api/platform/records", { data: {
     fieldId: id, kind: "observation", name: "EXPLICIT TEST GPS OBSERVATION " + info.project.name,
     payload: { observedAt: "2026-10-31", category: "soil", notes: "Isolated point fixture.", coordinate: [27.5005, 38.5005] },
@@ -54,12 +58,13 @@ test("3D geometry, numeric Sentinel layers and dated comparisons work through th
   const observationId = (await savedObservation.json()).record.id;
   await page.goto("/#twin?field=" + id);
   await expect(page.getByRole("region",{name:"Parsel simülasyon laboratuvarı"})).toBeVisible();
-  await page.getByRole("button",{name:"3D saha görünümü",exact:false}).click();
+  await page.locator(".twin-geo-tools").getByRole("button",{name:"İmza 3D",exact:true}).click();
   const studio=page.getByRole("region",{name:"3D Saha Stüdyosu"});
   await expect(studio.getByLabel("Saha stüdyosu parseli")).toHaveValue(id);
   await expect(studio.locator(".maplibregl-canvas")).toBeVisible({timeout:25000});
   await page.goto("/#satellite?field=" + id);
   const twin=page.locator('[data-spatial="satellite"]');
+  await twin.getByRole("button",{name:"3D",exact:true}).click();
   await expect(twin.locator(".maplibregl-canvas")).toBeVisible({timeout:25000});
   await twin.getByRole("button",{name:"Kuzeye dön"}).click();
   await twin.getByText("Katmanlar",{exact:true}).click();
@@ -71,8 +76,9 @@ test("3D geometry, numeric Sentinel layers and dated comparisons work through th
   await twin.screenshot({path:info.outputPath("spatial-observations.png")});
   await twin.getByRole("button",{name:"Seçimi temizle"}).click();
   await twin.getByRole("button",{name:"2D",exact:true}).click();
-  await expect(twin.locator(".spatial-map")).toHaveAttribute("data-terrain","flat");
-  await page.goto("/#twin?field=" + id);
+  await expect(twin.getByRole("button",{name:"2D",exact:true})).toHaveAttribute("aria-pressed","true");
+  await expect(twin.locator(".spatial-stage .leaflet-container")).toBeVisible();
+  await page.goto("/#economics?field=" + id);
   await page.getByRole("button",{name:"Örnek ikizler",exact:true}).click();
   const studyAsset = page.waitForResponse(response => response.url().endsWith("/spatial-field-study.glb"));
   await page.getByRole("button", { name: "3D sahneyi aç", exact:true }).click();
@@ -122,6 +128,7 @@ test("3D geometry, numeric Sentinel layers and dated comparisons work through th
 
   await page.goto("/#satellite?field=" + id);
   const satellite = page.locator('[data-spatial="satellite"]');
+  await satellite.getByRole("button",{name:"3D",exact:true}).click();
   await expect(satellite.locator(".maplibregl-canvas")).toBeVisible({ timeout: 25_000 });
   await expect(satellite.getByText("EXPLICIT SYNTHETIC BROWSER FIXTURE", { exact: false })).toBeVisible();
   await expect(satellite.getByLabel("Renk skalası")).toBeVisible();
@@ -163,7 +170,7 @@ test("revision-bound prescription zones are saved, validated and selectable in 3
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   await page.route("https://api.mapbox.com/**", route => route.abort());
   await page.route("https://s3.amazonaws.com/elevation-tiles-prod/**", route => route.abort());
   const id = (info.project.name === "desktop" ? "a" : "b").repeat(32);
@@ -183,16 +190,13 @@ test("revision-bound prescription zones are saved, validated and selectable in 3
   await page.goto("/#prescriptions?field=" + id);
   const model = page.locator('[data-spatial="prescriptions"]');
   await expect(model.locator(".maplibregl-canvas")).toBeVisible();
-  await page.getByRole("combobox", { name: "Yönetim bölgesi", exact: true }).selectOption({ label: "Güney · 32 m³/ha" });
+  await page.getByRole("group", { name: "Yönetim bölgesi seç" }).getByRole("button", { name: /Güney.*32 m³\/ha/ }).click();
   await expect(model).toContainText("Güney · 32 m³/ha · Kullanıcı taslağı");
   await page.goto("/#twin?field=" + id);
-  await page.getByRole("button",{name:"3D saha görünümü",exact:false}).click();
+  await page.locator(".twin-geo-tools").getByRole("button",{name:"İmza 3D",exact:true}).click();
   const studio=page.getByRole("region",{name:"3D Saha Stüdyosu"});
-  if(info.project.name==="mobile") await studio.getByRole("button",{name:"Katmanlar ve saha verisi"}).click();
   await studio.getByRole("button",{name:"Bölgeler",exact:true}).click();
-  if (info.project.name === "mobile")
-    await expect(studio.getByRole("complementary",{name:"Yönetim bölgeleri"})).toContainText("32 m3/ha");
-  else await expect(studio.getByRole("spinbutton",{name:"Güney oranı"})).toHaveValue("32");
+  await expect(studio.getByRole("spinbutton",{name:"Güney oranı"})).toHaveValue("32");
   if (info.project.name === "desktop") {
     await studio.getByRole("spinbutton", { name: "Güney oranı" }).fill("41");
     await studio.getByRole("button", { name: "Oranları kaydet" }).click();

@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test("Araştırma opens a saved experiment, supports day selection and downloads the report", async ({ page }, info) => {
   const cookie = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE;
   if (!cookie) throw new Error("Missing isolated test account cookie");
   await page.context().addCookies(cookie.split("; ").map(pair => {
     const separator = pair.indexOf("=");
     return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+      url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`, httpOnly: true, sameSite: "Lax" as const };
   }));
   await page.goto("/#terra-brain");
   await expect(page.getByRole("heading", { name: "Araştırma", exact: true })).toBeVisible();

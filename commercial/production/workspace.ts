@@ -1,3 +1,5 @@
+import {guideRoutes} from "../operations/guide-api";
+import {macroRoutes} from "../operations/macro-api";
 import { earthRoutes } from "../field-learning/earth-api";
 import { farmOperationsRoutes } from "../operations/farm-api";
 import { randomBytes } from "node:crypto";
@@ -30,9 +32,35 @@ import { simulationRoutes } from "../simulation/api";
 import { prepareTerraPilot, dispatchTerraPilot } from "../terra-brain/production";
 import { terraEnabled, terraRoutes } from "../terra-brain/api";
 import { terrainRoutes } from "../terrain/api";
+import { flightArchiveRoutes } from "../flight-archive/api";
+import { visionRoutes } from "../vision/api";
+import { localVisionOrigin, visionFieldRoute } from "../../shared/vision-route.js";
+import { flightArchiveUpload } from "../../shared/flight-archive-route.js";
 import { plantRoutes } from "../plants/api";
 import { isGuestEmail } from "../../shared/guest.js";
 import { terrainUpload } from "../../shared/terrain-upload.js";
+import { ingestSensor, sensorRoutes } from "../field-data/sensors";
+import { startEmbeddedDataWorker } from "../field-data/worker";
+import { boundedRequest } from "../core/request";
+import { terrainChunkBytes } from "../terrain/storage";
+import { observationJobRoutes } from "../field-data/observation-jobs";
+import { fieldEvidenceRoutes } from "../field-data/evidence";
+import { fieldGuidanceFollowUps } from "../field-data/follow-ups";
+import { applicationRoutes } from "../operations/application-api";
+import { roiMrvRoutes } from "../operations/roi-mrv/api";
+import { scoutRoutes } from "../records/scout";
+import { seasonFinanceRoutes } from "../operations/season-finance-api";
+import { physicsRoutes } from "../terrain/physics-api";
+import { fleetRoutes } from "../operations/fleet-api";
+import { tradeMarketRoutes } from "../operations/trade-market-api";
+import { tradeDealRoutes } from "../operations/trade-deals-api";
+import { tradeRoutes } from "../operations/trade-api";
+import { publicTrade } from "../operations/trade-passport";
+import { clearingRoutes } from "../operations/clearing-api";
+import { liveScoutRoutes } from "../operations/live-scout-api";
+import { regionalIntelligenceRoutes } from "../field-learning/regional-intelligence-api";
+import { cooperativeRoutes } from "../operations/coop-api";
+import { externalCoop } from "../operations/coop-integrations";
 
 export async function createProductionWorkspace(config: {
   store?: Store;
@@ -53,6 +81,7 @@ export async function createProductionWorkspace(config: {
   const store =
     config.store ||
     (await createStore({ url: process.env.AGROMAX_DATABASE_URL }));
+  if (!config.store) startEmbeddedDataWorker(store, false);
   let objects = config.objects;
   const options = {
     store,
@@ -96,6 +125,18 @@ export async function createProductionWorkspace(config: {
     },
   };
   return {
+    async receiveTradePassport(request: Request) {
+      try { return (await publicTrade(request, store)) ?? new Response(null,{status:404}); }
+      catch (error) { return errorResponse(error); }
+    },
+    async receiveCooperative(request: Request) {
+      try { return (await externalCoop(request, store, config.secret)) ?? new Response(null,{status:404}); }
+      catch (error) { return errorResponse(error); }
+    },
+    async receiveSensor(request: Request) {
+      try { return await ingestSensor(store.db,request); }
+      catch (error) { return errorResponse(error); }
+    },
     async handle(
       request: Request,
       sourceActor: { id: string; name: string; email: string },
@@ -116,7 +157,11 @@ export async function createProductionWorkspace(config: {
         const selected = request.headers.get("x-organization-id");
         if (selected && selected !== ctx.organization.id)
           throw new DomainError("NOT_FOUND", "İşletme bulunamadı.", 404);
-        const body = ["GET", "HEAD"].includes(method) || method === "PUT" && terrainUpload.test(path)
+        const visionPackage = method === "POST" && visionFieldRoute.test(path) && localVisionOrigin(url) &&
+          request.headers.get("content-type")?.startsWith("multipart/form-data;");
+        if (method === "PUT" && terrainUpload.test(path)) request = await boundedRequest(request, terrainChunkBytes);
+        const body = visionPackage || ["GET", "HEAD"].includes(method) || method === "PUT" && terrainUpload.test(path)
+          || method === "POST" && flightArchiveUpload.test(path) && process.env.AGROMAX_DESKTOP_LOCAL === "1" && !process.env.VERCEL
           ? {}
           : z.record(z.string(), z.unknown()).parse(await request.json());
         // Existing session authentication remains the sole authority for this adapter.
@@ -220,7 +265,7 @@ export async function createProductionWorkspace(config: {
           method,
         };
         if (path.startsWith("/api/v1/terra-brain/") && terraEnabled(ctx.organization.id, ctx.actor.guest)) await prepareTerraPilot(store);
-        for (const handler of [earthRoutes, farmOperationsRoutes, learningRoutes, recordRoutes, reportRoutes, assistantRoutes, intelligenceRoutes, simulationRoutes, terraRoutes, terrainRoutes, plantRoutes]) {
+        for (const handler of [earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, physicsRoutes, fleetRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, recordRoutes, reportRoutes, assistantRoutes, intelligenceRoutes, simulationRoutes, terraRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
           const response = await handler(input);
           if (response) {
             if (process.env.AGROMAX_TERRA_BRAIN_SERVERLESS === "true" && terraEnabled(ctx.organization.id, ctx.actor.guest) && path.startsWith("/api/v1/terra-brain/") && response.ok) {
@@ -249,3 +294,5 @@ export async function createProductionWorkspace(config: {
     },
   };
 }
+
+

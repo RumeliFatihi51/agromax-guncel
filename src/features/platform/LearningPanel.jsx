@@ -1,3 +1,4 @@
+import "./environment-desk.css";
 import RegionStudy from "./RegionStudy";
 import FieldworkDesk from "./FieldworkDesk";
 import LearningUpdates from "./LearningUpdates";
@@ -12,6 +13,7 @@ import WaterPilot from "./WaterPilot";
 import CropProtocols from "./crop-intelligence/CropProtocols";
 import { text as cropText } from "./crop-intelligence/presentation";
 import "./crop-intelligence/crop-intelligence.css";
+import { RegionalEvidence } from "./RegionalIntelligence";
 import ZoneTwinDesk from "./zone-twin/ZoneTwinDesk";
 import "./learning-panel.css";
 
@@ -57,7 +59,7 @@ function ExperimentReport({ value, reload }) {
   </details>;
 }
 
-export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate, cropSelection, onFilizVisual }) {
+export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate, cropSelection, onFilizVisual, standalone=false }) {
   const [cropOpen,setCropOpen]=useState(false);
   const showCrop=cropSelection?.metric==="crop-profile";
   useEffect(()=>{if(showCrop&&!cropSelection?.analysis)document.getElementById("crop-profile-desk")?.scrollIntoView({block:"start"});},
@@ -125,7 +127,7 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
     catch(error) { setFailure(error.message); }
     finally { setBusy(false); }
   }
-  if (!available || data?.enabled === false) return null;
+  if (!available || data?.enabled === false) return standalone?<p role="status">Bu işletmede Tarla Zekâsı etkin değil.</p>:null;
   const run = past ?? data?.run;
   const result = run?.result;
   const reported = !!result?.indices.NDVI.latest && receipt === result.indices.NDVI.latest.day;
@@ -134,6 +136,13 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
     catch(error) { setExperiment({error:error.message}); }
   }
   return <section id="field-learning-panel" className="field-learning-panel" aria-label="Öğrenen Tarla Zekâsı">
+    {data?.environment?.cube&&<aside className="environment-inline-evidence">
+      <strong>Veri Birleştirme Küpü · karar kanıtı</strong>
+      <p>Kesit {data.environment.cube.summary.asOf?.slice(0,10)} · {data.environment.cube.summary.synthetic?"Örnek parsel · ":""}{data.environment.cube.summary.channels.filter(row=>row.value!=null).length} ölçü katmanı.</p>
+      {data.environment.cube.summary.channels.filter(row=>row.value!=null).map(row=><p key={row.channel}>{row.channel} · {row.value} ± {row.sigma}{row.support==="point"?" · nokta ölçümü":""}</p>)}
+      <p>Bu özet aday kalibrasyon katsayılarına otomatik yazılmaz.</p>
+      <button type="button" className="secondary" onClick={()=>onNavigate?.("data-cube",fieldId)}>Kaynakları incele</button>
+    </aside>}
     <header>
       <div><p><Activity size={16}/> Öğrenen Tarla Zekâsı</p><h3>{result ? ratings[result.rating] : "Parselin gelişim değerlendirmesi"}</h3>
       {result && <p>{actions[result.action]}</p>}</div>
@@ -143,17 +152,21 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
     {failure && <p role="alert">{failure}</p>}
     {data?.interrupted && !past && <p role="status">Son otomatik kontrol yarıda kaldı. Kayıtlı değerlendirme korunuyor ve işçi yeniden deneyecek.</p>}
     {!data && !failure && <p role="status">Değerlendirme geçmişi alınıyor…</p>}
+    {!past&&data?.enabled&&<RegionalEvidence {...{fieldId,onNavigate}}/>}
     {!past && <LearningUpdates status={data?.reassessment} onRun={openHistory}/>}
     {!past&&data?.enabled&&<details id="crop-profile-desk" className="crop-research-wrap" open={cropOpen||showCrop&&!cropSelection?.analysis}
       onToggle={event=>{if(event.target===event.currentTarget)setCropOpen(event.currentTarget.open);}}>
       <summary>{cropText("Ürün araştırması ve bağımsız sınama","Crop research and independent validation")}</summary>
       <CropProtocols open={cropOpen||showCrop&&!cropSelection?.analysis} canManage={data.canReviewModels} onNavigate={onNavigate}/>
     </details>}
+    {standalone&&data?.enabled&&!past&&<ZoneTwinDesk key={"zones-"+fieldId} {...{fieldId,geometry,canWrite,onNavigate,standalone}}
+      onFilizVisual={onFilizVisual} canManage={data.canReviewModels} cropTarget={showCrop?{zone:cropSelection.analysis,season:cropSelection.priorAnalysis}:null}
+      workspaceRevision={revision+":"+refresh} source={zoneSource} onConsumeSource={()=>setZoneSource(null)}/>}
     {!past && data?.enabled && <FieldworkDesk key={"fieldwork-"+fieldId} {...{fieldId,canWrite,onNavigate}} onRegion={setRegionTarget}/>}
     {!past && <WaterPilot key={fieldId} {...{fieldId,canWrite,onNavigate}} canReview={data?.canReviewModels} revision={revision+":"+refresh} onRegionSelect={setRegionTarget}/>}
     {data && !result && <p>Bu parsel sınırı için henüz bir değerlendirme kaydı bulunmuyor.</p>}
     {data && !past && <SpatialEvidence key={"spatial-"+fieldId} priority={regionTarget} job={data.spatial} geometryVersion={data.currentGeometry} regionalVisit={data.regionalVisit} {...{geometry,fieldId,onNavigate,canWrite}} onRefresh={()=>setRefresh(n=>n+1)} onSaveZone={setZoneSource}/>}
-    {data?.enabled && !past && <ZoneTwinDesk key={"zones-"+fieldId} {...{fieldId,geometry,canWrite,onNavigate}}
+    {!standalone && data?.enabled && !past && <ZoneTwinDesk key={"zones-"+fieldId} {...{fieldId,geometry,canWrite,onNavigate}}
       onFilizVisual={onFilizVisual} canManage={data.canReviewModels} cropTarget={showCrop?{zone:cropSelection.analysis,season:cropSelection.priorAnalysis}:null}
       workspaceRevision={revision+":"+refresh} source={zoneSource} onConsumeSource={()=>setZoneSource(null)}/>}
     {!past && data?.regionalVisit && <RegionFieldVisit key={data.regionalVisit.id} visit={data.regionalVisit} {...{fieldId,canWrite}}

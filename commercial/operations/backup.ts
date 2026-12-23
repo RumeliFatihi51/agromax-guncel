@@ -83,13 +83,34 @@ const decisionReviewTables=[...decisionImpactTables,"field_learning.decision_rev
 const decisionRegionTables=[...decisionReviewTables,"field_learning.decision_region_impacts"] as const;
 const portfolioTables=[...decisionRegionTables,"field_learning.farm_portfolios"] as const;
 const fieldStudyTables=[...portfolioTables,"field_learning.field_studies","field_learning.field_study_events"] as const;
-const tables=[...fieldStudyTables,"field_learning.crop_decision_chains","field_learning.crop_decision_scenarios"] as const;
+const chainTables=[...fieldStudyTables,"field_learning.crop_decision_chains","field_learning.crop_decision_scenarios"] as const;
+const scoutTables=[...chainTables,"field_learning.scout_entries"] as const;
+const coopTables=[...scoutTables,"field_learning.coop_grants","field_learning.coop_engineers",
+  "field_learning.coop_dispatch_rules","field_learning.coop_tasks","field_learning.coop_task_history",
+  "field_learning.coop_connectors","field_learning.coop_deliveries"] as const;
+const regionalTables=[...coopTables,"field_learning.regional_consent","field_learning.regional_consent_history",
+  "field_learning.regional_cases","field_learning.regional_weekly"] as const;
+const liveScoutTables=[...regionalTables,"field_learning.application_plans","field_learning.application_events",
+  "field_learning.roi_mrv_reports","field_learning.live_scout_sessions","field_learning.live_scout_events"] as const;
+const seasonFinanceTables=[...liveScoutTables,"field_learning.season_finance_runs"] as const;
+const physicsTables=[...seasonFinanceTables,"field_learning.physics_twin_runs"] as const;
+const fleetTables=[...physicsTables,"field_learning.fleet_assets","field_learning.fleet_plans"] as const;
+const clearingTables=[...fleetTables,"field_learning.clearing_consent","field_learning.clearing_consents","field_learning.clearing_entries","field_learning.clearing_bookings"] as const;
+const tradeTables=[...clearingTables,"trade.profiles","trade.roles","trade.checks","trade.factors","trade.passports","trade.badge_states","trade.grants","trade.admissions",
+  "trade.references","trade.reports","trade.blocks","trade.blacklist","trade.decisions","trade.attestations","trade.outcomes","trade.audit"] as const;
+const tradeV2=[...tradeTables,"trade.user_blocks"] as const;
+const marketTables=[...tradeV2,"trade.catalog_overrides","trade.market_lots","trade.market_capacity_entries","trade.market_offers","trade.market_actions","trade.market_contracts",
+  "trade.market_deliveries","trade.market_pool_parts","trade.market_inbox","trade.market_purchase_costs"] as const;
+const settlementTables=[...marketTables,"trade.deal_rooms","trade.deal_messages","trade.deal_reads","trade.settlements","trade.settlement_events","trade.escrow_postings",
+  "trade.settlement_approvals","trade.trade_documents","trade.settlement_reviews","trade.settlement_samples","trade.market_watch","trade.market_peer_follow"] as const;
+const integrityTables=[...settlementTables.filter(t=>t!=="trade.market_purchase_costs"),"trade.market_purchase_costs"] as const;
 const magic = Buffer.from("AGROMAX_BACKUP_V1\n"),
-  schemaVersion = "commercial-schema-0049";
+  schemaVersion = "commercial-snapshot-origin-v1";
+const tables=[...integrityTables,"trade.origins"] as const;
 const qualified = (table: string) => table.split(".").map(part => `"${part}"`).join(".");
 async function tableColumns(tx:SqlClient) {
   const rows=(await tx.query(`select table_schema,table_name,column_name,data_type
-    from information_schema.columns where table_schema in ('public','terra_brain','field_learning')
+    from information_schema.columns where table_schema in ('public','terra_brain','field_learning','trade')
     order by table_schema,table_name,ordinal_position`)).rows;
   const types=new Map<string,Map<string,string>>();
   for(const row of rows){
@@ -239,6 +260,21 @@ export async function restoreEncryptedBackup(
     snapshot.schemaVersion === "commercial-schema-0045" ? decisionRegionTables :
     snapshot.schemaVersion === "commercial-schema-0047" ? portfolioTables :
     snapshot.schemaVersion === "commercial-schema-0048" ? fieldStudyTables :
+    snapshot.schemaVersion === "commercial-schema-0049" ? chainTables :
+    snapshot.schemaVersion === "commercial-snapshot-scout-v1" ? scoutTables :
+    snapshot.schemaVersion === "commercial-snapshot-cooperative-v1" ? coopTables :
+    snapshot.schemaVersion === "commercial-snapshot-regional-intelligence-v1" ? regionalTables :
+    snapshot.schemaVersion === "commercial-snapshot-live-scout-v1" ? liveScoutTables :
+    snapshot.schemaVersion === "commercial-snapshot-season-finance-v1" ? seasonFinanceTables :
+    snapshot.schemaVersion === "commercial-snapshot-physics-twin-v1" ? physicsTables :
+    snapshot.schemaVersion === "commercial-snapshot-fleet-v1" ? fleetTables :
+    snapshot.schemaVersion === "commercial-snapshot-clearing-v1" ? clearingTables :
+    snapshot.schemaVersion === "commercial-snapshot-trade-v1" ?
+      ("trade.badge_states" in snapshot.tables ? tradeTables : tradeTables.filter(table=>table!=="trade.badge_states")) :
+    snapshot.schemaVersion === "commercial-snapshot-trade-v2" ? tradeV2 :
+    snapshot.schemaVersion === "commercial-snapshot-market-v1" ? marketTables :
+    snapshot.schemaVersion === "commercial-snapshot-settlement-v1" ? settlementTables :
+    snapshot.schemaVersion === "commercial-snapshot-integrity-v1" ? integrityTables :
     snapshot.schemaVersion === schemaVersion ? tables : null;
   if (!sourceTables ||
     Object.keys(snapshot.tables).length !== sourceTables.length ||
@@ -282,6 +318,8 @@ export async function restoreEncryptedBackup(
           if (row.profile_config !== null) throw new Error("Historical crop settings must restore with a null stage calendar.");
           delete row.profile_config;
         }
+      if(table==="trade.market_purchase_costs"&&snapshot.schemaVersion!==schemaVersion&&snapshot.schemaVersion!=="commercial-snapshot-integrity-v1")
+        for (const row of actual) delete row.settlement_event;
       const rows = (list: Record<string, unknown>[]) =>
         list
           .map((row) =>

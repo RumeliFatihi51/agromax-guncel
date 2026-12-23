@@ -37,7 +37,7 @@ export async function cropZoneView(tx: SqlClient, key: Key, now: string) {
 
 type Row = {
   name: string; zone: string; boundary: string; season: string; profile: string;
-  status: string | null;
+  status: string | null; hybridState: string | null;
   assessment: string | null; computedDay: string | null; assessmentDay: string | null;
   depletion: number | null; threshold: number | null; depthCm: number | null;
   rootObservation: string | null; gaps: string | null;
@@ -52,7 +52,7 @@ export async function cropOverview(tx: SqlClient, org: string, field: string, re
   if (!crop) return { field, day, profileAvailable: null, regions: [], priority: null, sharedDecision:null,
     scope: "research_field_support", verifiedForOperations: false, sources: "archived_zone_weather_water_and_root_observations" } as const;
   const rows = (await tx.query(`select b.name,b.zone_id as zone,b.id as boundary,s.id as season,s.crop_profile as profile,
-      a.id as assessment,a.as_of_day::text as "assessmentDay",a.result->>'status' as status,
+      a.id as assessment,a.as_of_day::text as "assessmentDay",a.result->>'status' as status,a.result#>>'{hybrid,kc,state}' as "hybridState",
       a.result#>>'{computed,date}' as "computedDay",a.result#>'{computed,mm}' as depletion,
       a.result#>'{bounds,thresholdMm}' as threshold,a.result#>'{bounds,rootDepthCm}' as "depthCm",
       a.result#>>'{anchor,date}' as "rootObservation",a.result#>>'{nextCheck,code}' as gaps,
@@ -85,6 +85,7 @@ export async function cropOverview(tx: SqlClient, org: string, field: string, re
       name: row.name, zone: row.zone, boundary: row.boundary, season: row.season,
       label: profiles.get(row.profile) ?? row.profile, asOf: day,
       recordedThrough:linked?linked.root?.through??null:ready?row.computedDay:null,
+      hybridCalibration: fresh ? row.hybridState : null,
       assessment: row.assessment, decision:linked?.id??null, depletionMm: linked?linked.root?.depletionMm??null:ready?row.depletion:null,
       soilThresholdMm: linked?linked.root?.thresholdMm??null:ready?row.threshold:null,
       measuredDepthCm:linked?linked.root?.depthCm??null:ready?row.depthCm:null,

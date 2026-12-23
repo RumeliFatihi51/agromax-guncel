@@ -8,10 +8,15 @@ import {
   bigint,
   uniqueIndex,
   index,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 const date = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 export const user = pgTable("auth_users", {
+  businessName: text("business_name"),
+  businessProvince: text("business_province"),
+  businessRole: text("business_role"),
+
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
@@ -368,6 +373,9 @@ export const jobExecutions = pgTable("job_executions", {
     .primaryKey()
     .references(() => farmJobs.id),
   runId: text("run_id"),
+  workerLease: date("worker_lease"),
+  workerAvailable: date("worker_available"),
+  workerAttempts: integer("worker_attempts").notNull().default(0),
   reservationId: text("reservation_id").references(() => usageReservations.id),
   plan: jsonb("plan").notNull().$type<{
     scope?: "calendar" | "custom";
@@ -384,6 +392,26 @@ export const jobExecutions = pgTable("job_executions", {
   }>(),
   completedAt: date("completed_at"),
 });
+export const sensorDevices = pgTable("sensor_devices", {
+  id: text("id").primaryKey(),
+  organizationId: text("organization_id").notNull(),
+  fieldId: text("field_id").notNull(),
+  name: text("name").notNull(),
+  keyHash: text("key_hash").notNull(),
+  geometryVersion: text("geometry_version"),
+  createdAt: date("created_at").notNull().defaultNow(),
+  revokedAt: date("revoked_at"),
+});
+export const sensorReadings = pgTable("sensor_readings", {
+  deviceId: text("device_id").notNull(),
+  eventId: text("event_id").notNull(),
+  organizationId: text("organization_id").notNull(),
+  fieldId: text("field_id").notNull(),
+  measuredAt: date("measured_at").notNull(),
+  receivedAt: date("received_at").notNull().defaultNow(),
+  values: jsonb("values").notNull().$type<Record<string, number>>(),
+  checksum: text("checksum").notNull(),
+}, table => [primaryKey({columns: [table.deviceId, table.eventId]})]);
 export const analysisRequests = pgTable(
   "analysis_requests",
   {

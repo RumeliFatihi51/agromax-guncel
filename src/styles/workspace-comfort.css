@@ -90,3 +90,20 @@ html.agromax-ui .studio-shell .parcel-drawing-layout .leaflet-control-zoom { mar
   html.agromax-ui .studio-shell .parcel-drawing-layout .basemap-switch { inset: auto 10px 44px auto; }
   html.agromax-ui .studio-shell .parcel-drawing-layout .coordinate-jump { inset: auto auto 93px 10px; }
 }
+
+/* Keep zoom controls between the search strip and the coordinate form. */
+@media (max-width: 600px) {
+  html.agromax-ui .studio-shell .parcel-drawing-layout .leaflet-bottom.leaflet-right .leaflet-control-zoom {
+    position: absolute;
+    top: 76px;
+    right: 10px;
+    margin: 0;
+  }
+  html.agromax-ui .studio-shell .parcel-drawing-layout .leaflet-bottom.leaflet-right {
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+}

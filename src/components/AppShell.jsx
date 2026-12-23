@@ -1,7 +1,8 @@
+import {ActiveCount} from "../features/platform/Active";
 import { getLocale, setLocale, translate } from "../i18n/locale.js";
 import { useEffect, useRef, useState } from "react";
 import { Bell, ChevronDown, LayoutGrid, LogOut, Search, Settings2, X } from "lucide-react";
-import { availableModules, workspaceSection, workspaceSections } from "../features/modules";
+import { availableModules, workspaceSection, workspaceSections, workspaces } from "../features/modules";
 import { desktopGroundControlUrl, isAgroMaxDesktop } from "../features/missions/desktop-ground-control";
 import QuickSearch from "./QuickSearch";
 import useDialogFocus from "./useDialogFocus";
@@ -16,9 +17,26 @@ const labels = {
   history: ["Analiz geçmişi", "Analysis history"], intelligence: ["Tarla Zekâsı", "Field Intelligence"],
   evidence: ["Kanıtlar", "Evidence"], scenarios: ["Senaryolar", "Scenarios"], economics: ["Ekonomi", "Economics"],
   finance: ["Maliyet defteri", "Expense ledger"], tasks: ["Görevler", "Tasks"], operations: ["Sezon ve saha", "Season and field records"],
+  cooperative: ["Kooperatif Merkezi", "Cooperative Center"],
   prescriptions: ["Reçeteler", "Prescriptions"], drones: ["Drone kayıtları", "Drone records"],
   "drone-control": ["Drone Kontrol", "Drone Control"], mrv: ["MRV", "MRV"],
-  access: ["Çevrimdışı erişim", "Offline access"], platform: ["Platform merkezi", "Platform hub"],
+  access: ["İnternetsiz Saha", "Offline Fieldwork"], platform: ["Platform merkezi", "Platform hub"],
+  "health-watch":["Salgın ve Zararlı Radarı","Crop Health Watch"],
+  "regional-intelligence": ["Bölgesel Tarım Zekâsı", "Regional Crop Intelligence"],
+  vision: ["Görüntü ve ML", "Imagery and ML"], calibration: ["Hibrit Kalibrasyon", "Hybrid Calibration"],
+  clearing: ["Kaynak Takas", "Resource Exchange"],
+  "station-mesh": ["Mesh ve İstasyon", "Mesh and Station"],
+  fleet: ["Filo İşletim Sistemi", "Fleet Operations"],
+  "growth-twin": ["Bitki Büyüme", "Crop Growth"], "soil-twin": ["Toprak Sağlığı", "Soil Health"],
+  "microclimate": ["Mikro-İklim", "Microclimate"], "data-cube": ["Veri Birleştirme Küpü", "Data Assimilation Cube"],
+  "active-ai":["Aktif Zekâ","Intelligence"],
+  macro:["Makro Gıda & Kuraklık","Macro Food & Drought"],
+  solar:["Güneş–Su–Tarife","Solar irrigation"],
+  "war-room":["4D Zaman Makinesi","Season War Room"],
+  "physics-twin": ["4D Fizik İkizi", "4D Physics Twin"],
+  "season-finance": ["Sezon Simülatörü", "Season Simulator"], impact: ["Ekonomi ve MRV", "Economics and MRV"],
+  "application-center": ["Reçete ve Operasyonlar", "Prescriptions and Operations"],
+  sensors: ["Canlı Sensörler", "Live Sensors"], "live-scout": ["Canlı Keşif", "Live Scout"],
 };
 const local = (tr, en) => getLocale() === "tr" ? tr : en;
 const roles = {
@@ -46,7 +64,7 @@ function AccountMenu({ user, workspace, organizationControl, onClose, onSettings
       <button type="button" className="agromax-account-link" onClick={onSettings}><Settings2 size={18}/>{local("İşletme ve ayarlar", "Workspace settings")}</button>
       {!desktop && <a className="agromax-account-link" href="https://github.com/RumeliFatihi51/agromax-platform-upgrade/releases"
         target="_blank" rel="noreferrer">{translate("Windows uygulamasını indir")}</a>}
-      {user.guest ? <a className="agromax-account-link" href="?account=existing">{translate("Mevcut hesabı aç")}</a> :
+      {user.guest ? <><a className="agromax-account-link" href="?account=existing">{local("Giriş yap","Sign in")}</a><a className="agromax-account-link" href="?account=register">{local("Kayıt ol","Register")}</a></> :
         <button type="button" className="agromax-account-link" onClick={() => { onClose(); onLogout(); }}><LogOut size={17}/>{translate("Çıkış yap")}</button>}
     </section>
   </div>;
@@ -64,7 +82,7 @@ const tracking = { onPointerOver: followTab, onFocus: followTab };
 export default function AppShell({ page, studioFieldId, scene = page, user, fields, notifications = [],
   onNavigate, onField, onLogout, children, workspace, organizationControl, companion }) {
   const [overlay, setOverlay] = useState(null);
-  const primaryNav = useRef(null), sectionNav = useRef(null), extraTabs = useRef(null);
+  const primaryNav = useRef(null), sectionNav = useRef(null), extraTabs = useRef(null), centerMenu=useRef(null);
   const modules = availableModules(!!workspace);
   const section = workspaceSection(page);
   const desktop = isAgroMaxDesktop();
@@ -77,6 +95,7 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
   function navigate(id) {
     close();
     if (extraTabs.current) extraTabs.current.open = false;
+    if (centerMenu.current) centerMenu.current.open = false;
     onNavigate(id === "architect" ? "field-studio" : id, studioFieldId);
   }
   useEffect(() => {
@@ -94,9 +113,14 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
         setOverlay(previous => previous === "search" ? null : "search");
       }
       if (event.key === "Escape" && extraTabs.current?.open) extraTabs.current.open = false;
+      if (event.key === "Escape" && centerMenu.current?.open) {
+        centerMenu.current.open=false;
+        centerMenu.current.querySelector("summary")?.focus();
+      }
     };
     function outside(event) {
       if (extraTabs.current?.open && !extraTabs.current.contains(event.target)) extraTabs.current.open = false;
+      if (centerMenu.current?.open && !centerMenu.current.contains(event.target)) centerMenu.current.open=false;
     }
     document.addEventListener("keydown", key);
     document.addEventListener("pointerdown", outside);
@@ -126,6 +150,14 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
             aria-current={section?.id === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{local(...item.label)}</button>)}
         </nav>
         <div className="studio-topbar-actions">
+          {!desktop&&workspace&&<button type="button" className="agromax-icon-button trade-top-entry" aria-current={page==="trade"?"page":undefined} onClick={()=>navigate("trade")}>{local("B2B Ticaret Merkezi","B2B Trade Center")}</button>}
+          {workspace&&<details className="workspace-center-menu" ref={centerMenu}>
+            <summary aria-label={local("Çalışma Alanları","Workspaces")}><span>{local("Çalışma Alanları","Workspaces")}</span><b aria-hidden="true">{local("Alanlar","Spaces")}</b> <ChevronDown size={15}/></summary>
+            <nav aria-label={local("Ana çalışma alanları","Primary workspaces")}>
+              {workspaces.map(([id,tr,en])=><button type="button" key={id} aria-current={page===id?"page":undefined}
+                onClick={()=>navigate(id)}>{local(tr,en)}{id==="active-ai"&&<ActiveCount/>}</button>)}
+            </nav>
+          </details>}
           <button type="button" className="agromax-icon-button agromax-search-trigger" aria-label={translate("Hızlı erişim")}
             title={local("Ara · Ctrl K", "Search · Ctrl K")} onClick={() => setOverlay("search")}>
             <Search size={19}/><span>{local("Ara", "Search")}</span><kbd>Ctrl K</kbd>

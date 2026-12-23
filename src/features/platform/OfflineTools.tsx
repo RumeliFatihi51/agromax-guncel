@@ -1,3 +1,4 @@
+import ScoutSetup from "./ScoutSetup";
 import { translate } from "../../i18n/locale.js";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../api";
@@ -5,7 +6,7 @@ import { clearOffline, readOffline, writeOffline, withOfflineLock } from "../../
 import { syncFieldNotes } from "../../sync/offline-field-notes";
 import { workspaceSync } from "../../sync/sync-hub";
 
-type Field = { id: string; name: string; crop?: string; version?: number };
+type Field = { id: string; name: string; crop?: string; version?: number; geometry?: unknown; demo?: boolean };
 type Task = { name: string; date: string; done?: boolean; fieldId?: string };
 type Draft = { draftId: string; fieldVersion: number; date: string; observation: string; geometryHash?: string; fieldName?: string; crop?: string };
 type OfflineState = {
@@ -17,8 +18,8 @@ type OfflineState = {
 };
 type Conflict = { name: string; crop?: string; geometryHash?: string; currentVersion: number; draftVersion: number; draft: Draft };
 
-export default function OfflineTools({ userId, organizationId, fields, tasks }: {
-  userId: string; organizationId: string; fields: Field[]; tasks: Task[];
+export default function OfflineTools({ userId, organizationId, fields, tasks, initialField }: {
+  userId: string; organizationId: string; fields: Field[]; tasks: Task[]; initialField?: string;
 }) {
   const sameAccount = (state: OfflineState | null) =>
     state?.userId === userId && state.organizationId === organizationId;
@@ -120,7 +121,8 @@ export default function OfflineTools({ userId, organizationId, fields, tasks }: 
     }
   }
 
-  return (
+  return (<>
+    <ScoutSetup {...{userId,organizationId,fields,initialField}}/>
     <section className="px-surface px-section business-workspace offline-tools">
       <h2>{translate("Çevrimdışı saha kopyası")}</h2>
       <p>{translate("Bir parsel özetini bu tarayıcıda saklayın. Saha notları yetkili oturumla eşitlenir.")}</p>
@@ -154,5 +156,5 @@ export default function OfflineTools({ userId, organizationId, fields, tasks }: 
       {message && <p role="status">{message}</p>}
       {error && <p role="alert" className="error">{error}</p>}
     </section>
-  );
+  </>);
 }

@@ -1,0 +1,11 @@
+.application-desk {display:grid;gap:1rem;padding:clamp(1rem,3vw,2rem);margin:1rem 0;background:var(--surface,#f6f8f7);color:var(--ink,#17352c);border:1px solid #52736433;border-radius:1.2rem;overflow-wrap:anywhere}
+.application-desk header,.application-pair {display:flex;gap:.7rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.application-grid {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem)}
+.application-desk h2,.application-desk h3,.application-desk h4 {margin:.15rem 0}
+.application-desk form,.application-desk label,.application-desk fieldset,.application-result {display:grid;gap:.6rem;min-width:0}
+.application-desk label.application-check {display:flex;align-items:flex-start}
+.application-desk fieldset,.application-result {border:1px solid #547b6747;border-radius:.9rem;padding:.9rem;margin:0}
+.application-desk input,.application-desk select {min-width:0;max-width:100%}
+.application-desk small {display:block}
+.application-desk form button {justify-self:start}
+@media (max-width:800px) {.application-grid {grid-template-columns:minmax(0,1fr)}}

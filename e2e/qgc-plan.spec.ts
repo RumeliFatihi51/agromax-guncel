@@ -21,19 +21,25 @@ test("operator prepares, saves, downloads and reopens a flight-only QGC plan", a
       return {
         name: pair.slice(0, i),
         value: pair.slice(i + 1),
-        url: "http://127.0.0.1:5182",
+        url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`,
         httpOnly: true,
         sameSite: "Lax" as const,
       };
     }),
   );
+  const field=await page.request.post("/api/records",{data:{
+    kind:"field",name:"Uçuş planı test parseli " + info.project.name,
+    geometry:{type:"Polygon",coordinates:[[[27.5,38.5],[27.501,38.5],[27.501,38.501],[27.5,38.501],[27.5,38.5]]]},
+  }});
+  expect(field.status(),await field.text()).toBe(201);
+  const { id:fieldId }=await field.json();
   await page.goto("/#flight");
-  await page.getByLabel("Parsel seç", {exact:true}).selectOption("e".repeat(32));
+  await page.getByLabel("Parsel seç", {exact:true}).selectOption(fieldId);
   const mission = page.locator(".flight-planner");
   await page.locator(".agromax-subnav").getByRole("button", { name: "Drone Kontrol", exact: true }).click();
-  await expect(page).toHaveURL(/#drone-control\?field=e{32}$/);
+  await expect(page).toHaveURL(new RegExp(`#drone-control\\?field=${fieldId}$`));
   await page.getByRole("button", { name: "Parselin uçuş planlarını aç" }).click();
-  await expect(page).toHaveURL(/#flight\?field=e{32}$/);
+  await expect(page).toHaveURL(new RegExp(`#flight\\?field=${fieldId}$`));
   await expect(mission.getByRole("link", { name: "Masaüstünde aç" })).toHaveCount(0);
   const panel = mission.getByRole("region", {name:"QGroundControl uçuş dosyası"});
   await mission.getByRole("button", {name:"Parsel merkezini başlangıç seç"}).click();

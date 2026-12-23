@@ -163,7 +163,7 @@ function ZoneShortcut({ zone, active, report, selected, onClick }) {
 
 function SelectedRegion(props) {
   const {detail,canWrite,canManage,fieldId,onNavigate,busy,tab,getTab,onSave,onBoundary,onSeason,onMeasure,onSource,onCorrect,requestKey,sourceId,archiveFocus,
-    revision,startEdit,point,setPoint,pickPoint,showPoint,replacement,setReplacement,suggestedKind,missingDay,onReasonChanged,onEconomyChanged,economyFocus,onEconomy}=props;
+    standalone,revision,startEdit,point,setPoint,pickPoint,showPoint,replacement,setReplacement,suggestedKind,missingDay,onReasonChanged,onEconomyChanged,economyFocus,onEconomy}=props;
   const {boundary,season}=detail;
   const research=!!season?.cropConfiguration;
   const wheatPilot=season?.profile==="trakya-winter-wheat-zone-v1";
@@ -195,7 +195,7 @@ function SelectedRegion(props) {
         disabled={key==="measurements"&&!editable||(key==="reason"||key==="economy")&&!season} onClick={()=>getTab(key)}>{label}</button>)}
     </div>
     {actualTab==="crop-evidence"&&wheatPilot&&<LegacyCropEvidence key={season.id} {...{fieldId,detail}}/>}
-    {actualTab==="crop"&&research&&<CropZoneDesk key={season.id} {...{fieldId,detail,canManage,canWrite,onMeasure,onNavigate,onSource,revision}}
+    {actualTab==="crop"&&research&&<CropZoneDesk key={season.id} {...{fieldId,detail,standalone,canManage,canWrite,onMeasure,onNavigate,onSource,revision}}
       onCalculate={()=>onSave("assessments",{boundary:boundary.id,season:season.id})} onWater={()=>getTab("water")}/>}
     {actualTab==="water"&&<>
       {!season&&<SeasonSetup {...{detail,busy}} onSave={onSave}/>}
@@ -228,16 +228,16 @@ function SelectedRegion(props) {
   </section>;
 }
 
-export default function ZoneTwinDesk({ fieldId, geometry, canWrite, canManage, onNavigate, workspaceRevision, source, onConsumeSource, cropTarget, onFilizVisual }) {
+export default function ZoneTwinDesk({ fieldId, geometry, canWrite, canManage, onNavigate, workspaceRevision, source, onConsumeSource, cropTarget, onFilizVisual, standalone=false }) {
   const root=useRef(null), map=useRef(null);
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(standalone);
   const [target,setTarget]=useState({zone:"",boundary:"",season:""});
   const [draft,setDraft]=useState(null);
   const [vertices,setVertices]=useState([]);
   const [previewShape,setPreviewShape]=useState(null);
   const [point,setPoint]=useState(null);
   const [pinMode,setPinMode]=useState(false);
-  const [tab,setTab]=useState("water");
+  const [tab,setTab]=useState(standalone?"crop":"water");
   const [economyFocus,setEconomyFocus]=useState(null);
   const [economyRevision,setEconomyRevision]=useState(0);
   const [archiveFocus,setArchiveFocus]=useState("");
@@ -292,7 +292,7 @@ export default function ZoneTwinDesk({ fieldId, geometry, canWrite, canManage, o
   function select(zone,boundary="",season="") {
     setTarget({zone,boundary,season});
     setPoint(null);setPinMode(false);setReplacement(null);setSourceId("");setArchiveFocus("");
-    setTab("water");setError("");setMissingDay("");setEconomyFocus(null);
+    setTab(standalone?"crop":"water");setError("");setMissingDay("");setEconomyFocus(null);
   }
   function clearDraft() {setDraft(null);setVertices([]);setPreviewShape(null);}
   function selectFromMap(zone) {clearDraft();select(zone);}
@@ -342,7 +342,7 @@ export default function ZoneTwinDesk({ fieldId, geometry, canWrite, canManage, o
     changeTab("measurements");
   };
   if(!geometry)return null;
-  return <details ref={root} className="zone-desk" onToggle={event=>{if(event.target===event.currentTarget)setOpen(event.currentTarget.open);}}>
+  return <details ref={root} open={standalone || undefined} className="zone-desk" onToggle={event=>{if(event.target===event.currentTarget)setOpen(event.currentTarget.open);}}>
     <summary><MapPin size={18}/> Bölge dijital ikizi</summary>
     {open&&<div className="zone-layout">
       <div className="zone-overview">
@@ -385,7 +385,7 @@ export default function ZoneTwinDesk({ fieldId, geometry, canWrite, canManage, o
 
           {region.pending&&!detail&&<p role="status">Bölge kaydı alınıyor…</p>}
           {region.error&&<p role="alert">{region.error}</p>}
-          {detail&&<SelectedRegion {...{detail,busy,canWrite,canManage,fieldId,onNavigate,tab,revision,point,setPoint,pickPoint,showPoint,replacement,setReplacement,
+          {detail&&<SelectedRegion {...{detail,busy,standalone,canWrite,canManage,fieldId,onNavigate,tab,revision,point,setPoint,pickPoint,showPoint,replacement,setReplacement,
             sourceId,archiveFocus,suggestedKind,missingDay,economyFocus}} requestKey={zoneKey} getTab={changeTab}
             onReasonChanged={()=>setReasonRevision(value=>value+1)}
             onEconomyChanged={()=>setEconomyRevision(value=>value+1)} onEconomy={handoff=>{

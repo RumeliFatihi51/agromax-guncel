@@ -2,7 +2,7 @@ import { fingerprint } from "../../terra-brain/kernel";
 import { geographicGroups, isSeparated } from "../geography";
 import type { DataReference, Receipt, Soil, Weather, Irrigation } from "../zone-twin/contracts";
 import { activeReceipts, buildCoverage, dayList, latestSettings, soilAt } from "../zone-twin/coverage";
-import { knownAt } from "../zone-reason/context";
+import { knownAt } from "../source-time";
 import { classifyMoisture } from "../zone-twin/model";
 import { addDays } from "../water-pilot";
 import { researchWeather, stageAt, type CropConfiguration } from "./catalog";

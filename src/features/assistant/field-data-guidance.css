@@ -1,0 +1,39 @@
+.filiz-data-guidance {
+  display: grid;
+  gap: .65rem;
+  padding: clamp(.8rem, 3vw, 1.3rem);
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  overflow-wrap: anywhere;
+}
+.filiz-data-guidance header,
+.filiz-data-coverage li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+.filiz-data-guidance header { flex-wrap: wrap; }
+.filiz-data-guidance h3,
+.filiz-data-guidance p { margin: 0; }
+.filiz-data-guidance p + strong,
+.filiz-data-guidance .filiz-data-previous { display: block; margin-top: .45rem; }
+.filiz-data-guidance .secondary { justify-self: start; }
+.filiz-data-guidance summary { cursor: pointer; }
+.filiz-data-coverage,
+.filiz-data-sources { list-style: none; padding: 0; }
+.filiz-data-guidance li { padding: .4rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.filiz-data-sources small { display: block; }
+.filiz-guidance-check {
+  display: grid;
+  gap: .65rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  padding-top: .75rem;
+}
+.filiz-guidance-check h4 { margin: 0; }
+.filiz-guidance-form,
+.filiz-guidance-check label { display: grid; gap: .5rem; }
+.filiz-guidance-check select,
+.filiz-guidance-check textarea { width: 100%; max-width: 100%; }

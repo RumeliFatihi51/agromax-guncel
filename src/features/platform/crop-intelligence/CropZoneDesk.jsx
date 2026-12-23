@@ -1,3 +1,4 @@
+import HybridCalibration from "./HybridCalibration";
 import { useState } from "react";
 import { ArrowUpRight, ClipboardList, Download, Leaf, Microscope, RefreshCw } from "lucide-react";
 import EvidenceReadiness,{CropCheckTask} from "./EvidenceReadiness";
@@ -116,7 +117,7 @@ function ForecastArchive({ endpoint, view, scope }) {
   </section>;
 }
 
-export default function CropZoneDesk({ fieldId, detail, canManage, canWrite, onMeasure, onCalculate, onWater, onSource,onNavigate,revision }) {
+export default function CropZoneDesk({ fieldId, detail, canManage, canWrite, onMeasure, onCalculate, onWater, onSource,onNavigate,revision,standalone }) {
   const { boundary, season } = detail;
   const scope = { boundary: boundary.id, season: season.id };
   const endpoint = fieldRoot(fieldId) + "/" + boundary.zone;
@@ -162,6 +163,9 @@ export default function CropZoneDesk({ fieldId, detail, canManage, canWrite, onM
       </div>
       {view.editable&&canWrite&&<CropCheckTask {...{endpoint,scope,view,onNavigate,fieldId}}/>}
     </section>
+    <HybridCalibration profile={profile} assessment={detail.assessment} stale={detail.stale} expanded={standalone} onSource={onSource}
+      onCalculate={view.editable && canWrite ? onCalculate : undefined}
+      onMeasure={view.editable && canWrite ? () => onMeasure({ code: "initial_profile_missing" }) : undefined}/>
     <CropSeasonCurve {...{view}}/>
     <EvidenceReadiness evidence={view.evidence} editable={view.editable&&canWrite} {...{onMeasure,onSource}}/>
     <CropScenario key={view.assessment ?? view.day} {...{ endpoint, scope, view, canWrite }}/> 

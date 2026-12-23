@@ -3,8 +3,10 @@ import { timingSafeEqual } from "node:crypto";
 import { start } from "workflow/api";
 import { analysisWorkflow } from "../../../workflows/analysis";
 import { getStore } from "../../../commercial/db/store";
+import { sweepTradeMarket } from "../../../commercial/operations/trade-market-engine";
 import { dispatchPendingWork } from "../../../commercial/operations/dispatch";
 import { reportWorkflow } from "../../../workflows/report";
+import { dedicatedDataWorker } from "../../../commercial/field-data/worker";
 export default defineEventHandler(async ({ req }) => {
   const supplied = Buffer.from(req.headers.get("authorization") || ""),
     expected = Buffer.from(`Bearer ${process.env.CRON_SECRET || ""}`);
@@ -17,9 +19,10 @@ export default defineEventHandler(async ({ req }) => {
   const store = await getStore();
   const result = await dispatchPendingWork(
     store.db,
-    (id) => start(analysisWorkflow, [id]),
+    dedicatedDataWorker() ? undefined : (id) => start(analysisWorkflow, [id]),
     (id) => start(reportWorkflow, [id]),
   );
   if (result.failed) console.warn("Pending work dispatch failed", result);
-  return Response.json(result, { status: result.failed ? 503 : 200 });
+  const marketLots = await sweepTradeMarket(store);
+  return Response.json({...result,marketLots}, { status: result.failed ? 503 : 200 });
 });

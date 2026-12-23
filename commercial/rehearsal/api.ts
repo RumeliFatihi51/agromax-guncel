@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { createReadStream, existsSync } from "node:fs";
+import { Readable } from "node:stream";
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -16,7 +17,7 @@ type Sample={t:number;lat:number;lon:number;relativeM:number;mslM:number;speedMp
 type Run={id:string;key:string;digest:string;geometry:string;createdAt:string;engine:string;revision:string;
   phase:string;state:"running"|"completed"|"incomplete"|"failed"|"interrupted";settings:{windMps:number;windFrom:number};
   raw:unknown; plan:ReturnType<typeof readRehearsalPlan>; samples:Sample[]; events:{seq?:number;text?:string}[];
-  message?:string; report?:ReturnType<typeof rehearsalMetrics>};
+  telemetryLog?:boolean; message?:string; report?:ReturnType<typeof rehearsalMetrics>};
 const live=new Map<string,Run>();
 let active=false;
 
@@ -48,8 +49,10 @@ function validSample(event:Sample) {
     Math.abs(event.lat)<=85 && Math.abs(event.lon)<=180 && event.t>=0;
 }
 async function execute(run:Run,shape:Parameters<typeof readRehearsalPlan>[1],runtime:ReturnType<typeof installed>,root:string) {
+  const runState = {...run};
+  let work:string|undefined;
   try {
-    const work=await mkdtemp(join(tmpdir(),"agromax-sitl-"));
+    work=await mkdtemp(join(tmpdir(),"agromax-sitl-"));
     const child=spawn(runtime.python,[runtime.script,runtime.exe,join(work,"engine.log")],{
       cwd:work,windowsHide:true,stdio:["pipe","pipe","pipe"],env:{...process.env,PYTHONPATH:join(runtime.dir,"python"),PYTHONIOENCODING:"utf-8"},
     });
@@ -75,25 +78,40 @@ async function execute(run:Run,shape:Parameters<typeof readRehearsalPlan>[1],run
       } catch { /* A malformed engine line cannot become telemetry. */ }
     });
     const code=await new Promise<number|null>((done,fail)=>{child.once("close",done);child.once("error",fail);}).finally(()=>clearTimeout(timeout));
-    run.state=code===0&&result?"completed":run.samples.length?"incomplete":"failed";
+    runState.state=code===0&&result?"completed":run.samples.length?"incomplete":"failed";
+    const telemetry=await readFile(join(work,"telemetry.tlog")).catch(error=>{
+      if(error.code==="ENOENT") return null;
+      throw error;
+    });
+    if(telemetry?.length) {
+      await writeFile(join(root,run.id+".tlog"),telemetry,{ flag:"wx" });
+      runState.telemetryLog=true;
+    }
     if(code!==0&&!run.message) run.message=stderr?"Sanal motor hatayla kapandı.":"Sanal motor zaman sınırında durduruldu.";
     if(run.samples.length) run.report=rehearsalMetrics(run.plan.path,run.samples,shape);
-  } catch { run.state="failed";run.message="Yerel simülasyon süreci başlatılamadı."; }
-  try { await store(root,run);live.delete(run.key); }
-  catch { run.message="Koşum tamamlandı ancak yerel arşive yazılamadı."; }
-  finally {active=false;}
+  } catch { runState.state="failed";run.message="Yerel simülasyon süreci veya telemetri kaydı tamamlanamadı."; }
+  try {
+    await store(root,{...run,state:runState.state,telemetryLog:runState.telemetryLog});
+    live.delete(run.key);
+  } catch {
+    run.state="failed";
+    run.message="Koşum tamamlandı ancak yerel arşive yazılamadı.";
+  } finally {
+    if(work) await rm(work,{recursive:true,force:true}).catch(()=>{});
+    active=false;
+  }
 }
 
 export async function rehearsalRoutes({context,db,body,path,method,url}:WorkspaceRequest) {
-  const match=path.match(/^\/api\/v1\/fields\/([a-f0-9]{32})\/flight-rehearsals(?:\/([a-f0-9]{32}))?$/);
+  const match=path.match(/^\/api\/v1\/fields\/([a-f0-9]{32})\/flight-rehearsals(?:\/([a-f0-9]{32})(\/telemetry)?)?$/);
   if(!match) return;
   requirePermission(context,"read");
-  const fieldId=match[1]!, id=match[2];
+  const fieldId=match[1]!, id=match[2], download=match[3];
   const field=await ownField(db,context,fieldId);
   const geometry=geometryHash(field.geometry);
   const possible=localEnabled() && ["127.0.0.1","localhost","[::1]"].includes(url.hostname);
   const runtime=installed();
-  if(!possible||!runtime.ready) {
+  if(!possible||(!runtime.ready&&!download)) {
     if(method==="GET"&&!id) return json({available:false,engines:[],reason:"ArduCopter yerel çalışma zamanı gerekli."});
     throw new DomainError("REHEARSAL_UNAVAILABLE","Yerel prova motoru kullanılamıyor.",503);
   }
@@ -103,6 +121,16 @@ export async function rehearsalRoutes({context,db,body,path,method,url}:Workspac
     const current=live.get(key(id));
     const run=current||await load(root,id);
     if(!run||run.geometry!==geometry) throw new DomainError("REHEARSAL_NOT_FOUND","Güncel sınıra ait prova kaydı bulunamadı.",404);
+    if(download) {
+      const file=join(root,id+".tlog");
+      const size=run.telemetryLog&&!current?await stat(file).then(info=>info.size,()=>0):0;
+      if(!size) throw new DomainError("REHEARSAL_LOG_NOT_FOUND","Simülasyon telemetri kaydı bulunamadı.",404);
+      return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream,{headers:{
+        "Cache-Control":"private, no-store", "Content-Type":"application/octet-stream",
+        "Content-Disposition":'attachment; filename="agromax-sitl-'+id+'.tlog"',
+        "Content-Length":String(size),
+      }});
+    }
     const {key:_,...record}=run;
     return json({...record,state:!current&&run.state==="running"?"interrupted":run.state});
   }

@@ -10,6 +10,8 @@ Item {
     property bool platformVisible: true
     property string pendingPlan: ""
     property string status: ""
+    property string lastWorkspaceUrl: ""
+    readonly property bool tradeVisible: isTradeAddress(browser.url.toString())
     readonly property string platformOrigin: agromaxPlatformOrigin
     readonly property var vehicle: QGroundControl.multiVehicleManager.activeVehicle
 
@@ -19,14 +21,19 @@ Item {
         rightPadding: 14
         topPadding: 8
         bottomPadding: 8
-        palette.buttonText: "#1e392e"
-        palette.highlightedText: "#1e392e"
+        contentItem: Text {
+            text: tab.text
+            font: tab.font
+            color: tab.highlighted ? "#ffffff" : "#1e392e"
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
         font.pixelSize: 13
         font.weight: Font.DemiBold
         background: Rectangle {
             implicitHeight: 36
             radius: 9
-            color: tab.highlighted ? "#dce9dc" : tab.hovered ? "#e8ede6" : "#f5f6f2"
+            color: tab.highlighted ? "#244d49" : tab.hovered ? "#e8ede6" : "#f5f6f2"
             border.width: tab.visualFocus ? 2 : 1
             border.color: tab.visualFocus ? "#42745a" : "#d4ded4"
         }
@@ -37,6 +44,10 @@ Item {
             address.startsWith(platformOrigin + "#") || address.startsWith(platformOrigin + "?")
     }
 
+    function isTradeAddress(address) {
+        return /#trade(?:\?|$)/.test(address)
+    }
+
     function showNative() {
         if (!hostWindow || !hostWindow.allowViewSwitch()) return false
         platformVisible = false
@@ -44,11 +55,17 @@ Item {
         return true
     }
 
-    function showPlatform() {
-        if (hostWindow && hostWindow.allowViewSwitch()) {
-            platformVisible = true
-            browser.forceActiveFocus()
+    function showPlatform(openTrade) {
+        if (!hostWindow || !hostWindow.allowViewSwitch()) return
+        platformVisible = true
+        const address = browser.url.toString()
+        if (openTrade && !isTradeAddress(address)) {
+            if (trusted(address) && !/#drone-control(?:\?|$)/.test(address)) lastWorkspaceUrl = address
+            browser.url = platformOrigin + "/#trade"
+        } else if (!openTrade && (isTradeAddress(address) || /#drone-control(?:\?|$)/.test(address))) {
+            browser.url = lastWorkspaceUrl && !isTradeAddress(lastWorkspaceUrl) ? lastWorkspaceUrl : platformOrigin
         }
+        browser.forceActiveFocus()
     }
 
     function reviewPendingPlan() {
@@ -80,17 +97,23 @@ Item {
             }
             WorkspaceButton {
                 text: qsTr("Çalışma alanı")
-                highlighted: shell.platformVisible
-                onClicked: shell.showPlatform()
+                highlighted: shell.platformVisible && !shell.tradeVisible
+                onClicked: shell.showPlatform(false)
             }
             WorkspaceButton {
                 text: qsTr("Saha / Drone Kontrol")
                 highlighted: !shell.platformVisible
                 onClicked: shell.showNative()
             }
+            WorkspaceButton {
+                objectName: "agromax_trade_tab"
+                text: qsTr("B2B Ticaret Merkezi")
+                highlighted: shell.platformVisible && shell.tradeVisible
+                onClicked: shell.showPlatform(true)
+            }
             Label {
                 text: !shell.vehicle ? qsTr("Araç bağlı değil") : shell.vehicle.armed ? qsTr("Araç kurulu") : qsTr("Araç bağlı")
-                visible: shell.width >= 610 || !!shell.vehicle
+                visible: shell.width >= 780 || !!shell.vehicle
                 color: shell.vehicle && shell.vehicle.armed ? "#92440b" : "#415a4d"
             }
             Label { text: shell.status; color: "#415a4d"; elide: Text.ElideRight; Layout.minimumWidth: 0; Layout.fillWidth: true }
@@ -139,8 +162,12 @@ Item {
         settings.unknownUrlSchemePolicy: WebEngineSettings.AllowUnknownUrlSchemesFromUserInteraction
         onUrlChanged: {
             const address = url.toString()
-            if (shell.platformVisible && shell.trusted(address) && /#drone-control(?:\?|$)/.test(address))
-                shell.showNative()
+            if (!shell.trusted(address)) return
+            if (/#drone-control(?:\?|$)/.test(address)) {
+                if (shell.platformVisible) shell.showNative()
+            } else if (!shell.isTradeAddress(address)) {
+                shell.lastWorkspaceUrl = address
+            }
         }
         onNavigationRequested: function(request) {
             if (!request.isMainFrame) return

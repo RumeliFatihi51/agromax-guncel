@@ -1,7 +1,7 @@
 // Explicit synthetic wire packets. The bitwise CRC implementation is independent
 // of the streaming decoder's table-free byte recurrence.
 export function mavlinkPacket(id, payload, { version = 2, system = 17, component = 1, signed = false } = {}) {
-  const extra = {0:50,1:124,33:104,42:28}[id];
+  const extra = {0:50,1:124,33:104,42:28,148:178}[id];
   const header = version===2 ? [0xfd,payload.length,signed?1:0,0,1,system,component,id,0,0]
     : [0xfe,payload.length,1,system,component,id];
   let crc = 65535;

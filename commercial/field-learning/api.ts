@@ -1,3 +1,4 @@
+import {latestEnvironment} from "../microclimate/store";
 import { decisionRoutes } from "./decision-api";
 import { discoveryRoutes } from "./discovery-api";
 import { dynamicTwinRoutes } from "./dynamic-twin-api";
@@ -186,7 +187,7 @@ export async function learningRoutes(request: WorkspaceRequest) {
         and report.result #>> '{indices,NDVI,latest,day}' = active.result #>> '{indices,NDVI,latest,day}' limit 1`,
     [org,id,context.actor.id,geometry,work.id])).rows.length>0;
     const pilot=waterPilotEnabled(org) ? (await readWaterPilot(tx,{org,field:id!,geometry})).report : undefined;
-    return Response.json({enabled:true,pilot,run:work?.geometry===geometry ? work : null,lastChecked:work?.lastChecked ?? null,interrupted: work?.interrupted === true,history,
+    return Response.json({enabled:true,pilot,environment:await latestEnvironment(tx,org,id!,geometry),run:work?.geometry===geometry ? work : null,lastChecked:work?.lastChecked ?? null,interrupted: work?.interrupted === true,history,
       alreadyReported: Boolean(alreadyReported),canReviewModels:["owner","manager"].includes(context.role),
       currentGeometry:geometry,spatial,audits,regionalVisit:await currentRegionalVisit(tx,org,id!,geometry),
       reassessment:await readReassessmentStatus(tx,{org,field:id!,geometry})},{headers});

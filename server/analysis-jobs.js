@@ -70,8 +70,14 @@ export async function createAnalysisService(
     return row;
   }
   async function recover() {
-    // Cold starts cannot interrupt another instance's active work. Only expired leases fail.
+    // A started_at value fences attempts across SQLite and PostgreSQL.
     await db.transaction(async (tx) => {
+      const expired = new Date(Date.now() - 360000).toISOString();
+      const resumed = await tx.prepare(
+        "UPDATE analysis_jobs SET state='queued',started_at=NULL WHERE state='running' AND started_at<? AND " +
+        "(SELECT COUNT(*) FROM audit_events WHERE resource_id=analysis_jobs.id AND user_id=analysis_jobs.user_id AND action='analysis.started') BETWEEN 1 AND 2 RETURNING *",
+      ).all(expired);
+      for (const row of resumed) await audit(tx, row, "analysis.requeued");
       const rows = await tx
         .prepare(
           "UPDATE analysis_jobs SET state='failed',finished_at=?,error=? WHERE state='running' AND (started_at IS NULL OR started_at<?) RETURNING *",
@@ -79,7 +85,7 @@ export async function createAnalysisService(
         .all(
           stamp(),
           "İşlem süresi aşıldı veya sunucu kesildi. Yeniden deneyebilirsiniz.",
-          new Date(Date.now() - 360000).toISOString(),
+          expired,
         );
       for (const row of rows) {
         await notify(
@@ -147,9 +153,9 @@ export async function createAnalysisService(
             )
             .get(row.field_id, row.user_id);
           const running = await tx
-            .prepare("SELECT state FROM analysis_jobs WHERE id=?" + tx.lock)
+            .prepare("SELECT state, started_at FROM analysis_jobs WHERE id=?" + tx.lock)
             .get(row.id);
-          if (running?.state !== "running") return;
+          if (running?.state !== "running" || running.started_at !== row.started_at) return;
           const field = current && JSON.parse(current.body);
           if (
             !field ||
@@ -187,9 +193,9 @@ export async function createAnalysisService(
         await db.transaction(async (tx) => {
           const failed = await tx
             .prepare(
-              "UPDATE analysis_jobs SET state='failed',finished_at=?,error=? WHERE id=? AND state='running' RETURNING id",
+              "UPDATE analysis_jobs SET state='failed',finished_at=?,error=? WHERE id=? AND state='running' AND started_at=? RETURNING id",
             )
-            .get(stamp(), message, row.id);
+            .get(stamp(), message, row.id, row.started_at);
           if (failed) {
             await notify(
               tx,

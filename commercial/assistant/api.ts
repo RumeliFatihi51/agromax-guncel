@@ -25,9 +25,12 @@ export async function assistantRoutes({
       headers: { "Cache-Control": "private, no-store" },
     });
   if (path === "/api/v1/assistant/brief" && method === "GET") {
-    const { fieldId, locale, ...selection } = Object.fromEntries(url.searchParams);
+    const { fieldId, locale, physicsRun, physicsCell, physicsHour, ...selection } = Object.fromEntries(url.searchParams);
+    const physics=physicsRun===undefined&&physicsCell===undefined&&physicsHour===undefined?{}:{physics:{
+      id:physicsRun,cell:Number(physicsCell),hour:Number(physicsHour),
+    }};
     return Response.json(await inspectContext(db, context, identifier.parse(fieldId),
-      screenContext.parse(selection), z.enum(["tr", "en"]).default("tr").parse(locale), options.store, options.parcelForecast), { headers: { "Cache-Control": "private, no-store" } });
+      screenContext.parse({...selection,...physics}), z.enum(["tr", "en"]).default("tr").parse(locale), options.store, options.parcelForecast), { headers: { "Cache-Control": "private, no-store" } });
   }
   if (path === "/api/v1/assistant/help" && method === "POST")
     return Response.json(await answerHelp(db, context, body, options.assistantModel, options.store));

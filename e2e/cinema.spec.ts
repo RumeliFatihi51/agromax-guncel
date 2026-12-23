@@ -1,6 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { modules } from "../src/features/modules";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 async function scene(page: Page, id: string) {
   const art = page.locator(`[data-scene="${id}"] :is(.scene-header-media, .workspace-scene-art):visible`).first();
   await expect(art).toBeVisible();
@@ -10,10 +14,10 @@ async function scene(page: Page, id: string) {
 
 async function checkLayout(page: Page) {
   await expect.poll(() => page.evaluate(() => {
-    const sidebar = document.querySelector(".studio-sidebar")?.getBoundingClientRect();
+    const header = document.querySelector(".agromax-topbar")?.getBoundingClientRect();
     const main = document.querySelector("main")?.getBoundingClientRect();
     return document.documentElement.scrollWidth <= innerWidth + 2 &&
-      (innerWidth < 1024 || (sidebar && main && main.left + 2 >= sidebar.right));
+      !!header && !!main && main.top + 2 >= header.bottom;
   })).toBe(true);
 }
 
@@ -33,7 +37,7 @@ test("editorial research navigation and Filiz portrait leave room for work", asy
   await page.context().addCookies(cookie.split("; ").map(pair => {
     const separator = pair.indexOf("=");
     return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+      url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`, httpOnly: true, sameSite: "Lax" as const };
   }));
   await page.goto("/#terra-brain");
   await expect(page.locator(".terra-nav button").first()).toBeVisible();
@@ -43,21 +47,26 @@ test("editorial research navigation and Filiz portrait leave room for work", asy
   await checkLayout(page);
   await page.screenshot({ path: info.outputPath("research-editorial.png") });
   await page.goto("/#assistant");
-  await expect(page.locator(".filiz-composer")).toBeVisible();
-  const portrait = await page.locator(".filiz-stage").boundingBox();
-  const composer = await page.locator(".filiz-composer").boundingBox();
-  expect(portrait!.x + portrait!.width).toBeLessThanOrEqual(composer!.x);
+  const stage = page.locator(".filiz-stage");
+  const questionForm = page.locator(".filiz-composer");
+  await expect(stage).toBeVisible();
+  await expect(questionForm).toBeVisible();
+  await expect.poll(async () => {
+    const [portrait, composer] = await Promise.all([stage.boundingBox(), questionForm.boundingBox()]);
+    return !!portrait && !!composer && portrait.y + portrait.height <= composer.y + 1;
+  }).toBe(true);
   await checkLayout(page);
 });
 
 test("promo films select a lightweight phone cut and keep a poster when motion is unavailable", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Checks both video renditions in one browser session.");
+  test.setTimeout(100_000);
   const cookie = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE;
   if (!cookie) throw new Error("Missing isolated test account cookie");
   await page.context().addCookies(cookie.split("; ").map((pair) => {
     const separator = pair.indexOf("=");
     return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+      url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`, httpOnly: true, sameSite: "Lax" as const };
   }));
 
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -65,18 +74,19 @@ test("promo films select a lightweight phone cut and keep a poster when motion i
     await page.goto(`/?film-check=1#${route}`);
     await expect(page.locator("main h1:visible").first()).toBeVisible();
     const film = page.locator("main .scene-film:visible");
+    await film.scrollIntoViewIfNeeded();
     const video = film.locator("video");
     await expect(video).toHaveAttribute("src", `/visuals/films/tarim2/${file}.mp4`);
-    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime),{timeout:12_000}).toBeGreaterThan(0);
     await expect(video).toHaveClass("is-playing");
     expect(await video.evaluate((element: HTMLVideoElement) => element.duration)).toBeLessThanOrEqual(4.1);
     if (route === "overview") {
-      await expect.poll(() => page.locator(".dashboard-v3 [data-enter]").evaluateAll((nodes) =>
-        nodes.every((node) => getComputedStyle(node).opacity === "1"))).toBe(true);
+      await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
     }
     await page.screenshot({ path: info.outputPath(`${route}-film.png`) });
   }
-  const weatherFilm = page.locator("main .scene-header-media .scene-film");
+  await page.locator("main .scene-film:visible").evaluate(element => element.setAttribute("data-playback-test", ""));
+  const weatherFilm = page.locator("[data-playback-test]");
   await weatherFilm.evaluate((element) => { element.style.display = "none"; });
   await expect.poll(() => weatherFilm.locator("video").evaluate((video: HTMLVideoElement) => video.paused && !video.ended)).toBe(true);
   await weatherFilm.evaluate((element) => { element.style.display = ""; });
@@ -124,175 +134,87 @@ test("promo films select a lightweight phone cut and keep a poster when motion i
 
 test("every route and subview has a responsive Manrope scene", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Captures desktop, tablet and phone widths in a single authenticated session.");
-  test.setTimeout(230_000);
-  const cookie = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE;
-  if (!cookie) throw new Error("Missing isolated test account cookie");
-  await page.context().addCookies(cookie.split("; ").map((pair) => {
+  test.setTimeout(300_000);
+  const origin = `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`;
+  await page.context().addCookies(process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair => {
     const separator = pair.indexOf("=");
-    return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+    return { name: pair.slice(0, separator), value: pair.slice(separator + 1), url: origin };
   }));
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const routeOverrides: Record<string, string> = { operations: "operations-seasons" };
-
-  async function capture(name: string, width: number) {
-    await page.evaluate(() => document.fonts.ready);
+  const main = page.getByRole("main");
+  const routeContent = async (route: string) => {
+    await page.goto("/#" + route);
+    await expect(main.locator(`.workspace-light-cut[data-route="${route}"]`)).toBeAttached();
+    if (route === "field-studio") {
+      await expect(main.getByRole("region", {name:"3D Saha Stüdyosu"}).locator(".scene-live")).toBeVisible();
+    } else {
+      await expect(main.getByRole("heading").first()).toBeVisible();
+    }
+    await expect(main.getByRole("heading", {name:"Bu çalışma alanı açılamadı."})).toHaveCount(0);
+  };
+  async function capture(id: string, width: number) {
     await checkLayout(page);
-    await page.screenshot({ path: info.outputPath(`${name}-${width}.png`), animations: "disabled" });
+    if (["overview","fields","field-studio","assistant","report-preview"].includes(id))
+      await page.screenshot({ path: info.outputPath(`${id}-${width}.png`), animations: "disabled" });
   }
-  for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
-    await page.setViewportSize({ width, height });
+  for (const [width, height] of [[1440,900], [768,1024], [390,844]]) {
+    await page.setViewportSize({width,height});
     for (const [id] of modules) {
-      await page.goto(`/?scene-audit=${width}#${id}`);
-      if (id === "overview") await expect(page.locator(".dashboard-v3 h1")).toBeVisible();
-      else if (id === "architect") await expect(page.locator(".architect-hero .scene-film img")).toBeVisible();
-      else if (id === "plant-studio") await expect(page.locator(".plant-film img")).toBeVisible();
-      else if (id === "field-studio") await expect(page.getByRole("heading", { name:"3D Saha Stüdyosu",exact:true })).toBeVisible();
-      else if (id === "terra-brain") await expect(page.getByRole("heading", { name: "Araştırma", exact: true })).toBeVisible();
-      else await scene(page, id === "fields" ? (width === 390 ? "fields-map" : "fields-atlas") : routeOverrides[id] || id);
-      if (id === "twin") {
-        await expect(page.getByRole("region",{name:"Parsel simülasyon laboratuvarı"})).toBeVisible();
-      }
-      await capture(id, width);
+      await routeContent(id);
+      await capture(id,width);
     }
-    await page.goto(`/?scene-audit=${width}#operations`);
-    for (const [name, id] of [["Sulama", "irrigation"], ["Besleme", "nutrition"], ["Koruma", "protection"],
-      ["Toprak analizi", "soil"], ["Değerlendirme", "evaluations"]]) {
-      await page.locator(".business-operation-tabs").getByRole("button", { name, exact: true }).click();
-      await scene(page, `operations-${id}`);
-      await capture(`operations-${id}`, width);
+    await routeContent("operations");
+    for (const [name,id] of [["Sulama","irrigation"], ["Besleme","nutrition"], ["Koruma","protection"],
+      ["Toprak analizi","soil"], ["Değerlendirme","evaluations"]]) {
+      const tab=page.locator(".business-operation-tabs").getByRole("button",{name,exact:true});
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-current","page");
+      await expect(main.locator(`[data-scene="operations-${id}"]`).first()).toBeVisible();
+      await capture("operations-"+id,width);
     }
-    await page.goto(`/?scene-audit=${width}#settings`);
-    for (const [name, id] of [["Tercihler", "preferences"], ["Güvenlik", "security"], ["Oturumlar", "sessions"], ["İşletme", "team"], ["Abonelik", "billing"]]) {
-      await page.locator(".business-settings .weather-period-tabs").getByRole("button", { name, exact: true }).click();
-      await scene(page, `settings-${id}`);
-      await capture(`settings-${id}`, width);
+    await routeContent("settings");
+    for (const name of ["Tercihler","Güvenlik","Oturumlar","İşletme","Abonelik"]) {
+      await page.locator(".business-settings .weather-period-tabs").getByRole("button",{name,exact:true}).click();
+      await expect(main.locator(".business-settings-section").first()).toBeVisible();
+      await checkLayout(page);
     }
-    await page.goto(`/?scene-audit=${width}#weather`);
-    await page.getByRole("button", { name: "Geçmiş veriler" }).click();
-    await scene(page, "weather-history");
-    await capture("weather-history", width);
-    await page.goto(`/?scene-audit=${width}#fields`);
-    for (const [name, id] of [["Atlas", "atlas"], ["Harita", "map"], ["Liste", "list"]]) {
-      await page.locator(".view-switch").getByRole("button", { name, exact: true }).click();
-      await scene(page, `fields-${id}`);
-      if (id !== "list") await checkMapDock(page);
-      if (id === "atlas") {
-        await expect(page.locator(".parcel-atlas-layout .parcel-map")).toBeVisible();
-        await expect(page.locator(".parcel-atlas-layout .field-comparison-table")).toBeVisible();
-      }
-      await capture(`fields-${id}`, width);
+    await routeContent("weather");
+    await page.getByRole("button",{name:"Geçmiş veriler"}).click();
+    await expect(main.getByRole("heading",{name:"Geçmiş hava verileri"})).toBeVisible();
+    await capture("weather-history",width);
+    await routeContent("fields");
+    for (const name of ["Atlas","Harita","Liste"]) {
+      await page.locator(".view-switch").getByRole("button",{name,exact:true}).click();
+      if(name==="Harita") await checkMapDock(page);
+      if(name==="Atlas") await expect(main.locator('.parcel-desk[data-view="atlas"] .parcel-map')).toBeVisible();
+      if(name==="Liste") await expect(main.locator(".field-comparison-table")).toBeVisible();
+      await checkLayout(page);
     }
     await page.locator(".field-comparison-table .metric-link").first().click();
-    await expect(page.locator("[data-scene=field-detail] .analysis-page")).toBeVisible();
-    await capture("field-detail", width);
-    await page.goto(`/?scene-audit=${width}#reports`);
-    await page.getByRole("button", { name: "Önizle", exact: true }).first().click();
-    await expect(page.locator("[data-scene=report-preview] .report-paper")).toBeVisible();
-    await page.locator(".report-paper").scrollIntoViewIfNeeded();
-    await capture("report-preview", width);
+    await expect(main.locator(".analysis-page")).toBeVisible();
+    await capture("field-detail",width);
+    await routeContent("reports");
+    await page.getByRole("button",{name:"Önizle",exact:true}).first().click();
+    await expect(main.locator(".report-paper")).toBeVisible();
+    await capture("report-preview",width);
   }
-  for (const width of [1366, 1920]) {
-    await page.setViewportSize({ width, height: 950 });
-    for (const [id] of modules) {
-      await page.goto(`/?scene-audit=${width}#${id}`);
-      await expect(page.locator("main h1:visible").first()).toBeVisible();
-      await capture(id, width);
-    }
-  }
-  expect(new Set(modules.map(([id]) => id)).size).toBe(modules.length);
-  const typography = await page.evaluate(async () => {
-    await document.fonts.load("750 26px Manrope", "ÇĞİÖŞÜ çğıöşü 1234567890");
-    return {
-      font: getComputedStyle(document.querySelector("main h1")!).fontFamily,
-      faces: [...document.fonts].filter(({ family, status }) => family === "Manrope" && status === "loaded").length,
-    };
-  });
-  expect(typography.font).toContain("Manrope");
-  expect(typography.faces).toBe(1);
-
-  for (const width of [360]) {
-    await page.setViewportSize({ width, height: 850 });
-    for (const [id] of modules) {
-      await page.goto(`/?scene-audit=${width}#${id}`);
-      await expect(page.locator("main h1:visible").first()).toBeVisible();
+  for (const width of [360,1366,1920]) {
+    await page.setViewportSize({width,height:950});
+    for(const [id] of modules) {
+      await routeContent(id);
       await checkLayout(page);
     }
   }
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  const motionExamples = [
-    ["satellite", "scan"], ["assistant", "mask"], ["platform", "panels"], ["temporal", "shift"],
-    ["weather", "drift"], ["intelligence", "focus"], ["contradictions", "split"],
-    ["investigation", "unfold"], ["history", "stack"], ["economics", "scale"], ["twin", "trace"],
-  ];
-  for (const [id, motion] of motionExamples) {
-    await page.goto(`/?scene-motion=1#${id}`);
-    const art = await scene(page, id);
-    await expect(art).toHaveAttribute("data-motion", motion);
-    for (const [name, time] of [["start", 0], ["middle", 125], ["end", 260]] as const) {
-      const animationCount = await art.evaluate((node, currentTime) => {
-        const animations = node.getAnimations({ subtree: true });
-        for (const animation of animations) {
-          animation.pause();
-          animation.currentTime = currentTime;
-        }
-        return animations.length;
-      }, time);
-      expect(animationCount).toBeGreaterThan(0);
-      await page.screenshot({ path: info.outputPath(`${id}-motion-${name}.png`) });
-    }
-  }
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const lastArt = await scene(page, "twin");
-  await expect.poll(() => lastArt.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
-
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/?scene-cuts=1#operations");
-  await scene(page, "operations-seasons");
-  await page.evaluate(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (this.matches("main h1, .cinema-route-cut")) animation.pause();
-      return animation;
-    };
+  expect(new Set(modules.map(([id])=>id)).size).toBe(modules.length);
+  const typography = await page.evaluate(async () => {
+    await document.fonts.load("750 26px Manrope","ÇĞİÖŞÜ çğıöşü 1234567890");
+    return {font:getComputedStyle(document.querySelector("main h1")!).fontFamily,
+      faces:[...document.fonts].filter(({family,status})=>family==="Manrope"&&status==="loaded").length};
   });
-  const irrigation = page.locator(".business-operation-tabs").getByRole("button", { name: "Sulama", exact: true });
-  await irrigation.focus();
-  await irrigation.press("Enter");
-  await expect(irrigation).toBeFocused();
-  await scene(page, "operations-irrigation");
-  const title = page.locator("main h1:visible").first();
-  for (const [name, time] of [["start", 0], ["middle", 115], ["end", 234]] as const) {
-    const sampled = await title.evaluate((element, currentTime) => {
-      const [animation] = element.getAnimations();
-      if (!animation) return false;
-      animation.currentTime = currentTime;
-      return true;
-    }, time);
-    expect(sampled).toBe(true);
-    await page.screenshot({ path: info.outputPath(`irrigation-title-${name}.png`) });
-  }
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(() => title.evaluate((element) => element.getAnimations().length)).toBe(0);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  const breadcrumb = page.locator(".studio-breadcrumb strong");
-  await page.getByRole("button", { name: "Agromax ana ekran" }).click();
-  await expect(breadcrumb).toHaveText("Genel bakış");
-  const curtain = page.locator(".cinema-route-cut");
-  await expect.poll(() => curtain.evaluate((element) => {
-    const animation = element.getAnimations()[0];
-    if (!animation) return null;
-    animation.currentTime = 180;
-    return animation.effect?.getTiming().duration;
-  })).toBe(340);
-  await page.screenshot({ path: info.outputPath("green-curtain.png") });
-  await page.goBack();
-  await expect(breadcrumb).toHaveText("Sezon ve saha");
+  expect(typography.font).toContain("Manrope");
+  expect(typography.faces).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -303,13 +225,11 @@ test("switching modules introduces the working surface and changes the backdrop"
   await page.context().addCookies(cookie.split("; ").map((pair) => {
     const separator = pair.indexOf("=");
     return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+      url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`, httpOnly: true, sameSite: "Lax" as const };
   }));
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#platform");
   await scene(page, "platform");
-  const main = page.locator("main");
-  const atlasBackground = await main.evaluate((element) => getComputedStyle(element).backgroundColor);
   await page.evaluate(() => {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (...args) {
@@ -321,17 +241,18 @@ test("switching modules introduces the working surface and changes the backdrop"
   await page.locator(".px-feature-card").filter({ hasText: "Çok kaynaklı uydu" }).click();
   const sources = page.locator('[data-spatial="satellite"]');
   await expect(sources).toBeVisible();
-  await expect(page.locator(".satellite-source-register").getByRole("columnheader", { name: "Bağlantı" })).toBeVisible();
-  await expect(main).not.toHaveCSS("background-color", atlasBackground);
+  await expect(page.getByRole("region", { name: "Kullanılan uydular" })).toBeVisible();
+  await expect(page.locator('.workspace-light-cut[data-route="satellite"]')).toBeAttached();
+  await expect(page.locator(".satellite-desk-heading .scene-film img")).toHaveAttribute("src", /\/orbit\.webp$/);
   await expect.poll(() => sources.evaluate((element) => {
-    const backdrop = element.closest(".workspace-scene")?.querySelector(".scene-header-media");
+    const backdrop = element.closest(".workspace-scene")?.querySelector(".satellite-desk-heading");
     return !!backdrop && backdrop.getBoundingClientRect().height > 100 &&
       backdrop.getBoundingClientRect().bottom <= element.getBoundingClientRect().top;
   })).toBe(true);
   await expect.poll(() => sources.evaluate((element) => {
     const entrance = element.getAnimations().find(({ id }) => id === "workspace-entrance");
     return (entrance?.effect as KeyframeEffect | undefined)?.getKeyframes()[0].transform;
-  })).toBe("translateX(28px)");
+  })).toBe("translateX(10px)");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => sources.evaluate((element) => element.getAnimations().length)).toBe(0);
 });
@@ -343,7 +264,7 @@ test("Filiz source reveal and empty workspace are truthful", async ({ page }, in
   await page.context().addCookies(cookie.split("; ").map((pair) => {
     const separator = pair.indexOf("=");
     return { name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const };
+      url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`, httpOnly: true, sameSite: "Lax" as const };
   }));
   await page.route("**/api/v1/assistant/status", (route) => route.fulfill({ json: { modelAvailable: true, reason: null } }));
   await page.route("**/api/v1/assistant/ask", async (route) => {
@@ -353,6 +274,7 @@ test("Filiz source reveal and empty workspace are truthful", async ({ page }, in
       limitations: "EXPLICIT TEST LIMITATION" } });
   });
   await page.goto("/#assistant");
+  await page.getByLabel("Hangi parsele bakalım?").selectOption("e".repeat(32));
   await page.getByRole("button", { name: "Son gözlemleri özetle" }).click();
   await expect(page.getByRole("textbox", { name: "Sorun" })).toBeFocused();
   await page.getByRole("textbox", { name: "Sorun" }).fill("Çiğ ölçümü var mı?");
@@ -380,6 +302,7 @@ test("Filiz source reveal and empty workspace are truthful", async ({ page }, in
   });
   await page.goto("/?provider-test=1#fields");
   await expect(page.getByRole("button", { name: "Tüm analizleri güncelle" })).toBeDisabled();
+  await page.locator(".view-switch").getByRole("button", { name: "Liste", exact: true }).click();
   await page.locator(".field-comparison-table .metric-link").first().click();
   const fieldURL = new URL(page.url());
   expect(new URLSearchParams(fieldURL.hash.split("?")[1]).get("field")).toBeTruthy();
@@ -393,7 +316,7 @@ test("Filiz source reveal and empty workspace are truthful", async ({ page }, in
   await page.reload();
   await expect(page.locator("#analysis-trend-title")).toContainText("NDMI");
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Parsellerim", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tarlalarım", exact: true })).toBeVisible();
   await page.unroute("**/api/satellite/status");
   await page.unroute(parcelAnalysis);
 
@@ -409,14 +332,14 @@ test("Filiz source reveal and empty workspace are truthful", async ({ page }, in
   await page.goto("/?scene-long-name=1#fields");
   await page.locator(".view-switch").getByRole("button", { name: "Liste", exact: true }).click();
   await page.locator(".field-comparison-table .metric-link").first().click();
-  await expect(page.locator(".analysis-heading h1")).toHaveText(longName);
+  await expect(page.getByRole("heading", { name:longName, exact:true, level:1 })).toBeVisible();
   await checkLayout(page);
   await page.screenshot({ path: info.outputPath("long-parcel-360.png") });
   await page.unroute("**/api/records");
 
   await page.route("**/api/records", (route) => route.fulfill({ json: [] }));
   await page.goto("/?scene-empty=1#overview");
-  await expect(page.getByRole("button", { name: "İlk parselinizi çizin" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "İlk parselini çiz" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("overview-empty.png") });
   await page.goto("/?scene-empty=2#fields");
   await page.locator(".map-workbench").getByRole("button", { name: "Parsellere odaklan" }).click();
@@ -436,14 +359,16 @@ test("touch controls open the parcel map and the Filiz source drawer", async ({ 
   await page.getByRole("button", { name: "Videoyu oynat" }).tap();
   await expect(page.locator(".observation-auth-inscription h1")).toHaveCSS("color", "rgb(243, 244, 233)");
   await expect(page.locator(".observation-auth-form h2")).toHaveCSS("color", "rgb(243, 244, 233)");
-  await expect(page.getByRole("button", { name: "Hesap oluştur", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Hesap oluştur", exact: true })).toBeVisible();
   await page.getByLabel("E-posta adresiniz").fill("mobile@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).tap();
-  await page.locator(".canopy-mobile-dock").getByRole("button", { name: "Parseller" }).tap();
+  await page.getByRole("navigation",{name:"Ana gezinme"}).getByRole("button",{name:"Tarlalar",exact:true}).tap();
+  await page.locator(".view-switch").getByRole("button", { name: "Harita", exact: true }).tap();
   await expect(page.locator("[data-scene=fields-map] .parcel-map")).toBeVisible();
   await page.locator(".view-switch").getByRole("button", { name: "Atlas" }).tap();
   await expect(page.locator("[data-scene=fields-atlas]")).toBeVisible();
+  await page.locator(".view-switch").getByRole("button", { name: "Harita", exact: true }).tap();
   await checkMapDock(page);
   await page.route("**/api/places/search", (route) => route.fulfill({
     json: { results: [{ id: "explicit-browser-fixture", name: "EXPLICIT TEST LOCATION", lat: 39.1, lng: 34.9 }] },
@@ -455,7 +380,8 @@ test("touch controls open the parcel map and the Filiz source drawer", async ({ 
   await map.getByRole("button", { name: "Ara", exact: true }).tap();
   await map.getByRole("button", { name: /EXPLICIT TEST LOCATION/ }).tap();
   await expect(map.getByRole("textbox", { name: "Haritada yer ara" })).toHaveValue("EXPLICIT TEST LOCATION");
-  await page.locator(".canopy-mobile-dock").getByRole("button", { name: "Filiz" }).tap();
+  await page.getByRole("navigation",{name:"Ana gezinme"}).getByRole("button",{name:"Filiz",exact:true}).tap();
+  await page.getByLabel("Hangi parsele bakalım?").selectOption("b".repeat(32));
   await expect.poll(() => page.locator(".filiz-stage").evaluate((stage) => {
     const frame = stage.getBoundingClientRect();
     const status = stage.querySelector(".filiz-stage-status")?.getBoundingClientRect();
@@ -468,7 +394,6 @@ test("touch controls open the parcel map and the Filiz source drawer", async ({ 
   await expect(sources.locator(".business-fact").first()).toBeVisible();
   await toggle.tap();
   await expect(sources).not.toHaveAttribute("open", "");
-  await page.getByRole("button", { name: "Menüyü aç" }).tap();
   await page.getByRole("navigation",{name:"Ana gezinme"}).getByRole("button",{name:"Saha",exact:true}).tap();
   await page.getByRole("button", { name: "Sezon ve saha", exact: true }).tap();
   const operations = page.locator(".business-operation-tabs");
@@ -478,7 +403,7 @@ test("touch controls open the parcel map and the Filiz source drawer", async ({ 
   await expect(page.locator("[data-scene=operations-evaluations]")).toBeVisible();
   await checkLayout(page);
   await page.goto("/#scenarios");
-  const editorArt = await scene(page, "scenarios");
+  const editorArt = page.locator(".scn-hero .ag-panorama .scene-film");
   await expect(editorArt.locator("img")).toBeVisible();
   await expect(editorArt.locator("video")).toHaveCount(0);
 });

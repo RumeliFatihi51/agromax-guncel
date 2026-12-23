@@ -11,6 +11,7 @@ import { geometry } from "../water-pilot-fixture";
 import { cropCatalog } from "./catalog";
 import { surveyProtocol, weather } from "./test-fixture";
 import { workDailyCropDecisions } from "../crop-decisions/worker";
+import { businessDay } from "../../operations/farm-planner";
 
 const host = "http://localhost:5189";
 const key = "grain-maize-fao56-v1";
@@ -196,16 +197,17 @@ test("crop profile flows from the zone model to shared cards, scenario replay so
     const sharedFact=brief.findings.find((item:{code:string})=>item.code==="crop-decision-chain");
     assert.equal(sharedFact.fact.source,"crop-decision:"+pending.id);
 
-    const jobInput={expected:shared.decision.digest,day,start:480,minutes:30,team:"İzole Saha ekibi"};
+    const fieldDay=businessDay();
+    const jobInput={expected:shared.decision.digest,day:fieldDay,start:480,minutes:30,team:"İzole Saha ekibi"};
     const created=(await route(decisionUrl+"/check",jobInput,201)).job;
     assert.equal((await route(decisionUrl+"/check",jobInput,201)).job,created);
     await route(decisionUrl+"/check",{...jobInput,expected:"f".repeat(64)},409);
     const operation="/api/v1/farm-operations";
     const approved=await route(operation,{action:"schedule",id:created,mutation:uid(),revision:1,
-      slot:{day,start:480},limits:{water:null,cost:null}});
+      slot:{day:fieldDay,start:480},limits:{water:null,cost:null}});
     assert.equal(approved.row.state,"approved");
     const completed=await route(operation,{action:"observe",id:created,mutation:uid(),revision:approved.row.revision,
-      outcome:{observedOn:day,minutes:24,water:null,cost:75,observation:"Kök profili yerinde kontrol edildi.",finding:"inconclusive",
+      outcome:{observedOn:fieldDay,minutes:24,water:null,cost:75,observation:"Kök profili yerinde kontrol edildi.",finding:"inconclusive",
         moisture:28,depthCm:100,checklist:{site:true,measurement:true},photo:null}});
     assert.equal(completed.row.state,"completed");
     assert.equal((await route(decisionUrl)).jobs[0].outcome.moisture,28);

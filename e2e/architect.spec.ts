@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test("Architect compares dated maps, saves linked revisions and reopens an older version", async ({
   page,
 }, info) => {
@@ -18,7 +22,7 @@ test("Architect compares dated maps, saves linked revisions and reopens an older
       return {
         name: pair.slice(0, index),
         value: pair.slice(index + 1),
-        url: "http://127.0.0.1:5182",
+        url: `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`,
         httpOnly: true,
         sameSite: "Lax" as const,
       };
@@ -112,7 +116,7 @@ test("Architect compares dated maps, saves linked revisions and reopens an older
     ),
   ).toBeTruthy();
   await page
-    .getByRole("navigation", { name: "Architect araçları" })
+    .getByRole("navigation", { name: "Bölüm sekmeleri" })
     .getByRole("button", { name: "Kanıtlar", exact: true })
     .click();
   await expect(page).toHaveURL(/#evidence\?field=e{32}/);

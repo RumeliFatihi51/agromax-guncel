@@ -12,7 +12,7 @@ type SpatialManifest = {
 const limit = 24;
 export const zoneSatelliteMethod = "zone-satellite-cell-intersection-v1";
 
-export async function readZoneSatellite(tx:SqlClient,scope:ZoneScope,boundary:BoundaryVersion,from:string,through:string,cutoff:string,withSite=false) {
+export async function readZoneSatellite(tx:SqlClient,scope:ZoneScope,boundary:BoundaryVersion,from:string,through:string,cutoff:string,withSite=false,maximum=limit) {
   const records=(await tx.query(`select distinct on (manifest #>> '{frames,2,day}')
     id,state,result,manifest,coalesce(error_code,state) as quality,
     to_char(available_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as available
@@ -20,8 +20,8 @@ export async function readZoneSatellite(tx:SqlClient,scope:ZoneScope,boundary:Bo
       and state in ('ready','failed','unavailable') and available_at<=$4::timestamptz
       and manifest #>> '{frames,2,day}' between $5 and $6
     order by manifest #>> '{frames,2,day}' desc,(state='ready') desc,available_at desc,id desc limit $7`,
-  [scope.org,scope.field,boundary.fieldRevision,cutoff,from,through,limit+1])).rows;
-  const shots=records.slice(0,limit).map(row=>{
+  [scope.org,scope.field,boundary.fieldRevision,cutoff,from,through,maximum+1])).rows;
+  const shots=records.slice(0,maximum).map(row=>{
     const manifest=row.manifest as SpatialManifest;
     const day=manifest.frames?.[2]?.day;
     const result=row.result as SpatialResult|null;
@@ -32,5 +32,5 @@ export async function readZoneSatellite(tx:SqlClient,scope:ZoneScope,boundary:Bo
       ? {...base,observation:projectZoneObservation(boundary.shape,result,withSite)}
       : {...base,observation:null,quality:result?.state??String(row.quality)};
   });
-  return {method:zoneSatelliteMethod,zone:scope.zone,boundary:boundary.id,from,through,cutoff,shots,truncated:records.length>limit};
+  return {method:zoneSatelliteMethod,zone:scope.zone,boundary:boundary.id,from,through,cutoff,shots,truncated:records.length>maximum};
 }

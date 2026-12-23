@@ -11,8 +11,8 @@ import { DomainError } from "../core/errors";
 import { requirePermission, uid, type Context } from "../organizations/service";
 import { geometryHash } from "../../server/analysis-jobs.js";
 
-export async function ownField(db: CommercialDb, ctx: Context, id: string) {
-  const [row] = await db
+export async function ownField(db: CommercialDb, ctx: Context, id: string, lock = false) {
+  const query = db
     .select()
     .from(farmRecords)
     .where(
@@ -23,6 +23,7 @@ export async function ownField(db: CommercialDb, ctx: Context, id: string) {
       ),
     )
     .limit(1);
+  const [row] = lock ? await query.for("share") : await query;
   if (!row || JSON.parse(row.body).deletedAt)
     throw new DomainError("NOT_FOUND", "Parsel bulunamadı.", 404);
   return { ...JSON.parse(row.body), id: row.id } as {

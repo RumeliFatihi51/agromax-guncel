@@ -1,0 +1,26 @@
+# AgroMax görüntü analizi saha sınaması
+
+14 Aralık 2026. Sekiz görevin hiçbiri saha yayını için onaylanmadı. Yayın sınırları mevcut ürünle aynı kaldı. Segmentasyonda IoU ≥ %45, hassasiyet ≥ %60, yakalama ≥ %65 ve yanlış pozitif piksel oranı ≤ %20 aranır. Nesne görevlerinde mAP50–95 ≥ %35, hassasiyet ve yakalama ≥ %60 aranır. Ayrıca bağımsız parsel sayısı, referans modele göre iyileşme ve alt grup kontrolleri uygulanır. Dış araştırma deneyi, işletmenin onaylı modelini değiştirmez.
+
+| Görev | Veri ve sınama | Yayın kararı |
+|---|---|---|
+| Yabancı ot | WS-DINO veri setinde aynı 7 test kırpımı. IoU %61,0, sınır F1 %68,0, hassasiyet %69,3 ve 1.006 yanlış pozitif piksel. Ayarlar dondurulduktan sonra farklı WeedsGalore veri setindeki 26 özgün RGB test sahnesinde IoU %40,7, hassasiyet %75,2 ve yakalama %47,0. | Bağımsız sınamada IoU ve yakalama yetersiz. |
+| Bitki çıkışı | Çok ölçekli YOLO11m, 13 MSDD görüntüsünden 26 eğitim örneği ve 5 doğrulama görüntüsü kullandı. Aynı 6 ayrılmış 2022 görüntüsünde mAP50–95 %16,9'dan %18,9'a çıktı, MAE 18,3'ten 16,0'a ve yanlış pozitif kutu sayısı 62'den 37'ye indi. Eğitimde kullanılmayan MatchPlant projesinde 7 görüntü ve 213 tek bitki kutusunda mAP50–95 %12,3, mAP50 %52,8, yakalama %57,7, MAE 7,9 ve 55 yanlış pozitif kutu. | Bağımsız sınamada mAP ve yakalama yetersiz. |
+| Hastalık belirtisi | NWRD yazarlarının ayırdığı 10 yer seviyesi buğday pası görüntüsünde IoU %16,4, hassasiyet %29,3 ve yakalama %27,0. Eğitimde 9 ve doğrulamada 4 görüntü kullanıldı. Boyutları eşleşmeyen bir eğitim çifti dışarıda bırakıldı. | Hem yer seviyesi ölçümü eşik altında hem de araziler arası drone sınaması gerekli. |
+| Yaprak stresi | Patates kuraklık çalışmasında kutular ve görüntü sınıfları var. | Piksel sınırı karşılaştırması için etiket gerekli. |
+| Don hasarı | İndirilebilen FGVL arşivinde 970 yer fotoğrafı bulundu. Arşivde maske dosyası yok. Roboflow kaynağında görüntüler listeleniyor ve dışa aktarılabilir veri sürümü bulunamadı. | Ölçülebilir, farklı olaylardan saha maskeleri gerekli. |
+| Dolu hasarı | Olds College drone ve saha gözlemleri raporlanmış. Erişilebilen kaynakta eşleşmiş hasar maskeleri bulunamadı. | Saha testi bekliyor. |
+| Su basması | Floodwater görünen suyu etiketliyor. Agriculture-Vision tarımsal anomalileri kapsıyor. Bağımsız tarla ve etkilenmiş ürün alanı doğrulaması yapılamadı. | Saha testi bekliyor. |
+| Sıra boşluğu | Agriculture-Vision ekim atlama alanları içeriyor. Doğrulanmış boşluk nesnesi kutuları ve ayrı tarla gruplarıyla kabul koşumu yapılmadı. | Saha testi bekliyor. |
+
+WS-DINO adayında 10 eğitim görüntüsünden 40 kırpım, iki doğrulama görüntüsü ve yedi test görüntüsü kullanıldı. Önceki DINOv2 Large DirectML koşumu aynı yedi test kırpımında %37,9 IoU, %25,6 sınır F1 ve 4.099 yanlış pozitif piksel vermişti. WeedsGalore RGB kanalları özgün sahne kimliği ve eşleşen piksel maskesiyle birleştirildi. Ortak yüzde 1–99,5 parlaklık ölçeklemesi kullanıldı. WeedsGalore görüntüleri eğitim ve eşik seçiminde kullanılmadı. [WS-DINO](https://huggingface.co/datasets/Project-AgML/ws_dino_weed_segmentation) · [WeedsGalore](https://huggingface.co/datasets/Project-AgML/WeedsGalore_maize_segmentation)
+
+MSDD'nin çiftli ve üçlü bitki etiketleri tek kutu sayılır. MAE, görüntü başına ortalama mutlak kutu sayısı hatasıdır. Çok ölçekli karşılaştırmada tam kare ve yakın kırpım yalnızca eğitimde birlikte kullanıldı. Altı test karesi önceki çalışmayla aynı ölçeğe sahip. Ayrı yakın kırpım adayının 1024 piksel test merkezlerinde mAP50–95 %11,5 ve MAE 7,3 ölçüldü. Bu aday MatchPlant'ta 7 kadraj ve 213 tek bitki kutusunda %0,59 mAP50–95 ve 25,7 MAE verdi. CPU ile eğitilen YOLO gövdesinin ONNX çıktısı DirectML üzerinde de çalıştı. [MSDD](https://huggingface.co/datasets/Project-AgML/maize_seedling_msdd_detection) · [USDA MatchPlant](https://huggingface.co/datasets/Project-AgML/maize_individual_detection)
+
+Kodda DINO segmentasyon başlığı komşu görüntü parçalarının özelliklerini RGB kenar bilgisiyle birleştirir. Dice ve ağırlıklı çapraz entropi kaybı kullanır. Önceki başlık dosyaları yeni eğitime başlangıç olabilir. Önceki ONNX sonuçları kendi grafiğinden açılır. YOLO doğrulama eşiği test bölümüne bakmadan seçilir. Bölümde göreve ait saha sonucu ve test kaydı görünür.
+
+Makine kayıtları `data/vision-acceptance` altında `real-drone-spatial.json`, `weedsgalore-independent.json`, `real-maize-multiscale.json`, `matchplant-independent-multiscale.json` ve `nwrd-ground-test.json` dosyalarındadır.
+
+Windows paketinin açılışında yerel uygulama, eğitim işçisi, çıkarım işçisi ve sekiz görevli JSON raporu doğrulandı. Açılış kaydı `windows-field-release.json` dosyasındadır. DINOv2 Large işçi testinde PyTorch ve ONNX başlık çıktıları arasındaki en büyük fark yaklaşık 0,00000012 oldu.
+
+Diğer görev kaynakları [NWRD](https://zenodo.org/records/21672928), [patates kuraklık çalışması](https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1476130/full), [FGVL](https://github.com/kaanarikk/Grape-Instance-Segmentation-For-Viticulture), [Olds College dolu çalışması](https://www.oldscollege.ca/smart-farm-research/research-projects/smart-ag/current/hail-imagery-research.html), [Floodwater](https://decide.ugent.be/datasets/floodwater/) ve [Agriculture-Vision](https://github.com/SHI-Labs/Agriculture-Vision).

@@ -27,7 +27,7 @@ test("the automatic scene uses the selected field's orthomosaic and DTM and isol
     expect(response.ok(),await response.text()).toBe(true);
   }
   const done=await page.request.post(root+"/"+dataset.id+"/finish",{headers,data:{}});
-  expect(done.ok(),await done.text()).toBe(true);
+  expect(done.status(),await done.text()).toBe(202);
   await expect.poll(async()=> (await (await page.request.get(root+"/"+dataset.id)).json()).dataset.state).toBe("ready");
 
   await page.goto("/#flight?field="+first);

@@ -100,6 +100,23 @@ export function getStore() {
       throw new Error(
         "Explicit AGROMAX_DATABASE_URL is required. Legacy production is never selected implicitly.",
       );
+    if (process.env.AGROMAX_SQL_LAB === "1") {
+      const target = url && new URL(url);
+      if (process.env.AGROMAX_DESKTOP_LOCAL !== "1" || !target || target.protocol !== "postgresql:" ||
+          target.hostname !== "127.0.0.1" || !/^\/agromax_seed_[a-z0-9_]+$/.test(target.pathname) || target.search || target.hash) {
+        throw new Error("SQL laboratuvarı için yerel, yalıtılmış bir veritabanı gerekli.");
+      }
+      const lab = await createStore({ url, migrate: false });
+      try {
+        const {rows} = await lab.raw.query("select 1 from agromax_lab.seed_manifest where db=current_database() and tag=$1",
+          ["demo/seed:agromax-postgres17-v1"]);
+        if (rows.length !== 1) throw new Error("SQL laboratuvarı örnek veri işareti bulunamadı.");
+        return lab;
+      } catch (error) {
+        await lab.close();
+        throw error;
+      }
+    }
     return createStore({
       url,
       dataDir: url

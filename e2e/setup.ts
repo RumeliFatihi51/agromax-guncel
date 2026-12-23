@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { hashPassword } from "better-auth/crypto";
@@ -26,19 +26,20 @@ import { seedFarmPortfolio } from "../commercial/field-learning/farm-portfolio-f
 import { seedSpatialFixture } from "./spatial-fixture";
 import { discoveryFixtures, seedDiscoveryFixture } from "./discovery-fixture";
 import { storeTwinFixture, twinFixture } from "../commercial/field-learning/dynamic-twin-fixture";
+import { seedRegionalFixtures } from "../commercial/field-learning/regional-intelligence-fixture";
 import { seedEarthFixture } from "../commercial/field-learning/earth-fixture";
 import { seedWaterPilotFixture } from "./water-pilot-fixture";
 import { validateGeometry } from "../shared/geometry.js";
 export default async function setup() {
   const port = process.env.AGROMAX_E2E_PORT || "5182";
   const origin = "http://127.0.0.1:" + port;
-  const root = resolve("data", `browser-fixtures-${Date.now()}`),
+  await mkdir("data", { recursive: true });
+  const root = await mkdtemp(resolve("data", "browser-fixtures-")),
     directory = resolve(root, "postgres"),
     objects = privateObjects({
       directory: resolve(root, "objects"),
       remote: false,
     });
-  await mkdir(root, { recursive: true });
   const store = await createStore({ dataDir: directory, migrate: true });
   let pilotOrg = "";
   try {
@@ -92,6 +93,19 @@ export default async function setup() {
         kind: "field",
         body: JSON.stringify(field),
       });
+      if (process.env.AGROMAX_REGIONAL_BROWSER==="1"&&project==="upgrade") await seedRegionalFixtures(store,org.id,fieldId);
+      if (process.env.AGROMAX_COOP_BROWSER==="1" && project!=="upgrade") {
+        const candidate="7e".repeat(15)+(project==="desktop"?"01":"02");
+        const boundary=prepareField({name:"Öncelikli kabul parseli "+project,crop:"Buğday",geometry:fieldGeometry});
+        await store.db.insert(farmRecords).values({id:candidate,organizationId:org.id,kind:"field",body:JSON.stringify(boundary)});
+        const base=Date.now();
+        const observations=[16,11,6,1].map((age,index)=>({
+          from:new Date(base-age*86400000).toISOString(),
+          stats:{NDVI:{mean:.75-index*.055,coverage:.95},NDMI:{mean:.4-index*.055,coverage:.92}},
+        }));
+        await store.db.insert(farmAnalyses).values({fieldId:candidate,geometryHash:geometryHash(JSON.parse(JSON.stringify(boundary)).geometry),
+          body:JSON.stringify({provider:"cdse",method:"explicit-test-series",observations})});
+      }
       const id = analysisDigit.repeat(32);
       const scenes = project === "upgrade" ? (process.env.AGROMAX_A8_STUDIES==="1"?["2026-10-25","2026-10-28","2026-10-31"]:["2026-10-28", "2026-10-31"]).map((date) => ({
         id: "EXPLICIT-RASTER-FIXTURE-" + date, properties: { datetime: date + "T09:00:00.000Z" },
@@ -255,6 +269,7 @@ export default async function setup() {
     AGROMAX_ISOLATED_BROWSER_FIXTURE: "true",
     AGROMAX_TERRA_BRAIN_ENABLED: "true",
     AGROMAX_FIELD_LEARNING_ENABLED: "true",
+    ...(process.env.AGROMAX_CENTERS_BROWSER==="true"?{AGROMAX_VISION_ENABLED:"true"}:{}),
     AGROMAX_TERRA_BRAIN_ORGS: pilotOrg,
     AGROMAX_WATER_PILOT_ENABLED: process.env.AGROMAX_WATER_PILOT_BROWSER,
     AGROMAX_WATER_PILOT_ORGS: pilotOrg,

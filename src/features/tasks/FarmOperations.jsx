@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { CalendarDays, ClipboardCheck, Radio, Sparkles, MapPin, CloudRain, ArrowUpRight, WifiOff } from "lucide-react";
 import { api } from "../../api";
+import VisionSignal from "../architect/VisionSignal";
 import { cacheOperation, readOperationCopy, syncOperationCopy } from "../../sync/farm-offline";
 import { translate as t } from "../../i18n/locale";
 import "./farm-operations.css";
@@ -139,6 +140,7 @@ function DroneReadiness({field,onNavigate}) {
     </Suspense>}
     <div className="ops-actions"><button className="primary" onClick={()=>onNavigate("flight",field.id)}>{t("Uçuş planı ve 3D prova")}</button>
       <button className="secondary" onClick={()=>onNavigate("drone-control",field.id)}>{t("Drone Kontrol’ü aç")}</button>
+      <VisionSignal fieldId={field.id} onOpen={()=>onNavigate("vision",field.id)}/>
       <button className="secondary" onClick={()=>onNavigate("drones",field.id)}>{t("Cihaz kayıtları")}</button></div>
   </>;
 }

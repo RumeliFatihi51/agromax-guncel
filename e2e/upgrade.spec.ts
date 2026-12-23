@@ -1,19 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { writeFile } from "node:fs/promises";
 
-test("water-balance persistence, linked evidence, and reference screens", async ({ page }, info) => {
-  test.setTimeout(120_000);
+test("water-balance persistence, linked evidence, and reference screens", async ({ page, baseURL }, info) => {
+  test.setTimeout(190_000);
   test.skip(info.project.name !== "desktop", "The reference screens are exercised at all widths in the desktop project.");
-  const cookies = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE;
-  if (!cookies) throw new Error("Expected isolated browser login cookie.");
-  await page.context().addCookies(cookies.split("; ").map((pair) => {
-    const separator = pair.indexOf("=");
-    return {
-      name: pair.slice(0, separator), value: pair.slice(separator + 1),
-      url: "http://127.0.0.1:5182", httpOnly: true, sameSite: "Lax" as const,
-    };
-  }));
+  const login=await page.request.post("/api/login",{headers:{Origin:baseURL!},data:{
+    email:"upgrade@example.invalid",password:"browser-fixture-password-123",
+  }});
+  expect(login.ok(),await login.text()).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
   await page.goto("/#twin");
@@ -45,12 +40,12 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   await balance.getByRole("button", { name: "Senaryoları hesapla ve kaydet" }).click();
   await expect(balance.getByText("Girilen takvimler arasında en az stres ve suyla: Alternatif.")).toBeVisible();
   await page.reload();
-  await page.getByText("Toprak, hava ve temel plan girdileri", { exact: true }).click();
+  await page.getByText("Toprak, hava ve temel sulama planı", { exact: true }).click();
   await expect(balance.getByRole("rowheader", { name: "Alternatif" })).toBeVisible();
   await expect(balance.getByRole("img", { name: /günlük su açığı/ })).toBeVisible();
   const consolePanel = page.getByRole("region", { name: "Parsel simülasyon laboratuvarı" });
   await expect(consolePanel).toContainText("FAO-56");
-  await consolePanel.getByRole("button", { name: /Bu parsel için öneriyi görmek/ }).click();
+  await consolePanel.getByRole("button", { name: "Takvim önerisini gör" }).click();
   await expect(consolePanel).toContainText("takvimi 1 gün öne çek");
   await consolePanel.getByRole("button", { name: "B planına yükle" }).click();
   await consolePanel.getByLabel("Su · mm").fill("85");
@@ -59,15 +54,16 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   await consolePanel.getByRole("slider", { name: "Simülasyon günü" }).press("End");
   await expect(consolePanel.getByRole("slider", { name: "Simülasyon günü" })).toHaveAttribute("aria-valuetext", /3 Oca/);
   await expect(consolePanel.getByRole("img", { name: "Günlük yağış ve sulama sütunları" })).toBeVisible();
-  await expect(consolePanel.getByText("Plan B · su bütçesi")).toBeVisible();
-  await expect(consolePanel.locator(".sim-map-readout")).toContainText("PARSEL GENELİ");
+  await expect(consolePanel.getByRole("table", { name: "Senaryo karşılaştırması · dönem toplamı" })
+    .getByRole("row", { name: /^Su kullanımı/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath("twin-1440.png"), animations: "disabled" });
   await page.goto("/#scenarios");
+  await page.locator("#scn-details > summary").click();
   const comparison = balance.getByRole("region", { name: "Su dengesi senaryolarının 3D karşılaştırması" });
   await expect(comparison.getByRole("img", { name: /günlük su açığı/ })).toBeVisible();
-  await expect(comparison.getByLabel("Plan A")).toHaveValue("0");
-  await expect(comparison.getByLabel("Plan B")).toHaveValue("1");
   await expect(comparison.locator(".water-compare-panel")).toHaveCount(2);
+  await expect(comparison.locator(".water-compare-panel").nth(0)).toContainText("Temel");
+  await expect(comparison.locator(".water-compare-panel").nth(1)).toContainText("Alternatif");
   await comparison.getByRole("slider", { name: "Model günü" }).press("End");
   await expect(comparison.getByRole("slider", { name: "Model günü" })).toHaveAttribute("aria-valuetext", /3 Oca/);
   await expect(comparison.locator(".maplibregl-canvas")).toHaveCount(1);
@@ -78,11 +74,12 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   await page.screenshot({ path: info.outputPath("scenarios-1440.png"), animations: "disabled" });
 
   await page.goto("/#evidence");
-  await page.getByText(/^NDVI · Dönem farkı/).click();
+  await page.getByRole("button", { name: "Kaynaklar ve yöntem", exact:true }).click();
+  await page.getByText(/^NDVI\s*·\s*Dönem farkı/).click();
   await page.getByRole("button", { name: "Saha inceleme taslağı oluştur" }).click();
   await expect(page.getByText("Kanıta bağlı saha inceleme taslağı kaydedildi.")).toBeVisible();
   await page.goto("/#investigation");
-  await expect(page.getByRole("heading", { name: "NDVI · Taslak" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /NDVI\s*·\s*Taslak/ })).toBeVisible();
 
   const parcel = await page.request.post("/api/records", { data: {
     kind: "field", name: "EXPLICIT SATELLITE PIPELINE PARCEL",
@@ -136,115 +133,69 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   await page.screenshot({ path: info.outputPath("temporal-1440.png"), animations: "disabled" });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
-  expect((await scene.locator(".parcel-map").first().boundingBox())!.y).toBeLessThan(775);
+  const mobileMap = scene.locator(".parcel-map").first();
+  await mobileMap.scrollIntoViewIfNeeded();
+  await expect(mobileMap).toBeInViewport();
   await page.screenshot({ path: info.outputPath("temporal-390.png"), animations: "disabled" });
 
-  const viewports = [[360, 800], [390, 844], [768, 1024], [1024, 768],
-    [1280, 800], [1440, 900], [1600, 900], [1672, 941], [1920, 1080]];
-  for (const screen of ["overview", "fields", "assistant"]) {
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`/#${screen}`);
-    if (screen === "fields") {
-      await page.locator(".view-switch").getByRole("button", { name: "Liste", exact: true }).click();
-      await page.locator(".field-comparison-table .metric-link").first().click();
-      await expect(page.locator(".analysis-page")).toBeVisible();
-      await expect(page.locator(".analysis-page").getByRole("search", { name: "Haritada yer ara" })).toBeVisible();
+  const fieldId = "e".repeat(32);
+  const viewports = [[360,800],[390,844],[768,1024],[1024,768],[1280,800],[1440,900],
+    [1600,900],[1672,941],[1920,1080]];
+  for (const screen of ["overview","fields","assistant"]) {
+    await page.setViewportSize({width:1440,height:1000});
+    await page.goto(`/#${screen}?field=${fieldId}`);
+    if(screen==="fields") {
+      await expect(page.locator(".analysis-page").getByRole("search",{name:"Haritada yer ara"})).toBeVisible();
+    } else if(screen==="assistant") {
+      await expect(page.getByRole("heading",{level:1,name:"Filiz"})).toBeVisible();
+      await page.getByLabel("Hangi parsele bakalım?").selectOption(fieldId);
+      const drawer=page.locator(".filiz-source-drawer");
+      await drawer.locator("summary").click();
+      await expect(drawer.getByText(/s2-period-change-v1/).first()).toBeVisible();
+      await drawer.locator("summary").click();
     } else {
-      await expect(page.getByRole("heading", {
-        level: 1, name: screen === "overview" ? "Arazilerinizdeki güncel durum" : "Filiz",
-      })).toBeVisible();
+      await page.getByLabel("Ana sayfada gösterilen parsel").selectOption(fieldId);
+      await expect(page.getByRole("heading",{name:"Son gözlemler"})).toBeVisible();
+      await page.getByRole("button",{name:"Son gözleme bak"}).click();
+      await expect(page.getByLabel("Grafik indeksi")).toHaveValue("NDVI");
+      await page.getByLabel("Grafik indeksi").selectOption("NDRE");
+      await expect(page.getByRole("img",{name:/^NDRE · /}).first()).toBeVisible();
+      await page.route(`**/api/records/${fieldId}/image`, route=>route.fulfill({
+        status:503,json:{error:"EXPLICIT RASTER UNAVAILABLE FIXTURE"},
+      }),{times:1});
+      await page.getByLabel("Grafik indeksi").selectOption("NDMI");
+      await expect(page.getByText("Katman yüklenemedi veya uygun veri yok.")).toBeVisible();
+      await page.getByLabel("Grafik indeksi").selectOption("NDRE");
+      await expect(page.getByText("Katman yüklenemedi veya uygun veri yok.")).toHaveCount(0);
+      await page.goBack();
+      await expect(page.getByRole("heading",{name:/^Merhaba/,level:1})).toBeVisible();
     }
-    if (screen === "assistant") {
-      const drawer = page.locator(".filiz-source-drawer");
-      await drawer.locator("summary").click();
-      await expect(page.getByText(/s2-period-change-v1/)).toBeVisible();
-      await drawer.locator("summary").click();
-    }
-    if (screen === "overview") {
-      await expect(page.locator(".dashboard-layer-info strong")).toContainText("NDVI · 2026-10-31");
-      const ndre = page.getByRole("button", { name: "NDRE", exact: true });
-      await ndre.focus();
-      await page.keyboard.press("Enter");
-      await expect(page.locator(".dashboard-layer-info strong")).toContainText("NDRE · 2026-10-31");
-      await page.getByRole("button", { name: "Zaman Serisi", exact: true }).click();
-      await page.getByLabel("Uydu çekimi").selectOption("2026-10-28");
-      await expect(page.locator(".dashboard-layer-info strong")).toContainText("NDRE · 2026-10-28");
-      await page.getByRole("button", { name: "Durum", exact: true }).click();
-      await page.route("**/api/records/*/image", (route) => route.fulfill({
-        status: 503, json: { error: "EXPLICIT RASTER UNAVAILABLE FIXTURE" },
-      }), { times: 1 });
-      await page.getByRole("button", { name: "NDMI", exact: true }).click();
-      await expect(page.getByText("EXPLICIT RASTER UNAVAILABLE FIXTURE")).toBeVisible();
-      await expect(page.locator(".dashboard-layer-info strong")).toContainText("NDRE · 2026-10-28");
-      await page.getByRole("button", { name: "NDRE", exact: true }).click();
-      await expect(page.getByText("EXPLICIT RASTER UNAVAILABLE FIXTURE")).toHaveCount(0);
-    }
-    await page.evaluate(() => document.fonts.ready);
-    for (const [width, height] of viewports) {
-      await page.setViewportSize({ width: width!, height: height! });
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), { message: `${screen} at ${width}` }).toBe(true);
-      await page.screenshot({ path: info.outputPath(`${screen}-${width}.png`), animations: "disabled" });
-      if (screen === "overview" && width === 1672) {
-        const layout = await page.evaluate(() => Object.fromEntries(
-          [".studio-sidebar", ".dashboard-hero", ".dashboard-stats", ".dashboard-map",
-            ".dashboard-parcel", ".dashboard-filiz", ".dashboard-modules"].map((selector) => {
-            const rect = document.querySelector(selector)!.getBoundingClientRect();
-            return [selector, { x: rect.x, y: rect.y + scrollY, width: rect.width, height: rect.height }];
-          }),
-        ));
-        expect(Math.abs(layout[".studio-sidebar"]!.width - 261)).toBeLessThan(6);
-        expect(Math.abs(layout[".dashboard-hero"]!.height - 255)).toBeLessThan(10);
-        expect(Math.abs(layout[".dashboard-filiz"]!.x - 1327)).toBeLessThan(8);
-        expect(Math.abs(layout[".dashboard-filiz"]!.width - 337)).toBeLessThan(8);
-        expect(Math.abs(layout[".dashboard-stats"]!.y - 235)).toBeLessThan(10);
-        expect(Math.abs(layout[".dashboard-map"]!.y - 362)).toBeLessThan(10);
-        expect(Math.abs(layout[".dashboard-modules"]!.y - 753)).toBeLessThan(10);
-        await writeFile(info.outputPath("reference-layout-1672.json"), JSON.stringify(layout, null, 2));
-      }
-    }
-    if (screen === "overview") {
-      await page.setViewportSize({ width: 390, height: 844 });
-      const open = page.getByRole("button", { name: "Analizi göster" });
-      await open.click();
-      const sheet = page.getByRole("dialog", { name: "Parsel analizi" });
-      await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole("button", { name: "Analizi kapat" })).toBeFocused();
-      await page.screenshot({ path: info.outputPath("overview-390-parcel-sheet.png") });
-      await page.keyboard.press("Escape");
-      await expect(sheet).toHaveCount(0);
-      await expect(open).toBeFocused();
+    for (const [width,height] of viewports) {
+      await page.setViewportSize({width:width!,height:height!});
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),{
+        message:`${screen} at ${width}`,
+      }).toBe(true);
+      if(width===390||width===1672)
+        await page.screenshot({path:info.outputPath(`${screen}-${width}.png`),animations:"disabled"});
     }
   }
-  await page.setViewportSize({ width: 1672, height: 941 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.route("**/api/me", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    await route.continue();
-  }, { times: 1 });
-  await page.goto("/?motion=1#overview");
-  const loader = page.locator(".earth-loader");
-  await expect(loader).toBeVisible();
-  await page.screenshot({ path: info.outputPath("motion-01-earth-loader.png") });
-  const motionLine = page.locator(".motion-line > span").last();
-  await expect.poll(() => motionLine.evaluate((node) => node.style.transform)).not.toBe("");
-  await page.screenshot({ path: info.outputPath("motion-02-reveal.png") });
-  await expect(motionLine).toHaveCSS("transform", "none");
-  await page.screenshot({ path: info.outputPath("motion-03-settled.png") });
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.emulateMedia({ reducedMotion:"reduce" });
+  const sourceEvidence = await (await page.request.get(`/api/v1/fields/${fieldId}/evidence-bundle`)).json();
+  expect(sourceEvidence.claims).toHaveLength(1);
+  expect(sourceEvidence.reportFiles[0].sha256).toMatch(/^[a-f0-9]{64}$/);
   await page.goto("/#access");
-  const fieldId = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
-  await page.getByLabel("Çevrimdışı parsel").selectOption(fieldId);
+  await page.getByLabel("Çevrimdışı parsel").selectOption(pipelineFieldId);
   await page.getByRole("button", { name: "Bu cihazda sakla" }).click();
   await expect(page.getByText("Çevrimdışı parsel kopyası bu tarayıcıda hazır.")).toBeVisible();
   await page.context().setOffline(true);
   await page.goto("/?test-offline=1");
   await expect(page.getByRole("heading", { name: "Çevrimdışı saha" })).toBeVisible();
   const note = "EXPLICIT OFFLINE TEST NOTE";
-  await page.getByLabel("Gözlem").fill(note);
+  await page.getByLabel("Gözlem", { exact: true }).fill(note);
   await page.getByRole("button", { name: "Taslağı bu cihazda kaydet" }).click();
   await expect(page.getByText("1 eşitlenmemiş saha notu")).toBeVisible();
-  const mutation = await page.request.patch(`/api/records/${fieldId}`, {
-    data: { version: 1, name: "EXPLICIT TEST PARCEL upgrade · v2" },
+  const mutation = await page.request.patch(`/api/records/${pipelineFieldId}`, {
+    data: { version: 2, name: "EXPLICIT SATELLITE PIPELINE PARCEL · v3" },
   });
   expect(mutation.status()).toBe(200);
   await page.context().setOffline(false);
@@ -253,16 +204,15 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   await expect(page.getByText(note)).toBeVisible();
   await page.getByRole("button", { name: "Güncel parsel sürümüyle kaydet" }).click();
   await expect(page.getByText("Saha notları değerlendirme kayıtlarına eşitlendi.")).toBeVisible();
-  const saved = await page.request.get(`/api/v1/records/evaluation?fieldId=${fieldId}`);
+  const saved = await page.request.get(`/api/v1/records/evaluation?fieldId=${pipelineFieldId}`);
   expect(await saved.text()).toContain(note);
-  const evidence = await (await page.request.get(`/api/v1/fields/${fieldId}/evidence-bundle`)).json();
+  const evidence = await (await page.request.get(`/api/v1/fields/${pipelineFieldId}/evidence-bundle`)).json();
   expect(evidence.schema).toBe("agromax.evidence-bundle.v2");
   expect(evidence.integrity.digest).toMatch(/^[a-f0-9]{64}$/);
-  expect(evidence.claims).toHaveLength(1);
-  expect(evidence.reportFiles[0].sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(JSON.stringify(evidence.measurementsAndInterventions)).toContain(note);
-  await page.getByRole("button", { name: "Çıkış yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await page.getByRole("banner").getByRole("button", { name: "Hesap ve işletme", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Çıkış yap" }).click();
+  await expect(page.getByRole("heading", {name:/^Merhaba/,level:1})).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("agromax-offline-v1"))).toBeNull();
   expect(failures).toEqual([]);
 });

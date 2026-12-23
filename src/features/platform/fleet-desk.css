@@ -1,0 +1,36 @@
+.fleet-desk{--fleet-line:#cbdcd5;display:grid;gap:19px;max-width:1540px;margin:auto;color:#22433d}
+.fleet-hero{min-width:0;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:clamp(20px,4vw,52px);background:linear-gradient(115deg,#193c3b,#295a58 70%,#467366);border-radius:23px;color:#eef5e6}
+html.agromax-ui .agromax-renewed .fleet-hero h1{color:#f4f7e8;font-size:clamp(2.3rem,5vw,4.45rem);letter-spacing:-.06em;line-height:1.02;margin:0}
+.fleet-hero p{max-width:62ch;color:#edf2e7}.fleet-hero strong{padding:7px 12px;border:1px solid #c0dfcc77;border-radius:99px}
+.fleet-desk :is(h2,h3){margin:0}.fleet-desk p{margin:.55rem 0}
+.fleet-sheet,.fleet-editor fieldset{min-width:0;border:1px solid var(--fleet-line);border-radius:17px;background:#f9fbf8;padding:clamp(12px,2.4vw,24px)}
+.fleet-editor fieldset{border-radius:11px;padding:12px}.fleet-editor legend{font-weight:750;padding:0 6px}
+.fleet-editor,.fleet-output{display:grid;gap:14px;min-width:0}
+.fleet-grid,.fleet-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+.fleet-desk label{display:grid;gap:5px;font-size:.82rem;font-weight:740;min-width:0;align-content:start}
+.fleet-desk :is(input:not([type=checkbox]),select){width:100%;min-width:0;max-width:100%;background:white;border:1px solid #b9ccc6;color:#173934;border-radius:9px;padding:7px 8px}
+.fleet-desk .fleet-check{display:flex;align-items:center;gap:6px}
+.fleet-desk .fleet-actions,.fleet-assets-pick{display:flex;gap:9px 17px;flex-wrap:wrap;align-items:center}
+.fleet-desk .fleet-editor>.primary{justify-self:start}
+.fleet-desk summary{font-weight:750;cursor:pointer}.fleet-inventory details .fleet-editor{margin-top:14px}
+.fleet-cards{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));margin:12px 0}
+.fleet-cards article{display:grid;gap:4px;padding:11px;background:#eaf2ef;border-radius:10px;font-size:.83rem}
+.fleet-cards article button{justify-self:start}.fleet-weather-row{margin:8px 0}
+.fleet-error,.fleet-blocks{background:#f9ebe2;color:#833a28;padding:12px;border-radius:12px;overflow-wrap:anywhere}
+.fleet-summary{display:flex;gap:12px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fleet-state{display:inline-block;font-weight:750;background:#dceee1;color:#204937;padding:6px 10px;border-radius:24px}
+.fleet-state[data-blocked=true]{background:#f3dfd0;color:#8b482f}
+.fleet-visuals{display:grid;grid-template-columns:1fr 1.15fr;gap:14px}
+.fleet-map{width:100%;display:block;margin:10px 0;border-radius:12px}
+.fleet-map g{cursor:pointer}
+.fleet-axis{display:flex;justify-content:space-between;margin:12px 0 4px;padding-left:min(90px,25%);font-size:.72rem;gap:2px}
+.fleet-lane{display:grid;grid-template-columns:min(88px,24%) 1fr;align-items:center;gap:5px;padding:6px 0}
+.fleet-lane strong{font-size:.78rem;overflow-wrap:anywhere}
+.fleet-lane>div{position:relative;min-height:23px;border-radius:4px;background:repeating-linear-gradient(to right,#dbe8e5 0,#dbe8e5 calc(25% - 1px),#b5ccc5 calc(25% - 1px),#b5ccc5 25%)}
+html.agromax-ui .fleet-gantt button.fleet-bar{position:absolute;display:block;min-width:2px;height:100%;padding:0;top:0;min-height:0;border-radius:4px;color:white;border:0;overflow:hidden;text-align:right}
+html.agromax-ui .fleet-gantt button.fleet-bar.selected{outline:2px solid #163b35;z-index:1}
+.fleet-bar i{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(145deg,#ffffff44 0 3px,transparent 3px 6px)}
+.fleet-scroll{overflow:auto}.fleet-scroll table{width:100%;text-align:left;min-width:540px;border-collapse:collapse}
+.fleet-scroll :is(th,td){padding:7px;border-bottom:1px solid var(--fleet-line)}
+.fleet-digest{overflow-wrap:anywhere}
+@media(max-width:750px){.fleet-visuals{grid-template-columns:1fr}.fleet-axis{font-size:.65rem}}

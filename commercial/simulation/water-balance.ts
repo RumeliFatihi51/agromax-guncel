@@ -58,7 +58,7 @@ type Applications = z.infer<typeof scenario>["irrigation"];
 
 export function simulateRootZone(input:RootZoneInput, irrigation:Applications, etScale=1, etMultiplier=1) {
   const { soil } = input;
-  const capacity = 1000 * (soil.fieldCapacity - soil.wiltingPoint) * soil.rootDepthM;
+  const capacity = rootCapacity(soil.fieldCapacity,soil.wiltingPoint,soil.rootDepthM);
   const readilyAvailable = soil.depletionFraction * capacity;
   const schedule = new Map(irrigation.map(({date,grossMm})=>[date,grossMm]));
   let stored = capacity - soil.initialDepletionMm;
@@ -113,3 +113,5 @@ export function runWaterBalance(input: z.infer<typeof balanceInput>, areaM2: num
     yieldPrediction: null,
   };
 }
+
+import {rootCapacity} from "../../shared/solar";

@@ -33,9 +33,10 @@ try {
     Copy-Tree ((Resolve-Path -LiteralPath $RehearsalRuntime).Path) "$output/workspace/rehearsal-runtime"
     Copy-Item -LiteralPath "$repo/scripts/rehearsal-sitl.py" -Destination "$output/workspace/rehearsal-runtime/driver.py" -Force
   }
+  Copy-Tree "$repo/worker/vision" "$output/workspace/worker/vision"
   $launcher = Join-Path $output 'AgroMax OS.exe'
   $source = Join-Path $repo 'tools/qgroundcontrol/AgroMaxLauncher.cs'
-  & $csc /nologo /target:winexe /platform:x64 /optimize+ /reference:System.Windows.Forms.dll "/out:$launcher" $source
+  & $csc /nologo /target:winexe /platform:x64 /optimize+ /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/out:$launcher" $source
   if ($LASTEXITCODE) { throw 'Windows launcher compilation failed.' }
   Write-Output $launcher
 } finally {

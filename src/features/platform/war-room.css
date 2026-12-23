@@ -1,0 +1,33 @@
+.wr{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);color:#143e43;max-width:1480px;margin:auto;padding:26px clamp(10px,3vw,46px);background:#f1f6f5;border-radius:26px;overflow-wrap:anywhere}
+.wr *{min-width:0;box-sizing:border-box}
+.wr h1,.wr h2{margin:0;letter-spacing:-.045em;color:#123841}
+.wr h1{font-size:clamp(26px,3vw,46px)}
+.wr h2{font-size:21px}
+.wr small,.wr label{color:#436066;font-size:13px;font-weight:550}
+.wr label{display:grid;gap:5px}
+.wr-row,.wr article header,.wr article footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.wr form.wr-row{align-items:end}
+.wr button,.wr input,.wr select{max-width:100%;font:inherit;font-size:14px;padding:10px 12px;background:white;color:#17464a;border:1px solid #ccdedc;border-radius:11px;min-height:40px}
+.wr input[type=number]{width:91px}
+.wr input[type=range]{display:block;width:100%;accent-color:#097d75;min-height:18px;padding:0;margin:0}
+.wr button{display:inline-flex;align-items:center;gap:7px;font-weight:650;cursor:pointer}
+.wr button:hover{border-color:#127970}
+.wr button:disabled{opacity:.55}
+.wr button.wr-go,.wr button[aria-pressed=true]{background:#145458;color:white}
+.wr-panel,.wr article,.wr-metrics div{background:white;border-radius:18px;border:1px solid #d7e5e4;padding:17px}
+.wr-track{display:flex;align-items:end;height:34px;gap:1px}
+.wr-track i{flex:1}
+.wr-pair,.wr-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wr article{background:radial-gradient(ellipse at center,#d6ebea,#fff);padding:14px}
+.wr article header{justify-content:space-between}
+.wr article footer{justify-content:center;font-size:13px;min-height:22px}
+.wr footer i{width:35%;height:7px;border-radius:6px;background:linear-gradient(90deg,#218997,#4ac758,#d05622)}
+.wr footer i.wr-div{background:linear-gradient(90deg,#218997,#fff,#b64425)}
+.wr canvas{width:100%;max-width:740px;display:block;margin:auto}
+.wr-metrics{grid-template-columns:repeat(6,minmax(0,1fr))}
+.wr-metrics div{display:grid;gap:6px;padding:14px}
+.wr-metrics strong{font-size:clamp(17px,1.6vw,26px)}
+.wr details{margin-top:14px;font-size:13px}
+.wr [role=alert]{color:#973413}
+@media(max-width:950px){.wr-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.wr-pair{grid-template-columns:1fr}.wr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.wr-panel{padding:12px}.wr button{padding:9px}.wr{gap:12px}.wr-track{gap:0}}

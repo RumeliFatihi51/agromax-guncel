@@ -7,7 +7,7 @@ type Region = FieldCropOverview["regions"][number];
 const date = "2026-04-01";
 const basic: Region = {
   name: "Kuzey", zone: "z-a", boundary: "b-a", season: "s-a", label: "Dane mısır", asOf: date,
-  recordedThrough: "2026-03-31", assessment: "current-source", decision:"shared-version", depletionMm: 85, soilThresholdMm: 75, measuredDepthCm: 125,
+  recordedThrough: "2026-03-31", hybridCalibration: null, assessment: "current-source", decision:"shared-version", depletionMm: 85, soilThresholdMm: 75, measuredDepthCm: 125,
   lastRootObservationDay: "2026-03-30", evidenceGap: null, research: null, action: "check_soil_moisture",
 };
 function field(id: string, rows: Region[], crop = "grain-maize-fao56-v1") {

@@ -34,4 +34,7 @@ import "./features/assistant/filiz-console.css";
 import "./features/cinema/workspace-motion.css";
 import "./styles/panorama.css";
 document.documentElement.classList.add("agromax-ui");
-createRoot(document.getElementById("root")).render(<App />);
+const passport = new URLSearchParams(window.location.search).get("passport");
+const PublicTradePassport = React.lazy(() => import("./features/platform/TradePassportView"));
+createRoot(document.getElementById("root")).render(passport ?
+  <React.Suspense fallback={null}><PublicTradePassport id={passport}/></React.Suspense> : <App />);

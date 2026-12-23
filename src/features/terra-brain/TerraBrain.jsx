@@ -1,5 +1,6 @@
 import Panorama from "../cinema/Panorama";
-import { translate } from "../../i18n/locale.js";
+import { translate, getLocale } from "../../i18n/locale.js";
+import FieldDataGuidance from "../assistant/FieldDataGuidance";
 import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowUpRight, Beaker, Database, Download, FileText, MapPin } from "lucide-react";
 import { api, apiBinary } from "../../api";
@@ -86,6 +87,8 @@ export default function TerraBrain({ fields, initialField, initialRun, latest, c
         <label>{translate("Sezon başlangıç yılı")}<input type="number" min={1980} max={2100} value={season}
           onChange={event => { setSeason(event.target.value); setOpeningId(""); }} /></label>
       </div>
+      {!field.demo && <FieldDataGuidance key={field.id+":"+getLocale()} fieldId={field.id}
+        locale={getLocale()} canWrite={canWrite} onOpen={page=>onNavigate(page,field.id)}/>}
       <nav className="terra-nav" aria-label={translate("Araştırma çalışma alanı")}>
         {[["data", "Veri ve harita", Database], ["experiment", "Deney ve tahmin", Beaker],
           ["reports", translate("Araştırma raporları"), FileText], ["jobs", translate("İş durumu"), Activity]]

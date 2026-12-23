@@ -1,3 +1,6 @@
+import {latestSoilPlan} from "../agronomy/api";
+import {soilMethod} from "../agronomy/soil";
+import {latestEnvironment} from "../microclimate/store";
 import { readEarthStudy } from "../field-learning/earth-store";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -29,18 +32,22 @@ import { databaseNow } from "../field-learning/zone-twin/receipts";
 import { requirePermission, type Context } from "../organizations/service";
 import { ownField } from "../records/service";
 import { scoped } from "../terra-brain/service";
+import { alertText,regionalField } from "../field-learning/regional-intelligence-store";
+import { regionalMethod } from "../field-learning/regional-intelligence-engine";
 import type { Fact } from "./model";
+import { physicsRun,replayPhysics } from "../terrain/physics-api";
 
 export const filizScreen = z.enum([
   "overview", "fields", "field-insights", "satellite", "temporal", "history", "weather",
   "architect", "field-studio", "intelligence", "evidence", "twin", "scenarios", "economics",
   "finance", "tasks", "operations", "prescriptions", "flight", "drone-control", "drones",
   "reports", "mrv", "assistant", "plant-studio", "settings", "integrations", "access", "contradictions", "investigation",
-  "platform", "terra-brain", "notifications", "earth-network",
+  "platform", "terra-brain", "notifications", "earth-network", "vision", "sensors", "calibration", "impact", "application-center", "cooperative", "regional-intelligence", "physics-twin", "microclimate", "data-cube", "growth-twin", "soil-twin",
 ]);
 
 export const screenContext = z.object({
   screen: filizScreen,
+  physics: z.object({id:identifier,cell:z.number().int().min(0).max(899),hour:z.number().int().min(0).max(72)}).strict().optional(),
   farmOperation: identifier.optional(),
   farmPortfolio: identifier.optional(),
   fieldStudy: identifier.optional(),
@@ -61,6 +68,7 @@ export const screenContext = z.object({
   season: identifier.optional(),
   operation: z.enum(["season", "irrigation", "nutrition", "protection", "soil", "evaluation"]).optional(),
 }).strict().refine(value => Boolean(value.zone) === Boolean(value.season))
+  .refine(value => !value.physics || value.screen==="physics-twin")
   .refine(value => !value.reportId || value.screen === "reports")
   .refine(value => !value.seasonTwin || ["twin","scenarios","economics"].includes(value.screen))
   .refine(value => !value.farmPortfolio || ["twin","economics","tasks"].includes(value.screen))
@@ -121,6 +129,40 @@ export async function inspectContext(
   const findings: Finding[] = [];
   const calculation = (id: string, text: string, source: string, observedAt: string | null, methodVersion?: string): Fact =>
     ({ id, text, source, kind: "calculated", observedAt, methodVersion, geometryVersion: geometry });
+
+  if(store && field.geometry){
+    const {climate}=await scoped(store,org,tx=>latestEnvironment(tx,org,fieldId,geometry));
+    const risk=climate?.summary;
+    if(risk?.kind==="climate"&&!risk.synthetic&&risk.frost&&Date.parse(risk.frost.until)>Date.now()){
+      const detail=t("Don ihtimali var. Risk haritasındaki en düşük hücrede bitki seviyesinde sıcaklığı ölç ve tahminle karşılaştır.",
+        "Frost is possible. Measure temperature at crop height in the coldest cell and compare it with the forecast.");
+      findings.push({code:"microclimate-frost",title:t("Mikro-iklim don kontrolü","Microclimate frost check"),detail,
+        fact:calculation("microclimate-frost",detail,"environment:"+climate!.id,risk.frost.from,"agromax-microclimate-pilot-v1"),link:link("microclimate")});
+    }else if(risk?.kind==="climate"&&!risk.synthetic&&risk.firstHail&&Date.parse(risk.firstHail)>=Date.now()){
+      const detail=t("Sağlayıcının dolu uyarısını kontrol et. Olay geçtikten sonra işaretli parselde saha hasarını kaydet.",
+        "Check the provider hail alert. Record field damage after the event has passed.");
+      findings.push({code:"microclimate-hail",title:t("Dolu uyarısı","Hail alert"),detail,
+        fact:calculation("microclimate-hail",detail,"environment:"+climate!.id,risk.firstHail,"agromax-microclimate-pilot-v1"),link:link("microclimate")});
+    }
+  }
+  if(store&&field.geometry){
+    const soil=await scoped(store,org,tx=>latestSoilPlan(tx,org,fieldId,geometry));
+    if(soil){
+      const {summary}=soil;
+      const checks=[
+        summary.missing.length?t("Eksik başlangıç tahlillerini tamamla: "+summary.missing.length+" parametre.","Complete the missing baseline assays: "+summary.missing.length+" parameters."):null,
+        summary.risks.includes("salinity")?t("Sulama suyu EC değerini ve aynı derinlikte toprak ECe ölçümünü doğrula.","Check irrigation water EC and soil ECe at the same depth."):null,
+        summary.risks.includes("carbon")?t("Organik karbonu aynı derinlik ve yöntemle yeniden ölç.","Resample soil organic carbon at the same depth using the same method."):null,
+        summary.risks.includes("ph")?t("Güncel pH ve tampon kapasitesini laboratuvarda doğrula.","Confirm current pH and buffering capacity in a lab."):null,
+        summary.risks.some(key=>key==="nitrogen"||key==="uptake")?t("Mineral azot ve alınabilir P/K tahlilini reçeteyi gözden geçirmeden önce kontrol et.","Check mineral N and extractable P/K before reviewing the prescription."):null,
+      ].filter(Boolean);
+      if(checks.length){
+        const detail=t("Uzun vadeli senaryo incelemesi. ","Long-term scenario review. ")+checks.join(" ");
+        findings.push({code:"long-term-soil",title:t("Toprak sağlığı kontrolü","Soil health check"),detail,
+          fact:calculation("long-term-soil",detail,"agronomy:"+soil.id,summary.date,soilMethod),link:link("soil-twin")});
+      }
+    }
+  }
 
   if (store && learningEnabled() && selection.cropDecision) {
     const version=await scoped(store,org,async tx=>{
@@ -321,6 +363,26 @@ export async function inspectContext(
       fact: { ...calculation("report-status", detail, "report:" + report.id, report.createdAt.toISOString()),
         geometryVersion: typeof report.snapshot.geometryVersion === "string" ? report.snapshot.geometryVersion : undefined } });
   }
+  if(selection.physics&&store) {
+    const selected=selection.physics;
+    const record=await scoped(store,org,tx=>physicsRun(tx,org,fieldId,selected.id));
+    if(!record||record.geometry!==geometry)throw new DomainError("NOT_FOUND","4D çalışması güncel parsel sınırında bulunamadı.",404);
+    const parcel=record.manifest.surface.cells[selected.cell],hour=selected.hour;
+    if(!parcel||hour>record.manifest.input.hours)throw new DomainError("PHYSICS_POINT","Geçerli 4D hücresi ve saat seçin.",422);
+    const result=replayPhysics(record);
+    const values=result.runs.map(run=>run.frames[hour]!.pond[selected.cell]??0);
+    const route=result.topology[selected.cell];
+    const location=parcel.lat.toFixed(5)+", "+parcel.lon.toFixed(5);
+    const context=t("Model · saat ","Model · hour ")+hour+" · "+location+" · A "+values[0]+" mm · B "+values[1]+" mm.";
+    const detail=context+" "+(Math.max(...values)>1
+      ?t("Bu noktada su birikmesi olası. Sulamadan önce yüzeyde birikmeyi ve kök bölgesi nemini kontrol et.","Water may collect here. Check ponding and root-zone moisture before irrigating.")
+      :route?.depressionMm&&route.depressionMm>1
+        ?t("Bu nokta topoğrafik çukurda. Yağıştan sonra birikmeyi yerinde kontrol et.","This point is in a topographic depression. Check for ponding after rain.")
+        :t("Seçilen saatte belirgin birikme görünmüyor. Sulama kararından önce noktadaki kök nemini ölç.","No substantial ponding appears at this hour. Measure root-zone moisture here before deciding on irrigation."));
+    findings.unshift({code:"physics-twin-point",title:t("4D ikizde saha kontrolü","Field check from the 4D twin"),detail,
+      fact:calculation("physics-"+record.id,detail,"physics-twin:"+record.id+":"+record.resultDigest,null,record.manifest.method),
+      link:link("physics-twin",{analysis:record.id})});
+  }
   if(selection.earthRun&&store) {
     const run=await scoped(store,org,tx=>readEarthStudy(tx,{org,field:fieldId,geometry},selection.earthRun!));
     const result=run.receipt, sample=result.analogues?.parcelSeasons??0;
@@ -375,7 +437,7 @@ export async function inspectContext(
   }
 
   const exact = [...new Set([selection.analysis, selection.previousAnalysis].filter((v): v is string => !!v))];
-  const analysisScreens = ["overview", "fields", "field-insights", "satellite", "temporal", "history", "architect", "field-studio", "evidence", "reports", "mrv"];
+  const analysisScreens = ["overview", "fields", "field-insights", "satellite", "temporal", "history", "architect", "field-studio", "evidence", "reports", "mrv", "vision"];
   const jobs = exact.length || analysisScreens.includes(selection.screen)
     ? await Promise.all((exact.length ? exact : [null]).map(async id => {
       const [row] = await db.select({ id: farmJobs.id, result: farmJobs.result }).from(farmJobs).where(and(
@@ -549,7 +611,7 @@ export async function inspectContext(
       link: { page: "intelligence", fieldId, query: { decision: decision.id } } });
   }
 
-  if (!decision?.current && ["twin", "scenarios", "economics", "finance", "terra-brain"].includes(selection.screen)) {
+  if (!decision?.current && ["twin", "scenarios", "economics", "finance", "terra-brain", "calibration", "impact"].includes(selection.screen)) {
     const [row] = await db.select().from(domainRecords).where(and(
       eq(domainRecords.organizationId, org), eq(domainRecords.fieldId, fieldId),
       eq(domainRecords.kind, "water_balance"), isNull(domainRecords.deletedAt),
@@ -575,7 +637,7 @@ export async function inspectContext(
         detail: t("Bu parselin güncel sınırı için özetlenebilecek kayıtlı plan bulunamadı.", "No saved plan is available for this parcel's current boundary."), link: link("scenarios") });
   }
 
-  if (["tasks", "overview", "operations", "assistant"].includes(selection.screen)) {
+  if (["tasks", "overview", "operations", "assistant", "application-center"].includes(selection.screen)) {
     const [next] = await db.select({ id: farmRecords.id, name: sql<string>`${farmRecords.body}::jsonb->>'name'`,
       day: sql<string>`${farmRecords.body}::jsonb->>'date'` }).from(farmRecords).where(and(
       eq(farmRecords.organizationId, org), eq(farmRecords.kind, "task"),
@@ -621,5 +683,14 @@ export async function inspectContext(
     }
   }
 
+  if(store&&field.geometry&&!field.demo&&!ctx.actor.guest&&["assistant","intelligence","regional-intelligence","calibration"].includes(selection.screen)){
+    const regional=await scoped(store,org,tx=>regionalField(tx,org,field.id,geometry,new Date()));
+    if(regional.alert&&regional.cluster){
+      const detail=t(alertText,"Water stress was verified in comparable fields. Check root-zone moisture this week.");
+      findings.unshift({code:"regional-water-stress",title:t("Bölgesel su stresi","Regional water stress"),detail,
+        fact:calculation("regional-water-stress",detail,"regional-cohort:"+regional.alert.week,null,regionalMethod),
+        link:link("regional-intelligence")});
+    }
+  }
   return { field: { id: field.id, name: field.name, sample: !!field.demo }, selection, findings };
 }

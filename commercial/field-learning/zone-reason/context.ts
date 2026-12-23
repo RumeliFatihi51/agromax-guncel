@@ -1,3 +1,5 @@
+import { after, chronological, knownAt } from "../source-time";
+export { chronological, knownAt } from "../source-time";
 import type { SqlClient } from "../../db/store";
 import type { BoundaryVersion,Season } from "../zone-twin/contracts";
 import type { ZoneScope } from "../zone-twin/zones";
@@ -18,14 +20,10 @@ import { interiorSite } from "./interior-site";
 export type ReasonScope={scope:ZoneScope;boundary:BoundaryVersion;season:Season};
 export const reasonKeys=(key:ReasonScope)=>[key.scope.org,key.scope.field,key.scope.zone,key.boundary.id,key.season.id];
 const maxChecks=100;
-const validTime=(time:string)=>Number.isFinite(Date.parse(time));
-const micros=(stamp:string)=>Number((stamp.match(/\.(\d+)(?:Z|[+-])/i)?.[1]??"").padEnd(6,"0").slice(3,6));
-export const chronological=(a:string,b:string)=>Date.parse(a)-Date.parse(b)||micros(a)-micros(b);
 export const dateOf=(stamp:string)=>stamp.slice(0,10);
 const end=(day:string)=>day+"T23:59:59.999999Z";
 export const spanDays=(a:string,b:string)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
-const after=(stamp:string,cutoff:string)=>!validTime(stamp)||chronological(stamp,cutoff)>0;
-export const knownAt=(stamp:string,cutoff:string)=>!after(stamp,cutoff);
+
 
 export function knownReadings(manifest:Manifest) {
   return manifest.readings.filter(row=>knownAt(row.recordedAt,manifest.cutoff)&&row.date<manifest.observedThrough);

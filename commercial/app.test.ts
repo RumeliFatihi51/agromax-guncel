@@ -73,12 +73,15 @@ test("commercial API preserves tenant/role boundaries, exact costs, optimistic l
       ...credentials,
       name: "Fixture B",
       email: "b@example.invalid",
+      businessName: "Isolated workspace B",
+      businessProvince: "59",
+      businessRole: "producer",
     });
-    await request(
-      "/api/v1/organizations",
-      { name: "Isolated workspace B" },
-      b.cookie,
-    );
+    assert.equal(b.response.status,200,JSON.stringify(b.data));
+    const bWorkspace=await request("/api/v1/bootstrap",undefined,b.cookie);
+    assert.equal(bWorkspace.data.organizations[0]?.name,"Isolated workspace B");
+    const [preferences]=await store.db.select({province:user.businessProvince,role:user.businessRole}).from(user).where(eq(user.id,b.data.id));
+    assert.deepEqual(preferences,{province:"59",role:"producer"});
     assert.equal(
       (await request("/api/records", undefined, b.cookie, "GET", org.data.id))
         .response.status,

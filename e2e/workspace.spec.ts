@@ -1,16 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
-async function navigate(page: Page, name: string) {
-  const menu = page.getByRole("button", { name: "Menüyü aç", exact: true });
-  if (await menu.isVisible()) await menu.click();
-  const target = page
-    .locator(".studio-sidebar")
-    .getByRole("button", { name: new RegExp(`^${name}(?: \\d+)?$`), includeHidden: true });
-  if (!(await target.isVisible())) {
-    const section = target.locator('xpath=ancestor::details');
-    if (await section.count()) await section.locator('summary').click();
-  }
-  await target.click();
-}
+import { test, expect } from "@playwright/test";
+import { openWorkspaceTool as navigate } from "./workspace-navigation";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
 test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF downloads work", async ({
   page,
 }, info) => {
@@ -18,7 +11,7 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/?account=existing");
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-auth.png`,
+    path: info.outputPath(`auth.png`),
     fullPage: true,
   });
   await page
@@ -28,17 +21,20 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
     .getByLabel("Şifreniz", { exact: true })
     .fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".studio-workspace")).toContainText(
+  await page.getByRole("button", { name: "Hesap ve işletme", exact: true }).click();
+  const account=page.getByRole("dialog", { name: "Hesap ve işletme" });
+  await expect(account).toContainText(
     `TEST WORKSPACE ${info.project.name}`,
   );
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await account.getByRole("button", { name: "Hesabı kapat" }).click();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-overview.png`,
+    path: info.outputPath(`overview.png`),
     fullPage: true,
   });
   await expect(
     page
-      .locator(".studio-sidebar")
+      .getByRole("navigation", { name: "Ana gezinme" })
       .getByRole("button", { name: "Uydu analizleri", exact: true }),
   ).toHaveCount(0);
   await navigate(page, "Sezon ve saha");
@@ -50,7 +46,8 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   const dialog = page.getByRole("dialog");
   await dialog.locator('input[name="date"]').fill("2026-10-20");
   await dialog.locator('input[name="volumeM3"]').fill("12.5");
-  await dialog.locator('textarea[name="notes"]').fill("EXPLICIT BROWSER TEST");
+  const irrigationNote = "EXPLICIT BROWSER IRRIGATION EDIT " + info.retry;
+  await dialog.locator('textarea[name="notes"]').fill(irrigationNote);
   const saved = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/v1/records/irrigation") &&
@@ -59,15 +56,14 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   await dialog.getByRole("button", { name: "Kaydı kaydet" }).click();
   expect((await saved).status()).toBe(201);
   await expect(dialog).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Kaydı düzenle", exact: true })
-    .click();
+  const irrigationRow = page.getByRole("listitem").filter({ hasText: irrigationNote });
+  await irrigationRow.getByRole("button", { name: "Kaydı düzenle", exact: true }).click();
   await expect(page.locator('input[name="volumeM3"]')).toHaveValue("12.5");
   await page.locator('input[name="volumeM3"]').fill("14");
   await page.getByRole("button", { name: "Kaydı kaydet" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-operations.png`,
+    path: info.outputPath(`operations.png`),
     fullPage: true,
   });
   await navigate(page, "Filiz");
@@ -78,7 +74,7 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
     "EXPLICIT TEST PARCEL",
   );
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-filiz.png`,
+    path: info.outputPath(`filiz.png`),
     fullPage: true,
   });
   await page.getByText("Görev taslağı", { exact: true }).click();
@@ -167,6 +163,7 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   await page.getByRole("button", { name: linkedName!, exact: true }).click();
   await expect(page).toHaveURL(new RegExp("field=" + linkedField));
   await navigate(page, "Parseller ve analiz");
+  await page.getByRole("button", { name: "Tarlalara dön", exact: true }).click();
   await expect(page.locator(".parcel-map")).toHaveCount(1);
   await page.getByRole("button", { name: "Parsel çiz", exact: true }).click();
   await expect(page.locator(".inline-parcel-editor")).toBeVisible();
@@ -179,6 +176,12 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   expect(palette && map && editor && palette.y + palette.height <= map.y + 1 && map.y + map.height <= editor.y + 1).toBe(true);
   if (info.project.name === "mobile") {
     const canvas = drawingLayout.locator(".leaflet-container-host");
+    const scale=canvas.locator(".leaflet-control-scale-line").first();
+    await expect(scale).toBeVisible();
+    for(let zoom=0;zoom<11&&(await scale.innerText()).includes("km");zoom++){
+      await canvas.locator(".leaflet-control-zoom-in").click();
+    }
+    await expect(scale).toHaveText(/^\d+\s*m$/);
     await canvas.scrollIntoViewIfNeeded();
     const box = await canvas.boundingBox();
     expect(box).not.toBeNull();
@@ -190,7 +193,7 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
   }
   await page.getByRole("button", { name: "Düzenlemeyi iptal et" }).click();
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-map.png`,
+    path: info.outputPath(`map.png`),
     fullPage: true,
   });
   await navigate(page, "Hesap ve işletme");
@@ -218,7 +221,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     .getByLabel("Şifreniz", { exact: true })
     .fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".studio-workspace")).toBeAttached();
+  await expect(page.getByRole("navigation", { name: "Ana gezinme" })).toBeVisible();
   for (const [id, name] of [
     ["fields", "Parseller ve analiz"],
     ["history", "Analiz geçmişi"],
@@ -230,7 +233,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     ["settings", "Hesap ve işletme"],
   ]) {
     await navigate(page, name!);
-    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(page).toHaveURL(new RegExp(`#${id}(?:\\?|$)`));
     await expect(page.locator(".studio-content h1").first()).toBeVisible();
     await expect(
       page.getByText("Bu alanın yeni araçları hazırlanıyor."),
@@ -242,14 +245,14 @@ test("every workspace menu, responsive screen and record workflow is usable", as
       `overflow in ${id}`,
     ).toBe(true);
     await page.screenshot({
-      path: `data/browser-results/${info.project.name}-${id}.png`,
+      path: info.outputPath(`${id}.png`),
       fullPage: true,
     });
   }
   await page.goBack();
-  await expect(page).toHaveURL(/#integrations$/);
+  await expect(page).toHaveURL(/#integrations(?:\?|$)/);
   await page.goForward();
-  await expect(page).toHaveURL(/#settings$/);
+  await expect(page).toHaveURL(/#settings(?:\?|$)/);
   await page.reload();
   await expect(page.locator(".studio-content h1")).toHaveText(
     "Hesap ve işletme",
@@ -275,10 +278,10 @@ test("every workspace menu, responsive screen and record workflow is usable", as
       `settings ${tab}`,
     ).toBe(true);
   }
-  await page.getByRole("button", { name: /^Bildirimler:/ }).click();
+  await page.getByRole("button", { name: /^Bildirimler(?:,|$)/ }).click();
   await expect(page.locator(".studio-content h1")).toHaveText("Bildirimler");
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-notifications.png`,
+    path: info.outputPath(`notifications.png`),
     fullPage: true,
   });
   await navigate(page, "Hava durumu");
@@ -289,17 +292,18 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     page.getByRole("heading", { name: "Geçmiş hava verileri", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-historical-weather.png`,
+    path: info.outputPath(`historical-weather.png`),
     fullPage: true,
   });
   await navigate(page, "Parseller ve analiz");
+  await page.getByRole("button", { name: "Tarlalara dön", exact: true }).click();
   await page
     .locator(".view-switch")
     .getByRole("button", { name: "Liste", exact: true })
     .click();
   await expect(page.locator(".field-comparison-table")).toBeVisible();
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-field-list.png`,
+    path: info.outputPath(`field-list.png`),
     fullPage: true,
   });
   await page.locator(".field-comparison-table .metric-link").first().click();
@@ -308,7 +312,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     page.getByRole("heading", { name: "Özel dönem analizi", exact: true }),
   ).toBeVisible();
   await page.screenshot({
-    path: `data/browser-results/${info.project.name}-field-analysis.png`,
+    path: info.outputPath(`field-analysis.png`),
     fullPage: true,
   });
 
@@ -318,12 +322,13 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     .getByRole("dialog")
     .getByRole("button", { name: /Maliyet yönetimi/ })
     .click();
-  await expect(page).toHaveURL(/#finance$/);
+  await expect(page).toHaveURL(/#finance(?:\?|$)/);
 
   const cases = [
     {
       tab: null,
       kind: "cost",
+      search: "EXPLICIT COST TEST",
       values: {
         date: "2026-10-20",
         title: "EXPLICIT COST TEST",
@@ -333,11 +338,13 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     {
       tab: "Sezon planı",
       kind: "season",
+      search: "EXPLICIT SEASON TEST",
       values: { name: "EXPLICIT SEASON TEST", sowingDate: "2026-10-20" },
     },
     {
       tab: "Besleme",
       kind: "nutrition",
+      search: "EXPLICIT INPUT TEST",
       values: {
         date: "2026-10-20",
         product: "EXPLICIT INPUT TEST",
@@ -347,11 +354,13 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     {
       tab: "Koruma",
       kind: "protection",
+      search: "EXPLICIT OBSERVATION TEST",
       values: { date: "2026-10-20", observation: "EXPLICIT OBSERVATION TEST" },
     },
     {
       tab: "Toprak analizi",
       kind: "soil",
+      search: "TEST-001",
       values: {
         date: "2026-10-20",
         laboratory: "EXPLICIT LAB TEST",
@@ -366,6 +375,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
     {
       tab: "Değerlendirme",
       kind: "evaluation",
+      search: "EXPLICIT EVALUATION TEST",
       values: { date: "2026-10-20", observation: "EXPLICIT EVALUATION TEST" },
     },
   ];
@@ -383,7 +393,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
       await dialog.locator(`[name="${name}"]`).fill(value!);
     }
     await page.screenshot({
-      path: `data/browser-results/${info.project.name}-${item.kind}-form.png`,
+      path: info.outputPath(`${item.kind}-form.png`),
       fullPage: true,
     });
     const created = page.waitForResponse(
@@ -396,12 +406,16 @@ test("every workspace menu, responsive screen and record workflow is usable", as
       .click();
     expect((await created).status(), `create ${item.kind}`).toBe(201);
     await expect(dialog).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Kaydı düzenle", exact: true }),
-    ).toHaveCount(1);
-    await page.getByLabel("Kayıtlarda ara").fill("IMPOSSIBLE-NO-MATCH");
+    const recordSearch = page.getByLabel("Kayıtlarda ara");
+    const editRecord = page.getByRole("button", { name: "Kaydı düzenle", exact: true });
+    await recordSearch.fill(item.search);
+    await expect(editRecord).toHaveCount(1);
+    await recordSearch.fill("IMPOSSIBLE-NO-MATCH");
     await expect(page.getByText("Aramana uygun kayıt yok.")).toBeVisible();
     await page.getByRole("button", { name: "Aramayı temizle" }).click();
+    await expect(recordSearch).toHaveValue("");
+    await recordSearch.fill(item.search);
+    await expect(editRecord).toHaveCount(1);
     await page
       .getByRole("button", { name: "Kaydı kaldır", exact: true })
       .click();
@@ -428,7 +442,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
   await navigate(page, "Genel bakış");
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 950 });
-    await expect(page.locator(".fw-overview-section")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 2,

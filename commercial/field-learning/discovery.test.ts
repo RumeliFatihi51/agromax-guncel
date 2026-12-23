@@ -14,6 +14,7 @@ import { discoveryDetail } from "./discovery-store";
 import { discoveryDigest, evaluateDiscovery, type DiscoveryInput } from "./discovery-engine";
 
 const day = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+const fieldDay = () => new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Istanbul"}).format(new Date());
 const shape = { type: "Polygon", coordinates: [[[27, 41], [27.005, 41], [27.005, 41.005], [27, 41.005], [27, 41]]] };
 const fixture = (): DiscoveryInput => ({
   geometry: geometryHash(shape), synthetic: false,
@@ -194,7 +195,7 @@ test("assessments open durable investigations, worker applies exact paired data,
     assert.equal(exported.data.reproducible,true);
 
     const operations="/api/v1/farm-operations";
-    const plan={title:"Discovery kaynaklı kontrol",kind:"inspection",day:day(),start:540,minutes:45,
+    const plan={title:"Discovery kaynaklı kontrol",kind:"inspection",day:fieldDay(),start:540,minutes:45,
       team:"Ekip",equipment:"",priority:3,water:0,cost:50,maxRain:null,dependency:null,notes:""};
     const draft=await call(operations,owner,{action:"create",mutation:uid(),field,study:initial.study.id,point:"reference",plan});
     assert.equal(draft.status,201,JSON.stringify(draft.data));
@@ -203,11 +204,12 @@ test("assessments open durable investigations, worker applies exact paired data,
     assert.equal(draft.data.row.plan.source.analysis,analysis);
     assert.equal((await call(operations+"/"+operation,outsider)).status,404);
     assert.equal((await call(operations,owner,{action:"schedule",id:operation,revision:1,mutation:uid(),
-      limits:{water:0,cost:100},slot:{day:day(),start:540}})).status,200);
+      limits:{water:0,cost:100},slot:{day:plan.day,start:540}})).status,200);
     const completion=await call(operations,owner,{action:"observe",id:operation,revision:2,mutation:uid(),
-      outcome:{observedOn:day(),minutes:40,water:0,cost:40,observation:"Kontrol noktasında saha ölçümü kaydedildi.",
+      outcome:{observedOn:plan.day,minutes:40,water:0,cost:40,observation:"Kontrol noktasında saha ölçümü kaydedildi.",
         finding:"inconclusive",moisture:30,depthCm:20,photo:null,checklist:{site:true,measurement:true}}});
     assert.equal(completion.status,200,JSON.stringify(completion.data));
+    assert.equal(completion.data.row.state,"completed");
     assert.match(completion.data.row.outcome.learning,/değerlendirmeye iletildi/);
     assert.equal(await work(),true);
     const evaluated=await call(casePath,owner);

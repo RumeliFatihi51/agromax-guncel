@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("offline notes reach the same parcel on another device after reconnect", async ({ browser, page }, info) => {
-  const origin = "http://127.0.0.1:5182";
-  const fieldId = "e".repeat(32);
+  const origin = `http://127.0.0.1:${process.env.AGROMAX_E2E_PORT || "5182"}`;
   const cookies = process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair => {
     const index = pair.indexOf("=");
     return { name: pair.slice(0,index), value: pair.slice(index+1), url: origin };
@@ -15,6 +14,15 @@ test("offline notes reach the same parcel on another device after reconnect", as
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
     const memory = await other.newPage();
+    const fieldFixture = await memory.request.post(origin + "/api/records", { data: {
+      kind: "field", name: "Trakya çevrimdışı deneme parseli · " + info.project.name,
+      crop: "Kışlık buğday",
+      geometry: { type: "Polygon", coordinates: [[
+        [27.525,41.1],[27.526,41.1],[27.526,41.101],[27.525,41.101],[27.525,41.1],
+      ]] },
+    } });
+    expect(fieldFixture.status(),await fieldFixture.text()).toBe(201);
+    const {id:fieldId} = await fieldFixture.json();
     const note = "Saha kaydı · Kuzey sınırında toprak yüzeyi kontrol edildi · " + info.project.name;
     const irrigationNote = "Test kaydı · Damla sulama · " + info.project.name;
     const irrigationText = "120 m³ · Uygulandı · " + irrigationNote;

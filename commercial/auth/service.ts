@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
@@ -32,6 +33,7 @@ export function createIdentity(
     secret: string;
     mail?: TransactionalMail;
     rateLimit?: boolean;
+    localRegistration?: boolean;
   },
 ) {
   if (options.secret.length < 32)
@@ -70,7 +72,7 @@ export function createIdentity(
         ),
     },
     emailVerification: {
-      sendOnSignUp: true,
+      sendOnSignUp: !!options.mail || !options.localRegistration,
       autoSignInAfterVerification: false,
       sendVerificationEmail: async ({ user, url }) =>
         requireMail(
@@ -93,7 +95,14 @@ export function createIdentity(
       window: 60,
       max: 30,
     },
-    user: { changeEmail: { enabled: true }, deleteUser: { enabled: false } },
+    user: {
+      changeEmail: { enabled: true }, deleteUser: { enabled: false },
+      additionalFields: {
+        businessName: { type: "string", required: false, returned: false, validator: { input: z.string().trim().min(2).max(100) } },
+        businessProvince: { type: "string", required: false, returned: false, validator: { input: z.string().regex(/^(?:[1-9]|[1-7][0-9]|8[01])$/) } },
+        businessRole: { type: "string", required: false, returned: false, validator: { input: z.enum(["producer","cooperative","buyer","supplier","logistics","assessor"]) } },
+      },
+    },
     advanced: {
       useSecureCookies: options.baseURL.startsWith("https://"),
       database: { generateId: () => crypto.randomUUID().replaceAll("-", "") },

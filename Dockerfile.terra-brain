@@ -6,7 +6,7 @@ COPY commercial commercial
 COPY shared shared
 COPY server server
 COPY scripts scripts
-RUN ./node_modules/.bin/esbuild scripts/terra-brain-worker.ts scripts/commercial-migrate.ts \
+RUN ./node_modules/.bin/esbuild scripts/terra-brain-worker.ts scripts/commercial-migrate.ts scripts/field-data-worker.ts \
     --bundle --packages=external --platform=node --target=node24 --format=esm --out-extension:.js=.mjs --outdir=dist
 
 FROM node:24-bookworm-slim

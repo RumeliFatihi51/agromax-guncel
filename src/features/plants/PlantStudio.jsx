@@ -90,7 +90,9 @@ function ScanResult({ result, onShowPlant }) {
     </div>
     <p>{result.summary}</p>
     {result.plant?.evidence && <p className="plant-note">{result.plant.evidence}</p>}
-    {match && <button type="button" className="plant-inline" onClick={() => onShowPlant(match)}>{translate("Katalogdaki")}{match.name}{translate("kaydını aç")}<ArrowRight size={16} /></button>}
+    {match && <button type="button" className="plant-inline" onClick={() => onShowPlant(match)}>
+      {translate("Katalogdaki")} {match.name} {translate("kaydını aç")}<ArrowRight size={16} />
+    </button>}
     {!!result.observations.length && <section className="plant-result-block">
       <h4>{translate("Fotoğrafta görülenler")}</h4>
       <ul>{result.observations.map((line, index) => <li key={index}>{line}</li>)}</ul>

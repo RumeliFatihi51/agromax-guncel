@@ -1,3 +1,5 @@
+import VisionDesk from "../architect/VisionDesk";
+import SensorDesk from "../architect/SensorDesk";
 import { ChangeAtlas, DroneDifference } from "./ArchitectAnalysis";
 import { terrainFlow } from "../../../shared/terrain-flow";
 import { translate } from "../../i18n/locale.js";
@@ -177,6 +179,8 @@ export default function FieldStudio({ fields, tasks, initialFieldId, initialMetr
   const field = drawn.find(item => item.id === fieldId) || (!initialView?.view ? drawn[0] : null);
   useEffect(()=>onCropField?.(field?.id??""),[field?.id,onCropField]);
   return <section className="field-studio" aria-label={translate("3D Saha Stüdyosu")}>
+    {field && commercial && <VisionDesk key={"vision:" + field.id} field={field} fields={drawn} canWrite={canWrite}/>}
+    {field && commercial && <SensorDesk key={"sensors:" + field.id} fieldId={field.id} canWrite={canWrite}/>}
     {view === 'laboratory' ? <Suspense fallback={<p role="status">{translate("Laboratuvar açılıyor…")}</p>}><GroundStationPortal field={field} canWrite={canWrite} onClose={closeLaboratory}/></Suspense> : view === "reference" ? <StudioReference empty={!field}
       onLive={() => field ? setView("live") : onCreateField()} /> : field
       ? <StudioScene {...{ field, drawn, tasks, initialMetric, initialDate, initialEarlier, initialAnalysis, initialPriorAnalysis, initialView, commercial, canWrite, onNavigate, onCreateTask, onToggleTask }}

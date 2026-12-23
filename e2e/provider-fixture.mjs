@@ -11,6 +11,16 @@ globalThis.fetch = async (input, options) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.hostname === "identity.dataspace.copernicus.eu" && url.pathname.endsWith("/token"))
     return Response.json({ access_token: "explicit-browser-fixture-token", expires_in: 3600 });
+  if (url.hostname === "s3.amazonaws.com" && url.pathname.startsWith("/elevation-tiles-prod/terrarium/")) {
+    const png=new PNG({width:256,height:256});
+    const tile=Number(url.pathname.split("/").at(-1).replace(".png",""));
+    for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+      const elevation=100+(x-130)**2/500+(y-130)**2/450+(tile%5)*2;
+      const n=Math.round((elevation+32768)*256);
+      png.data.set([n>>16,(n>>8)&255,n&255,255],(y*256+x)*4);
+    }
+    return new Response(PNG.sync.write(png),{headers:{"Content-Type":"image/png","x-amz-meta-x-imagery-sources":"EXPLICIT-BROWSER-TERRAIN-FIXTURE"}});
+  }
   if (url.hostname !== "sh.dataspace.copernicus.eu") return fetchNetwork(input, options);
   if (url.pathname.endsWith("/catalog/1.0.0/search")) {
     const { datetime } = JSON.parse(options.body);

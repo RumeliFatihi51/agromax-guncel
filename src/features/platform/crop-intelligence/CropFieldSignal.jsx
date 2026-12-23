@@ -38,6 +38,7 @@ export default function CropFieldSignal({ field, page, onNavigate, showSetup = f
   const row=current?{...current,depletionMm:current.root?.depletionMm??null,recordedThrough:current.root?.through??null}:view?.priority;
   if (!view?.profileAvailable || (!row && !showSetup)) return null;
   const title = pageCopy[page] ?? pageCopy.overview;
+  const calibration = page === "twin" ? view.regions.find(region => region.zone === row?.zone && region.hybridCalibration) : null;
   const value = row?.depletionMm !== null && Number.isFinite(row?.depletionMm);
   return <aside className="crop-signal" aria-label={text("Tarla Zekâsı ürün özeti", "Field Intelligence crop summary")}>
     <div className="crop-signal-icon" aria-hidden="true">{value ? <Activity size={20}/> : <Sprout size={20}/>}</div>
@@ -46,6 +47,10 @@ export default function CropFieldSignal({ field, page, onNavigate, showSetup = f
       <strong>{row ? actionTitle(row.action) : text("Bu ürün için saha sezonu açılabilir", "A field season can be opened for this crop")}</strong>
       <span>{value ? <>{format(row.depletionMm)} mm · {text("hesaplanan kök su açığı", "modeled root water depletion")} · {describeDate(row.recordedThrough)}</> :
         row?.evidenceGap ? reasonLabel(row.evidenceGap) : text("Ürün profili için ölçüm ve kaynak takvimi", "Crop profile, observations and sources")}</span>
+      {calibration && <button type="button" className="text-button" onClick={() =>
+        onNavigate("intelligence", field.id, { metric: "crop-profile", analysis: calibration.zone, priorAnalysis: calibration.season })}>
+        {text("Hibrit kalibrasyonu aç", "Open hybrid calibration")} <ArrowUpRight size={14}/>
+      </button>}
     </div>
     <button type="button" className="crop-soft" onClick={() => onNavigate(current?page:"intelligence", field.id,
       current?{metric:"decision-chain",analysis:current.id}:{metric:"crop-profile",...(row&&{analysis:row.zone,priorAnalysis:row.season})})}>

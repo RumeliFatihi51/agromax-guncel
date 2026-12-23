@@ -1,0 +1,23 @@
+.analysis-story .farmer-guide{grid-column:1/-1;min-width:0;padding:clamp(14px,2vw,32px);margin:16px 0 28px;background:#edf4f5;color:#153b43;border-radius:24px;overflow-wrap:anywhere;text-align:left}
+.farmer-guide header,.fg-grid article>div,.fg-strip{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.farmer-guide header div{flex:1 1 260px;min-width:0}
+.farmer-guide h2,.farmer-guide h3{color:#143f47;letter-spacing:-.03em;line-height:1.2;margin:8px 0;font-size:clamp(21px,2vw,30px)}
+.farmer-guide h3{font-size:21px}
+.farmer-guide small,.fg-grid b{font:700 12px system-ui;letter-spacing:.08em;color:#376977}
+.farmer-guide button{border:1px solid #bad0d4;background:white;color:#17434b;border-radius:12px;padding:12px 16px;cursor:pointer;white-space:normal}
+.farmer-guide header button:last-child{background:#12464b;color:white}
+.fg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:14px}
+.fg-grid article{min-width:0;padding:22px;border-radius:17px;background:white;border:1px solid #dae6e7}
+.fg-grid article:last-child{grid-column:1/-1}
+.farmer-guide p{font-size:16px;line-height:1.55;color:#294650;margin:12px 0}
+.fg-grid article>div{justify-content:space-between}
+.farmer-guide [data-level]{--ink:#486277;background:#e8eef4;color:var(--ink);padding:5px 11px;border-radius:18px;font-size:13px}
+.farmer-guide [data-level="Acil"]{--ink:#a32b35;background:#ffe3e6}
+.farmer-guide [data-level="Dikkat"]{--ink:#90510a;background:#fff1cf}
+.farmer-guide [data-level="İyi"]{--ink:#176346;background:#def5e9}
+.fg-strip{margin:22px 0;gap:5px}
+.fg-strip span[data-level]{background:var(--ink);padding:0;height:6px;flex:1}
+.farmer-guide details{margin-top:18px}
+.farmer-guide summary{font-weight:700;cursor:pointer}
+.farmer-guide code{white-space:normal}
+@media print{.farmer-guide{display:none}}

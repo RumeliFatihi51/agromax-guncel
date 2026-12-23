@@ -1,6 +1,7 @@
 import Panorama from "../cinema/Panorama";
 import SpatialEntry from "../spatial/SpatialEntry";
 import useWorkspaceSync from "../../sync/useWorkspaceSync";
+import PhysicsFinding from "./PhysicsFinding";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ShieldCheck,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { FilizAvatar } from "../../components/Brand";
 import FilizConversation from "../assistant/FilizConversation";
+import FieldDataGuidance from "../assistant/FieldDataGuidance";
 import FilizWorkDesk, { type FilizDraft } from "../assistant/FilizWorkDesk";
 import DecisionDesk from "../platform/DecisionDesk";
 import { api } from "../../api";
@@ -283,6 +285,11 @@ export default function FilizWorkspace({
               metric:activeEntry?.context?.pixelMetric,date:activeEntry?.context?.pixelDay,point:activeEntry?.context?.pixelPoint}}
             view={activeEntry?.context?.discovery ? "findings" : activeEntry?.context?.twinRun ? "scenario" : "relief"}/>
           </div>
+          {fieldId && <FieldDataGuidance key={workspace.id+"/"+fieldId+"/"+locale} fieldId={fieldId} locale={locale} canWrite={canWrite}
+            onOpen={onNavigate ? page=>onNavigate(page,fieldId) : undefined}/>}
+          {activeEntry?.context?.physics && <PhysicsFinding key={activeEntry.context.physics.id+":"+activeEntry.context.physics.cell}
+            point={activeEntry.context.physics} {...{fieldId,locale}} back={onNavigate
+              ?()=>onNavigate("physics-twin",fieldId,{analysis:activeEntry.context?.physics?.id??""}):undefined}/>}
           {activeEntry?.context && <p className="filiz-model-note">{t("Soru, açtığın ekranın ve seçili parselin kaynaklarıyla birlikte ele alınır.", "The question includes sources for the screen you opened and the selected parcel.")}</p>}
           {status?.modelAvailable ? (
             <>

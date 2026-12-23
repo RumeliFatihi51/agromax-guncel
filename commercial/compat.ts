@@ -80,6 +80,9 @@ export async function createCompatibility(
       const url = new URL(request.url),
         path = url.pathname,
         method = request.method;
+      const localFieldEditing = !process.env.VERCEL && process.env.AGROMAX_DESKTOP_LOCAL === "1" &&
+        url.origin === "http://127.0.0.1:5173" && !process.env.AGROMAX_DATABASE_URL && !process.env.DATABASE_URL;
+      const fieldQuota = !localFieldEditing && (options.enforceQuota ?? true);
       let response: Response | undefined;
       const headers = new Headers({
         "Content-Type": "application/json; charset=utf-8",
@@ -123,7 +126,7 @@ export async function createCompatibility(
       }
       if (path === "/api/records" && method === "POST" && body.kind === "field")
         return Response.json(
-          await saveField(store.db, ctx, body, options.enforceQuota ?? true),
+          await saveField(store.db, ctx, body, fieldQuota),
           { status: 201 },
         );
       const fieldMutation = path.match(
@@ -143,7 +146,7 @@ export async function createCompatibility(
             store.db,
             ctx,
             body,
-            options.enforceQuota ?? true,
+            fieldQuota,
             {
               id: fieldMutation[1]!,
               action:

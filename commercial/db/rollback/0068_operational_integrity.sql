@@ -1,0 +1,13 @@
+BEGIN;
+DROP TRIGGER trade_audit_previous_link ON trade.audit;
+DROP TRIGGER deal_previous_link ON trade.deal_messages;
+DROP TRIGGER escrow_previous_link ON trade.settlement_events;
+DROP FUNCTION trade.assert_chain_link();
+ALTER TABLE sensor_readings DROP CONSTRAINT sensor_values_physical;
+DROP FUNCTION public.sensor_value_bounds(jsonb);
+DROP INDEX domain_records_field_timeline;
+ALTER TABLE farm_analysis_jobs DROP CONSTRAINT analysis_job_field_tenant_fk;
+ALTER TABLE analysis_claims DROP CONSTRAINT claim_field_tenant_fk;
+ALTER TABLE domain_records DROP CONSTRAINT domain_record_field_tenant_fk;
+DELETE FROM drizzle.__drizzle_migrations WHERE created_at=1797631200000;
+COMMIT;

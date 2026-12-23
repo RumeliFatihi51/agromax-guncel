@@ -7,7 +7,7 @@ type Scope = {org:string;field:string;geometry:string;season:number};
 type Publication = Scope&{actor:string;job:string};
 
 // Alias and cutoff position are fixed by the calling SQL statement.
-export function activeDatasetAt(alias:"d"|"dm"|"di",cutoff:"$5"|"$3") {
+export function activeDatasetAt(alias:"d"|"dm"|"di",cutoff:"$5"|"$4"|"$3") {
   return `not exists(select 1 from field_learning.source_corrections superseded
     where (superseded.org_id,superseded.field_id,superseded.previous_id)=(${alias}.org_id,${alias}.field_id,${alias}.id)
       and superseded.published_at<=${cutoff}::timestamptz)

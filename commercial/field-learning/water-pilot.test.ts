@@ -32,17 +32,14 @@ function legacyBackup(bytes:Buffer,passphrase:string) {
   decipher.setAuthTag(bytes.subarray(start+28,start+44));
   const snapshot=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(start+44)),decipher.final()]).toString("utf8"));
   snapshot.schemaVersion="commercial-schema-0014";
-  for (const table of ["pilot_reports","pilot_matches","pilot_protocols","shadow_decisions","region_models","region_model_decisions","region_predictions","irrigation_searches","paired_surveys","paired_survey_decisions","irrigation_followups","fieldwork_campaigns","fieldwork_tasks","fieldwork_events","source_corrections","reassessment_signals","forecast_investigations","study_packets",
-    "zone_twins","zone_boundaries","zone_seasons","zone_inputs","zone_assessments",
-    "zone_reason_runs","zone_reason_checks","zone_reason_handoffs","zone_reason_refresh",
-    "zone_economy_tariffs","zone_economy_runs","zone_economy_plans","zone_economy_slots","zone_economy_actuals","zone_economy_events",
-    "crop_protocols","crop_enrollments","crop_forecasts","crop_scores","crop_reports","crop_decisions","crop_scenarios","crop_fit_attempts",
-    "discovery_cases","discovery_checks","discovery_reviews","dynamic_twin_runs","dynamic_twin_outcomes","farm_operations","farm_operation_events","earth_consent","earth_consent_events","earth_runs","earth_releases","earth_protocols",
-    "season_twin_runs","season_twin_actuals","platform_events","decision_tracks","decision_effects",
-    "decision_run_sources","decision_run_receipts","decision_memory_actions","decision_resource_slots","resource_unavailability",
-    "resource_calendar_mutations","decision_resource_checks","decision_state_history","decision_event_assessments",
-    "decision_review_cases","decision_review_entries","decision_region_impacts","farm_portfolios","field_studies","field_study_events",
-    "crop_decision_chains","crop_decision_scenarios"]) delete snapshot.tables["field_learning."+table];
+  // Keep the historical fixture pinned to the tables present in 0014.
+  const fieldLearning0014=new Set([
+    "runs","work","feedback","experiments","experiment_schedule","spatial_jobs","spatial_measurements",
+    "attributions","trials","trial_predictions","trial_visits",
+  ].map(name=>"field_learning."+name));
+  for (const table of Object.keys(snapshot.tables)) {
+    if (table.startsWith("trade.")||table.startsWith("field_learning.")&&!fieldLearning0014.has(table)) delete snapshot.tables[table];
+  }
   snapshot.tables["terra_brain.jobs"]=snapshot.tables["terra_brain.jobs"].filter((row:{kind:string})=>row.kind!=="pilot_backtest");
   const jobIds=new Set(snapshot.tables["terra_brain.jobs"].map((row:{id:string})=>row.id));
   snapshot.tables["terra_brain.events"]=snapshot.tables["terra_brain.events"].filter((row:{job_id:string})=>jobIds.has(row.job_id));

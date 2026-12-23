@@ -142,7 +142,8 @@ export default function SimulationConsole({ field, geometryVersion, refresh, onI
       {suggestion && <button type="button" className="sim-suggest" aria-expanded={showSuggestion} onClick={() => setShowSuggestion(!showSuggestion)}>{translate("Bu parsel için öneriyi görmek ister misin?")}<ArrowRight size={16}/></button>}
     </header>}
     {showSuggestion && suggestion && <aside className="sim-proposal">
-      <div><strong>{translate("Aynı suyla takvimi")}{Math.abs(suggestion.shift)}{translate("gün")}{suggestion.shift < 0 ? translate("öne çek") : "sonraya al"}.</strong><p>{translate("Kayıtlı toprak ve hava girdileriyle yapılan denemede")}{suggestion.result.stressDays}{translate("stres günü hesaplandı. Kayıtlı model dönemine ait bir denemedir.")}</p></div>
+      <div><strong>{translate("Aynı suyla takvimi")} {Math.abs(suggestion.shift)} {translate("gün")} {suggestion.shift < 0 ? translate("öne çek") : translate("sonraya al")}.</strong>
+        <p>{translate("Kayıtlı toprak ve hava girdileriyle yapılan denemede")} {suggestion.result.stressDays} {translate("stres günü hesaplandı. Kayıtlı model dönemine ait bir denemedir.")}</p></div>
       <button type="button" onClick={() => { edit(suggestion.schedule); setShowSuggestion(false); }}>{translate("B planına yükle")}</button>
     </aside>}
     <div className="sim-grid">

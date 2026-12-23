@@ -1,7 +1,8 @@
 import Panorama from "../cinema/Panorama";
 import { lazy, Suspense, useState } from "react";
 import { ArrowDown, ArrowUpRight, CalendarDays, CloudSun, Droplets, FlaskConical, Layers3, Leaf, Plus, Satellite } from "lucide-react";
-import { translate as t } from "../../i18n/locale.js";
+import { translate as t, getLocale } from "../../i18n/locale.js";
+import FieldDataGuidance from "../assistant/FieldDataGuidance";
 import { useAreaFormat } from "../../components/PreferenceProvider";
 import SimulationConsole from "./SimulationConsole";
 import TwinInputs from "./TwinInputs";
@@ -81,6 +82,8 @@ export default function TwinWorkbench({ fields, field, context, activeId, record
       {spatialTool && <div className="agromax-inline-tools">{spatialTool}</div>}
     </header>
     {error && <p className="twin-empty" role="alert">{error} <button onClick={onRefresh}>{t("Yeniden dene")}</button></p>}
+    {commercial && field && <FieldDataGuidance key={field.id+":"+getLocale()} fieldId={field.id}
+      locale={getLocale()} canWrite={canWrite} onOpen={page=>go(page)} onMeasure={onMeasurement}/>}
     {!fields.length ? <p className="twin-empty">{t("İlk dijital ikizin için bir parsel oluştur.")} <button onClick={() => go("fields")}>{t("Parsellere git")}</button></p>
       : !context ? !error && <p className="twin-empty" role="status">{t("Dijital ikiz yükleniyor…")}</p> : <>
       <section className="twin-band twin-setup" id="twin-setup" tabIndex={-1}>

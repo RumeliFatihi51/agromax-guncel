@@ -2,12 +2,15 @@ import { translate } from "../i18n/locale.js";
 import { useEffect, useState } from "react";
 import AccountRecovery from "./AccountRecovery";
 import { ArrowUpRight, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { useId } from "react";
 import { api } from "../api";
 import SceneFilm from "../features/cinema/SceneFilm";
 import { filmForScene } from "../features/cinema/sceneFilms";
 import RouteCurtain from "../features/cinema/RouteCurtain";
-export default function Auth({ onLogin, existingOnly = false }) {
-  const [register, setRegister] = useState(false),
+const roles=[["producer","Üretici"],["cooperative","Kooperatif / birlik"],["buyer","Kurumsal alıcı"],["supplier","Girdi tedarikçisi"],["logistics","Hizmet / lojistik"],["assessor","Eksper / denetçi"]];
+export default function Auth({ onLogin, existingOnly = false, startRegister = false }) {
+  const businessId=useId();
+  const [register, setRegister] = useState(startRegister),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -80,7 +83,7 @@ export default function Auth({ onLogin, existingOnly = false }) {
               }}
             >{translate("Hesap oluştur")}</button>
           </div>}
-          {existingOnly && <a href="/">{translate("Misafir olarak devam et")}</a>}
+          <a href="/">{translate("Çalışma alanına dön")}</a>
           <h2 id="observation-auth-title">
             {recovery ? translate("Erişimini yenile.") : register ? translate("Yeni bir bakış aç.") : translate("Yeniden hoş geldin.")}
           </h2>
@@ -106,6 +109,13 @@ export default function Auth({ onLogin, existingOnly = false }) {
                   />
                 </label>
               )}
+              {register&&<fieldset className="auth-business-fields" aria-labelledby={businessId}>
+                <legend id={businessId}>İşletme bilgileri</legend>
+                <label>İşletme veya çiftlik adı<input name="businessName" autoComplete="organization" minLength={2} maxLength={100} required/></label>
+                <label>İl / plaka kodu<input name="businessProvince" inputMode="numeric" pattern="(?:[1-9]|[1-7][0-9]|8[01])" placeholder="Örn. 59" required/></label>
+                <label>Kullanım alanı<select name="businessRole" required defaultValue=""><option value="">Seç</option>{roles.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+                <small>Bu bilgiler işletme profilini başlatır. Ticari doğrulama ayrıca yapılır.</small>
+              </fieldset>}
               <label>{translate("E-posta adresiniz")}<input
                   type="email"
                   name="email"
@@ -146,16 +156,17 @@ export default function Auth({ onLogin, existingOnly = false }) {
               )}
               {register &&
                 runtime?.runtime === "commercial" &&
-                !runtime.emailConfigured && (
+                !runtime.emailConfigured && !runtime.localRegistration && (
                   <p role="status">{translate("Yeni hesap kaydı için e-posta hizmetinin etkinleştirilmesi gerekiyor.")}</p>
                 )}
+              {register&&runtime?.localRegistration&&!runtime.emailConfigured&&<p role="status">{translate("Yerel hesap açılabilir. E-posta doğrulaması ve doğrulama gerektiren ticari işlemler için e-posta hizmeti gerekir.")}</p>}
               <button
                 className="primary full"
                 disabled={
                   busy ||
                   (register &&
                     runtime?.runtime === "commercial" &&
-                    !runtime.emailConfigured)
+                    !runtime.emailConfigured && !runtime.localRegistration)
                 }
               >
                 {busy

@@ -1,0 +1,42 @@
+.vision-desk {
+  margin-block: 22px;
+  border: 1px solid #ccd9d1;
+  border-radius: 20px;
+  background: #f3f7f4;
+  color: #203c31;
+}
+.vision-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  inline-size: 100%;
+  padding: 20px;
+  color: inherit;
+  text-align: start;
+  background: transparent;
+  border: 0;
+}
+.vision-heading strong { display: block; font-size: 1.22rem; }
+.vision-heading div span { display: block; margin-block-start: 5px; }
+.vision-content { padding: 0 20px 20px; }
+.vision-content p { margin-block: 8px; }
+.vision-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-block: 12px;
+}
+.vision-controls label { display: grid; gap: 5px; max-width: 100%; }
+.vision-controls .vision-permit { display: flex; align-items: center; gap: 6px; }
+.vision-controls input[type=checkbox] { inline-size: auto; }
+.vision-map { min-height: 320px; height: clamp(320px, 50vh, 550px); overflow: hidden; border-radius: 14px; }
+.vision-map > * { height: 100%; }
+.vision-training { border-top: 1px solid #ccd9d1; padding-block: 12px; }
+.vision-training summary { cursor: pointer; font-weight: 700; }
+.vision-evidence { border: 1px solid #ccd9d1; border-radius: 12px; padding: 10px 14px; margin-block: 12px; }
+.vision-evidence summary { cursor: pointer; font-weight: 700; }
+.vision-evidence a { color: inherit; text-decoration: underline; }
+.vision-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-block: 6px; }
+.vision-model { padding-block: 8px; border-top: 1px solid #ccd9d1; margin-block-start: 10px; }

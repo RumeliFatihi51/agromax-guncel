@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "date": "2026-12-14",
+  "tasks": {
+    "weed": {
+      "statusTr": "Yayın eşiğinin altında",
+      "statusEn": "Below release threshold",
+      "detailTr": "Aday DINOv2 Large ilk sette %61,0 IoU ve %68,0 sınır F1 verdi. Bağımsız WeedsGalore mısır setinin 26 drone görüntüsünde %40,7 IoU, %75,2 hassasiyet ve %47,0 yakalama ölçüldü.",
+      "detailEn": "DINOv2 Large achieved 61.0% IoU and 68.0% boundary F1 on the initial test set. The independent WeedsGalore maize benchmark measured 40.7% IoU, 75.2% precision and 47.0% recall on 26 UAV images.",
+      "source": "https://huggingface.co/datasets/Project-AgML/WeedsGalore_maize_segmentation"
+    },
+    "emergence": {
+      "statusTr": "Yayın eşiğinin altında",
+      "statusEn": "Below release threshold",
+      "detailTr": "Çok ölçekli YOLO11m, aynı altı MSDD test karesinde %18,9 mAP50–95 ve 16,0 sayım hatası verdi. Bağımsız MatchPlant setinin yedi kadrajında %12,3 mAP50–95, %57,7 yakalama ve 7,9 sayım hatası ölçüldü.",
+      "detailEn": "Multiscale YOLO11m reached 18.9% mAP50–95 and 16.0 mean absolute box count error on the same six MSDD test frames. Seven independent MatchPlant crops yielded 12.3% mAP50–95, 57.7% recall and 7.9 count error.",
+      "source": "https://huggingface.co/datasets/Project-AgML/maize_seedling_msdd_detection"
+    },
+    "disease": {
+      "statusTr": "Drone saha kabulü bekliyor",
+      "statusEn": "UAV field validation pending",
+      "detailTr": "NWRD'nin yer seviyesindeki 10 ayrılmış buğday pası görüntüsünde %16,4 IoU ölçüldü. Bağımsız drone sahası kabulü için havadan çekilmiş piksel etiketli veri gerekli.",
+      "detailEn": "NWRD's ten held-out ground-level wheat rust images yielded 16.4% IoU. UAV field acceptance requires pixel-annotated imagery from independent aerial sites.",
+      "source": "https://zenodo.org/records/21672928"
+    },
+    "stress": {
+      "statusTr": "Saha maskesi gerekli",
+      "statusEn": "Field masks required",
+      "detailTr": "Patates kuraklık çalışmasında stresli bölge etiketleri görüntü sınıflandırması ve kutu değerlendirmesi için. Yaprak stresi sınırlarını puanlamak için piksel maskesi gerekli.",
+      "detailEn": "The potato drought study uses image-level and box labels. Pixel masks are required to score leaf-stress boundaries.",
+      "source": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2024.1476130/full"
+    },
+    "frost": {
+      "statusTr": "İndirilen arşivde maske yok",
+      "statusEn": "Downloaded archive has no masks",
+      "detailTr": "Manisa FGVL arşivindeki 970 yakın plan fotoğraf incelendi. İndirilebilen pakette piksel maskesi yok. Bağımsız don olayı ve saha çekimleri gerekli.",
+      "detailEn": "The downloadable Manisa FGVL package contains 970 close-up photos and no pixel masks. Independent events and field imagery are needed.",
+      "source": "https://github.com/kaanarikk/Grape-Instance-Segmentation-For-Viticulture"
+    },
+    "hail": {
+      "statusTr": "Etiketli saha paketi gerekli",
+      "statusEn": "Labeled field package required",
+      "detailTr": "Olds College çalışması doğrulanmış dolu gözlemleri içeriyor. Modeli sınamak için indirilebilir görüntü, ürün hasarı maskesi ve çekim kimliği bulunmalı.",
+      "detailEn": "The Olds College study records verified hail observations. Model evaluation requires downloadable imagery, crop-damage masks and capture identifiers.",
+      "source": "https://www.oldscollege.ca/smart-farm-research/research-projects/smart-ag/current/hail-imagery-research.html"
+    },
+    "flood": {
+      "statusTr": "Parsel hasarı etiketi gerekli",
+      "statusEn": "Crop-field flood labels required",
+      "detailTr": "Açık UAV koleksiyonunda görünen su etiketleniyor. AgroMax saha kabulü, su basmış tarla sınırları ve karşılaştırma parselleri gerektiriyor.",
+      "detailEn": "The open UAV collection labels visible water. AgroMax field acceptance requires inundated crop-field boundaries and comparison fields.",
+      "source": "https://decide.ugent.be/datasets/floodwater/"
+    },
+    "row_gap": {
+      "statusTr": "Bağımsız sıra boşluğu etiketi gerekli",
+      "statusEn": "Independent row-gap labels required",
+      "detailTr": "Agriculture-Vision ekim atlamaları için alan maskeleri sunuyor. Nesne tabanlı sıra boşluğu modelini ölçmek için doğrulanmış boşluk kutuları ve parsel ayrımı gerekli.",
+      "detailEn": "Agriculture-Vision provides planter-skip area masks. Object-level row-gap validation requires verified gap boxes and field-group splits.",
+      "source": "https://github.com/SHI-Labs/Agriculture-Vision"
+    }
+  }
+}

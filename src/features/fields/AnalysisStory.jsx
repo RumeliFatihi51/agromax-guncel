@@ -11,6 +11,7 @@ import ParcelMap from "./ParcelMap";
 import AnalysisReport from "./AnalysisReport";
 import { summarizeFieldAnalysis } from "./field-insights.js";
 import "./analysis-story.css";
+import FarmerGuide from "./FarmerGuide";
 
 const t = (tr, en) => getLocale() === "tr" ? tr : en;
 const format = value => Number.isFinite(value)
@@ -118,6 +119,7 @@ function StoryContent({ fields, field, archiveId, current, onFieldChange, onNavi
       </select></label>
       {archiveId && field && <button className="secondary" onClick={() => onFieldChange(field.id)}>{t("Son analize dön", "Back to latest analysis")}</button>}
     </div>
+    {!archiveId && field?.geometry && <FarmerGuide key={field.id} id={field.id}/>}
     <section className="analysis-story-hero">
       <div className="analysis-story-map">
         <ParcelMap fields={mapFields} activeFieldId={field?.id} focusInset={0.38} compact height="var(--story-map-height)" image={layer.image} />

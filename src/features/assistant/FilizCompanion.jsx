@@ -171,6 +171,9 @@ export default function FilizCompanion({ page, selection, visual, fieldId, field
           </select>
         </label>
         {field?.demo && <span className="filiz-companion-tag">{t("Örnek parsel", "Sample parcel")}</span>}
+        {field&&workspace&&<button type="button" className="secondary" onClick={()=>onNavigate("assistant",field.id,{view:"assessment",assistantContext:context})}>
+          {t("Ölçüm ihtiyacı ve öneri geçmişi","Measurements needed and recommendation history")}
+        </button>}
         {field && !loaded && !error && <p role="status">{t("Bu ekrandaki kayıtlar okunuyor…", "Loading records for this screen…")}</p>}
         {field && loaded && !shownFindings.length && !scenario && !plant && <p>{t("Bu ekranda parsel için öne çıkan kayıtlı bir bulgu yok.", "There is no notable saved finding for this parcel on this screen.")}</p>}
         {error && <p className="filiz-companion-error" role="alert">{error}</p>}
@@ -220,7 +223,7 @@ export default function FilizCompanion({ page, selection, visual, fieldId, field
         }}><RefreshCw size={17} /></button>}
       </footer>
     </section>}
-    <button type="button" ref={button} className="filiz-companion-trigger" aria-expanded={open} aria-controls={open ? panelId : undefined}
-      onClick={() => { if (open) close(); else setOpen(true); }}><Sprout size={20} aria-hidden="true" />Filiz</button>
+    <button type="button" ref={button} className="filiz-companion-trigger" aria-label="Filiz" aria-expanded={open} aria-controls={open ? panelId : undefined}
+      onClick={() => { if (open) close(); else setOpen(true); }}><Sprout size={20} aria-hidden="true" /><span>Filiz</span></button>
   </div>;
 }

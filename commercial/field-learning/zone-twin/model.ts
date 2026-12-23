@@ -4,6 +4,7 @@ import { addDays } from "../water-pilot";
 import type { BoundaryVersion, DataReference, Moisture, Receipt, Season, Settings, Soil, Weather } from "./contracts";
 import { activeReceipts, buildCoverage, dayList, latestSettings, soilAt } from "./coverage";
 import { inspectWaterBudget } from "./water-budget";
+import { assessHybrid, hybridVersion, type HybridContext } from "./hybrid-calibration";
 
 import { researchWeather } from "../crop-intelligence/catalog";
 
@@ -23,6 +24,7 @@ export type ModelManifest = {
   method:typeof zoneWaterMethod; asOf:string; cutoff:string; season:Season;
   boundary:Pick<BoundaryVersion,"id"|"shapeDigest"|"fieldRevision"|"areaM2"|"version">;
   receipts:Receipt[];
+  hybrid?:HybridContext;
 };
 export type Outlook = {
   days:number; target:string; status:"ready"|"needs_data"; depletionMm:number|null;
@@ -219,6 +221,9 @@ export function assessZone(manifest:ModelManifest) {
   return {
     method:zoneWaterMethod,asOf,zone:season.zone,boundary:boundary.id,season:season.id,
     scope:"research_pilot",
+    ...(manifest.hybrid?.method===hybridVersion&&season.cropConfiguration&&{
+      hybrid:assessHybrid({...manifest,hybrid:manifest.hybrid}),
+    }),
     status:final&&final.date===through?"calculated":actual?"partial":"needs_data",
     computed:actual,bounds,settings:settings?.input??null,
     anchor,anchorPreference:anchorPreference??null,

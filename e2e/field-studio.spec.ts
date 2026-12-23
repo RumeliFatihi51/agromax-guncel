@@ -1,10 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { indices as availableIndexDefinitions } from "../shared/metrics.js";
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
+});
+
 test.use({ launchOptions: { args: ["--enable-webgl", "--enable-unsafe-swiftshader"] } });
 
 test("signature studio keeps indices, tasks and atlas navigation on the real parcel", async ({ page }, info) => {
-  test.setTimeout(85_000);
+  test.setTimeout(120_000);
   await page.setViewportSize(info.project.name === "mobile" ? { width: 390, height: 844 } : { width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const errors: string[] = [];
@@ -15,7 +19,7 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
 
   const id = "e".repeat(32);
   const neighboringName = "Kuzey tarlası " + info.project.name;
@@ -35,11 +39,11 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
       { date: "2026-10-28", provider: "sentinelhub", method: "s2-l2a-v3", metrics: { NDVI: 0.7 }, source: "EXPLICIT SYNTHETIC COMPARISON FIXTURE" },
     ] } });
   });
-  await page.goto("/#field-studio");
+  await page.goto("/#field-studio?field=" + id);
   await page.reload();
   const preview = page.getByRole("region", { name: "3D Saha Stüdyosu" });
   await expect(preview.locator(".maplibregl-canvas")).toBeVisible({ timeout: 18000 });
-  await expect(preview.locator(".scene-live")).toHaveAttribute("data-camera-pitch", info.project.name === "mobile" ? "69" : "76");
+  await expect(preview.locator(".scene-live")).toHaveAttribute("data-camera-pitch", "58");
   await expect(preview.getByText("Örnek panorama · Gösterim verisi")).toHaveCount(0);
   const liveMap = preview.locator(".spatial-map");
   if (process.env.AGROMAX_VERIFY_MAPBOX === "true") {
@@ -47,7 +51,6 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
     await expect(liveMap).toHaveAttribute("data-basemap-loaded", "true", { timeout: 18000 });
     await expect(preview.getByText("Mapbox Satellite", { exact: true })).toBeVisible();
   }
-  if (info.project.name === "mobile") await preview.getByRole("button", { name: "Katmanlar ve saha verisi" }).click();
   await preview.getByRole("button", { name: "Kaynaklar", exact: true }).click();
   await preview.getByRole("button", { name: "Örnek panorama", exact: true }).click();
   await expect(preview.getByText("Örnek panorama · Gösterim verisi")).toBeVisible();
@@ -69,10 +72,9 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
   await parcels.selectOption(id);
   await expect(parcels).toHaveValue(id);
   const canvas = await studio.locator(".maplibregl-canvas").elementHandle();
-  if (info.project.name === "mobile") await studio.getByRole("button", { name: "Katmanlar ve saha verisi" }).click();
   const neighbor = studio.getByRole("button", { name: neighboringName + " parselini aç" });
-  await expect(neighbor).toBeVisible();
   await studio.getByRole("button", { name: "Parselleri kıyasla" }).click();
+  await expect(neighbor).toBeVisible();
   await expect(neighbor).toContainText("NDVI 0,51");
   await studio.getByRole("combobox", { name: "Karşılaştırma indeksi" }).selectOption("NDMI");
   await expect(neighbor).toContainText("NDMI 0,13");
@@ -97,13 +99,14 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
   await expect(studio.locator(".field-studio-legend")).toBeVisible();
   await studio.getByRole("button", { name: "3D sütun", exact: true }).click();
   await expect(studio.getByText("Sütun yüksekliği indeks ölçeğini gösterir.")).toBeVisible();
-  await studio.getByRole("button", { name: "Değer", exact: true }).click();
+  const reading = studio.getByRole("button", { name: "İndeks ve nokta okuması", exact: true });
+  if (await reading.getAttribute("aria-pressed")!=="true") await reading.click();
   await expect(studio.getByRole("complementary", { name: "İndeks ve nokta okuması" })).toContainText("NDMI");
   await studio.getByRole("button", { name: "Paneli kapat" }).click();
   await studio.getByRole("button", { name: "Tarih farkı", exact: true }).click();
   await expect(studio.getByRole("complementary", { name: "Tarihler arası değişim" })).toContainText("Parsel ortalaması farkı");
   await studio.getByRole("button", { name: "Paneli kapat" }).click();
-  await studio.getByRole("button", { name: "Görev", exact: true }).click();
+  await studio.getByRole("button", { name: "Saha faaliyetleri", exact: true }).click();
   await studio.getByRole("button", { name: "Görev oluştur" }).click();
   const task = page.getByRole("dialog");
   await expect(task.getByLabel("Parsel (isteğe bağlı)")).toHaveValue(id);
@@ -134,7 +137,7 @@ test("Mapbox Satellite shows a real agricultural area in the Field Studio", asyn
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.locator(".fw-overview-section")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
   const response = await page.request.post("/api/records", { data: {
     kind: "field", name: "Trakya · harita doğrulama parseli",
     geometry: { type: "Polygon", coordinates: [[

@@ -9,6 +9,9 @@ import { workExperiment } from "../commercial/field-learning/experiments";
 import { workCropIntelligence } from "../commercial/field-learning/crop-intelligence/runner";
 import { workDailyCropDecisions } from "../commercial/field-learning/crop-decisions/worker";
 import { workSpatial } from "../commercial/field-learning/spatial-service";
+import { workRegionalIntelligence } from "../commercial/field-learning/regional-intelligence-store";
+import {workStations} from "../commercial/station/service";
+import { workCooperative } from "../commercial/operations/coop-api";
 import { syncLegacyLearningSources } from "../commercial/production/snapshot";
 
 const url = process.env.AGROMAX_TERRA_BRAIN_WORKER_DATABASE_URL;
@@ -25,6 +28,7 @@ process.once("SIGINT", () => signal.abort());
 const once = process.argv.includes("--once");
 let lastHeartbeat = 0;
 const experimentPoll = new Map<string, number>();
+const cooperativePoll = new Map<string,number>();
 const legacySourcePoll = new Map<string, number>();
 async function scanSpatial() {
   if (!learningEnabled()) return;
@@ -52,6 +56,12 @@ try {
       if (signal.signal.aborted) break;
       try {
         processed = await workOne(store, org) || processed;
+        if (Date.now()>=(cooperativePoll.get(org)??0)) {
+          cooperativePoll.set(org,Date.now()+60_000);
+          processed=await workCooperative(store,org)||processed;
+          processed=await workRegionalIntelligence(store,org)||processed;
+          processed=(await workStations(store,org))>0||processed;
+        }
         if (learningEnabled() && Date.now() >= (legacySourcePoll.get(org) ?? 0)) {
           legacySourcePoll.set(org, Date.now() + 60_000);
           try { await syncLegacyLearningSources(store, org); }

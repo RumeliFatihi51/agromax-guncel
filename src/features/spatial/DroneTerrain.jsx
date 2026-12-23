@@ -137,10 +137,9 @@ export function useDroneTerrain(fieldId, geometryVersion, frame, enabled, active
     const statusPath = path + "/" + id;
     let { dataset } = await api(statusPath + "/finish", {}, "POST", { signal });
     while (dataset.state === "processing") {
-      setProgress(translate("Konum ve raster kapsamı doğrulanıyor…"));
+      setProgress(translate(dataset.phase === "queued" ? "Raster işleme sırasına alındı…" : "Konum ve raster kapsamı doğrulanıyor…"));
       await wait(signal);
       ({ dataset } = await api(statusPath, undefined, "GET", { signal }));
-      if (dataset.canRetry) throw new Error(translate("İşleme kesintiye uğradı. Veri setini listeden yeniden işleyin."));
     }
     saveDataset(dataset);
     if (dataset.state === "ready") setSelection({ fieldId, value: dataset.id });
@@ -163,23 +162,23 @@ export function useDroneTerrain(fieldId, geometryVersion, frame, enabled, active
     const values = new FormData(event.currentTarget);
     const files = { ortho: values.get("ortho"), dtm: values.get("dtm") };
     const describe = file => ({ name: file.name, bytes: file.size });
-    if (Object.values(files).some(file => file.size > 50_000_000)) {
-      setError(translate("Her COG dosyası en fazla 50 MB olabilir."));
+    if (Object.values(files).some(file => file.size > 500_000_000)) {
+      setError(translate("Her COG dosyası en fazla 500 MB olabilir."));
       return;
     }
     run(async signal => {
       const { dataset, uploads } = await api(path, {
         geometryVersion, capturedOn: values.get("capturedOn"), source: values.get("source"),
         ortho: describe(files.ortho), ...(files.dtm.size ? { dtm: describe(files.dtm) } : {}),
-      }, "POST", { signal });
+      }, "POST", { signal, headers: { "Idempotency-Key": crypto.randomUUID() } });
       saveDataset(dataset);
       for (const { layer, url } of uploads) {
         setProgress(translate("Drone dosyaları yükleniyor…"));
         try {
           if (url.startsWith("/api/")) {
             const file = files[layer];
-            for (let start = 0; start < file.size; start += 48 * 1024) {
-              const end = Math.min(file.size, start + 48 * 1024);
+            for (let start = 0; start < file.size; start += 1024 * 1024) {
+              const end = Math.min(file.size, start + 1024 * 1024);
               const body = await file.slice(start, end).arrayBuffer();
               await apiBinary(url.slice(5), { signal, body, method: "PUT",
                 headers: { "Content-Range": "bytes " + start + "-" + (end - 1) + "/" + file.size } });

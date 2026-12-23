@@ -15,9 +15,9 @@ export interface RuntimeOptions {
   objects?: PrivateObjects;
   assistantModel?: ModelAdapter;
   parcelForecast?: (fieldId: string) => Promise<{
-    source: string; updatedAt: string; method: string;
+    source: string; updatedAt: string; method: string; modelElevationM?: number | null;
     points: Array<{time: string; values: Record<string, number | null>;
-      periods: Array<{hours: number; values: Record<string, number | null>}>}>;
+      periods: Array<{hours: number; symbol?: string | null; values: Record<string, number | null>}>}>;
   }>;
   enforceQuota?: boolean;
   reportDailyLimit?: number;

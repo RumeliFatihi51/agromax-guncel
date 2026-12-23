@@ -1,0 +1,41 @@
+.physics-twin{--pt-ink:#24423f;--pt-line:#cbded9;display:grid;gap:20px;max-width:1540px;margin:auto;color:var(--pt-ink)}
+.physics-twin :is(h1,h2,h3){color:inherit;margin:0}
+.physics-twin :is(p,ul){margin:.6rem 0}
+.physics-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,280px);gap:24px;align-items:end;border-radius:24px;padding:clamp(20px,4vw,54px);color:#fff5df;background:linear-gradient(115deg,#183b36,#234c52 72%,#3b635f);box-shadow:0 15px 38px #244b3b1b}
+html.agromax-ui .agromax-renewed .physics-twin .physics-hero h1{color:#fff5df;font-size:clamp(2.1rem,5vw,4.5rem);letter-spacing:-.055em;line-height:1.04}
+.physics-hero p{max-width:55ch;color:#e0efe6}
+.physics-box{border:1px solid var(--pt-line);border-radius:20px;background:#f9fbf8;padding:clamp(13px,2.4vw,30px);min-width:0}
+.physics-form{display:grid;gap:18px}
+.physics-twin label{display:grid;gap:6px;font-size:.83rem;font-weight:700;min-width:0}
+.physics-twin :is(select,input:not([type=range])){width:100%;min-width:0;max-width:100%;border:1px solid #c2d6cf;border-radius:9px;background:#fff;color:#203d3a;padding:7px 9px}
+.physics-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:13px}
+.physics-pulses,.physics-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.physics-twin fieldset{border:1px solid var(--pt-line);border-radius:13px;min-width:0;padding:10px 12px 12px}
+.physics-twin legend{font-size:.9rem;font-weight:750;padding:0 5px}
+.physics-pulses label+label{margin-top:8px}
+.physics-twin summary{font-weight:750;cursor:pointer}
+.physics-twin details > small,.physics-twin details li{overflow-wrap:anywhere}
+.physics-form details fieldset{margin-top:12px}
+.physics-form button{justify-self:start}
+.physics-error{color:#862d1a;padding:12px;background:#fbe6dc;border-radius:10px}
+.physics-results{display:grid;gap:14px;min-width:0}
+.physics-time{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.physics-scrubber{flex:1;min-width:min(210px,100%)}
+.physics-time input[type=range],.physics-toolbar input[type=range]{width:100%;accent-color:#237766}
+.physics-toolbar{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.physics-toolbar span{font-size:.84rem;align-self:center}
+.physics-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.physics-scene{border-radius:18px;overflow:hidden;background:#172b2f;color:#e5f0e8;min-width:0}
+html.agromax-ui .agromax-renewed .physics-twin .physics-scene h3{color:#e5f0e8}
+.physics-scene header{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;background:#223c3e}
+.physics-scene canvas{display:block;width:100%;height:clamp(200px,30vw,400px);cursor:crosshair;background:radial-gradient(ellipse at 60% 42%,#36544e,#172b2f 75%)}
+.physics-section{width:100%;display:block;fill:#dbece4;font-size:18px;background:#223c3e}
+.physics-point>label{max-width:280px;margin-top:12px}
+.physics-point details{margin-top:16px}
+.physics-numbers{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(117px,1fr))}
+.physics-numbers>div{background:#e8f1ec;padding:10px;border-radius:9px}
+.physics-numbers dd{font-size:1.2rem;font-weight:750;margin:2px 0 0}
+.physics-table{overflow:auto}
+.physics-table table{width:100%;border-collapse:collapse;text-align:left}
+.physics-table :is(th,td){padding:8px;border-top:1px solid var(--pt-line)}
+@media(max-width:720px){.physics-hero,.physics-pulses,.physics-pair{grid-template-columns:1fr}.physics-scene canvas{height:240px}}

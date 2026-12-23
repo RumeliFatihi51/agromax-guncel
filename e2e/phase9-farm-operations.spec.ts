@@ -16,12 +16,16 @@ test("Saha schedules two parcels, stages a drone and synchronizes field results"
   };
   const post=async(data:unknown,path=base)=>await page.request.post(path,{headers:{Origin:baseURL!},data});
   const id=()=>crypto.randomUUID().replaceAll("-","");
+  const prefix=info.project.name==="mobile"?"Mobil":"Masaüstü";
+  const secondParcel=await post({kind:"field", name:`${prefix} saha planı parseli`,crop:"Buğday",
+    geometry:{type:"Polygon",coordinates:[[[27.53,38.5],[27.531,38.5],[27.531,38.501],[27.53,38.501],[27.53,38.5]]]}}, "/api/records");
+  expect(secondParcel.status(),await secondParcel.text()).toBe(201);
+  const secondId=(await secondParcel.json()).id;
   const board=await get();
   const first=board.fields.find((field:{id:string})=>field.id==="e".repeat(32));
-  const second=board.fields.find((field:{id:string})=>field.id!==first.id);
+  const second=board.fields.find((field:{id:string})=>field.id===secondId);
   expect(second).toBeTruthy();
   const today=board.today;
-  const prefix=info.project.name==="mobile"?"Mobil":"Masaüstü";
   const plan={title:prefix+" · Kuzey nem ölçümü",kind:"inspection",day:today,start:540,minutes:60,team:"Saha ekibi "+prefix,equipment:"Ölçüm seti "+prefix,priority:3,
     water:0,cost:180,maxRain:null,dependency:null,notes:"Kuzey kenarında iki noktayı doğrula."};
   const firstRequest={action:"create",field:first.id,mutation:id(),plan};

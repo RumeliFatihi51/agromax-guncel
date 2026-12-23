@@ -4,6 +4,7 @@ const definitions = {
   1: [124, 31, 43],
   33: [104, 28, 28],
   42: [28, 2, 18],
+  148: [178, 60, 78],
 };
 const missionStates = [
   null,

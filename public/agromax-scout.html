@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AgroMax · İnternetsiz Saha</title>
+  <link rel="stylesheet" href="/agromax-scout.css">
+  <script type="module" src="/agromax-scout.js"></script>
+</head>
+<body>
+<main>
+  <header><div><span>AgroMax</span><h1>İnternetsiz Saha</h1></div><a href="/#tasks">Saha’ya dön</a></header>
+  <p id="connection" role="status"></p>
+  <section id="layout" hidden>
+    <div class="summary"><div><h2 id="field"></h2><p id="metadata"></p></div><button id="sync" type="button">Şimdi eşitle</button></div>
+    <p id="feedback" role="status"></p>
+    <div class="columns">
+      <section class="scout-card"><h3>Parsel haritası</h3>
+        <p>Parsel sınırı ve kaydedilen noktalar. Yeni kayıt için haritaya dokunabilir veya koordinat girebilirsin.</p>
+        <svg id="map" viewBox="0 0 580 400" role="img" aria-label="Kaydedilmiş parsel sınırı"></svg>
+        <div class="form-grid coordinates">
+          <label>Boylam<input id="longitude" form="capture" name="longitude" type="number" step="any" min="-180" max="180"></label>
+          <label>Enlem<input id="latitude" form="capture" name="latitude" type="number" step="any" min="-85" max="85"></label>
+        </div>
+        <button id="locate" class="secondary" type="button">Cihaz konumumu al</button>
+      </section>
+      <section class="scout-card"><h3>Yeni saha kaydı</h3>
+        <form id="capture">
+          <div class="form-grid">
+          <label>Kayıt türü<select id="kind" name="kind"><option value="observation">Gözlem</option><option value="task">Görev</option>
+            <option value="measurement">Sensör ölçümü</option></select></label>
+          <label>Tarih<input name="date" type="date" required></label>
+          </div>
+          <label id="task-block" hidden>Görev adı<input name="title" maxlength="150"></label>
+          <div id="sensor-block" hidden>
+            <label>Ölçüm tipi<select id="metric" name="metric"><option value="soilMoisture">Hacimsel toprak nemi</option>
+              <option value="soilTemperature">Toprak sıcaklığı</option><option value="airTemperature">Hava sıcaklığı</option>
+              <option value="waterFlow">Su debisi</option></select></label>
+            <div class="form-grid">
+              <label><span id="value-label">Değer</span><input name="reading" type="number" step="any"></label>
+              <label id="depth-block">Derinlik (cm)<input name="depth" type="number" min="1" max="300" step="any"></label>
+            </div>
+            <label>Cihaz veya ölçüm kaynağı<input name="device" maxlength="150"></label>
+          </div>
+          <label>Saha notu<textarea name="note" maxlength="4000" rows="3"></textarea></label>
+          <label id="photo-block">Fotoğraf<input name="photo" type="file" accept="image/*"></label>
+          <button type="submit">Bu cihazda kaydet</button>
+        </form>
+      </section>
+    </div>
+    <section class="scout-card"><h3>Eşitleme kuyruğu</h3><p id="counts"></p><ul id="queue" class="items"></ul><button class="secondary" id="backup" type="button">Bekleyen kayıtları indir</button></section>
+    <section class="scout-card"><h3>Kayıtlı notlar ve fotoğraflar</h3><ul id="notes" class="items notes"></ul></section>
+    <section class="scout-card"><h3>Kayıtlı görevler</h3><ul id="tasks" class="items"></ul></section>
+  </section>
+</main>
+</body>
+</html>

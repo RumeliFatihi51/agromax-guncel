@@ -4,6 +4,44 @@ Durum: Sıra onaylandı. Geliştirme, kullanıcı açıkça «başlayalım» ded
 
 ## Güncel durum
 
+- **Bölüm 4.8 · Saha Mesh ve İstasyon Kontrolü.** İstasyon, bakım ve günlük görev provası, alternatif ağ yolu, rüzgâr ve batarya kilitleri, 4.2/3.2/2D bağlantıları yerel pakete girdi. Fiziksel kovan ve LoRaWAN saha kabulü açık. [Yöntem ve kabul](AGROMAX_STATION_MESH.md)
+
+- **Bölüm 4.6–4.7 · Bitki büyümesi ve toprak sağlığı.** FAO-56 kaynaklı referans çeşit kıyası, hasat ölçümü sapması, 5–10 yıllık NPK/karbon/tuz dengesi, 2A/2C kaynakları ve Filiz ölçüm kontrolü yerel Windows paketine girdi. Bağımsız çeşit denemeleri ve uzun vadeli laboratuvar saha kabulü açık. [Yöntem ve kabul](AGROMAX_AGRONOMY_TWINS.md)
+
+### Sağlamlaştırma fazı · Görüntü analizi ve sıradaki kademe
+
+Görüntü analizi eğitim hattı Windows paketinde çalışıyor. Bilimsel yayın kabulü başlangıç aşamasında ve sekiz görevden hiçbiri eşiği geçmedi. DINOv2 ve YOLO11m daha geniş saha verisiyle kapsamlı eğitimden geçecek. Eğitim, doğrulama ve son test farklı parsel, uçuş ve sezon gruplarına ayrılacak. Sağlıklı örnekler, benzer görünümlü hasarlar, çekim koşulları ve etiket kaynağı da kaydedilecek. [Saha kabul raporu](AGROMAX_VISION_FIELD_ACCEPTANCE.md)
+
+| Görev | Eksik saha verisi |
+|---|---|
+| Yabancı ot | Farklı ürün, bölge ve büyüme evrelerinde uzman onaylı drone piksel maskeleri |
+| Bitki çıkışı | Farklı yükseklik ve yoğunluklarda çekilmiş drone görüntüleri, tekil bitki kutuları ve elle doğrulanmış sayımlar |
+| Hastalık belirtisi | Saha tanısıyla eşlenmiş, piksel etiketli drone görüntüleri ve sağlıklı karşılaştırma parselleri |
+| Yaprak stresi | Stres türü ve saha ölçümüyle eşlenmiş piksel maskeleri |
+| Don ve dolu | Ayrı olaylarda çekilmiş önce/sonra görüntüleri, uzman hasar maskeleri ve etkilenmemiş parseller |
+| Su basması | Etkilenen ürün alanı ve su sınırlarının ayrı işaretlendiği drone çekimleri |
+| Sıra boşluğu | Bağımsız tarlalarda doğrulanmış boşluk konumları ve kutuları |
+
+Fiziksel Pixhawk kabulü, cihaz erişimi sağlanana kadar açık.
+
+- **15 Aralık 2026 · Bölüm 1, Kademe 3.** Kalıcı raster ve uydu kuyruğu, özel depolama ve sensör alımı yerel Windows paketine girdi. PostgreSQL ve yerel S3 kabulü geçti. Gerçek bulut deposu, fiziksel cihaz ve ölçek testi üretim kabulünde açık. [Uygulama ve kabul kaydı](AGROMAX_FIELD_DATA_STAGE_3.md)
+- **15 Aralık 2026 · Bölüm 1, Kademe 4.** Filiz’in saha değerlendirmesi, eksik veya çelişkili kanıtı ve sıradaki ölçümü gösterir. Yeni kayıt geldikçe öneri güncellenir. İlk akış sulama ve kök bölgesi su açığı için çalışır. [Uygulama ve kabul kaydı](AGROMAX_FIELD_DATA_STAGE_4.md)
+- **15 Aralık 2026 · Bölüm 1, Kademe 5.** Filiz, Dijital İkiz, Araştırma ve Saha ortak değerlendirme sürümünü kullanır. Saha kontrolünün önceki önerisi, ölçüm kaynağı, sonraki önerisi ve değişen kanıtı birlikte saklanır. İlk kabul sulama akışı ve Windows paketini kapsar. [Uygulama ve kabul kaydı](AGROMAX_FIELD_DATA_STAGE_5.md)
+- **16 Aralık 2026 · Bölüm 2A yazılım kabulü tamamlandı.** Bölge planı, düzenlenebilir sulama önerisi ve ekipman dosyaları Windows paketine girdi. Masaüstü ve mobil test kabulü tamamlandı. Fiziksel ekipman terminali ve arazi uygulaması saha kabulünde açık. [Uygulama ve kabul kaydı](AGROMAX_APPLICATION_LOOP.md)
+- **16 Aralık 2026 · Bölüm 2B Hibrit Kalibrasyon.** Yerel Kc, su kapasitesi ve kök gelişimi adayları, kaynaklı ekran, tekrar üretilebilir geçmiş ve Windows paketi yazılım kabulünü geçti. Bağımsız tarla doğrulaması ve operasyonel yayın açık. [Yöntem, kullanım ve kabul](AGROMAX_HYBRID_CALIBRATION.md)
+- **16 Aralık 2026 · Bölüm 2C ROI/MRV.** Bölge kârlılığı, girdi seçeneklerinin kaynak sınırlarıyla sıralanması ve su-karbon envanteri Windows paketine girdi. PDF, CSV ve JSON arşivi, yeniden üretim, işletme sınırı ve 2A/2B regresyonları geçti. Bağımsız su ve karbon saha doğrulaması açık. [Hesap ve kabul kaydı](AGROMAX_ROI_MRV.md)
+- **Bölüm 2D İnternetsiz Saha Modu.** Parsel haritası, not, fotoğraf, gözlem, görev ve ölçüm kuyrukları Windows paketine girdi. Bağlantı dönüşü, kayıp yanıt, sınır sürümü çakışması, işletme izolasyonu ve fotoğraflı yedek geri yüklemesi doğrulandı. [Kullanım ve kabul kaydı](AGROMAX_OFFLINE_SCOUT.md)
+- **Bölüm 2E Kooperatif ve Çoklu Çiftlik Merkezi.** Paylaşıma açık çiftliklerde risk sıralaması, ekip atama ve SLA takibi, ERP/meteoroloji/makine API ve webhook uçları Windows paketine girdi. Yerel kabul 200 çiftlik, 1.000 parsel, masaüstü ve mobil akışlar ile Windows açılışını kapsadı. Gerçek sağlayıcı bağlantılarının saha kabulü açık. [Kullanım ve entegrasyon sözleşmesi](AGROMAX_COOPERATIVE.md)
+- **Bölüm 3.1 öncesi arayüz teslimi.** Bölüm 1 ve 2 araçları üst menüden doğrudan sekiz çalışma alanına açılır. Parsel bağlamı, işletme yetkileri ve önceki rapor sürümleri korunur. [Ekran ve kullanım kaydı](AGROMAX_WORKSPACE_CENTERS.md)
+- **Bölüm 3.1 Bölgesel Tarım Zekâsı.** Kışlık buğday su stresi pilotu için paylaşıma açık eşleştirme, özel çalışma alanı, bölgesel erken uyarı ve bilimsel yayın kapısı eklendi. Gerçek bağımsız saha yayın kabulü açık. [Yöntem ve kullanım](AGROMAX_REGIONAL_INTELLIGENCE.md)
+- **Bölüm 3.2 Canlı Keşif ve Müdahale Provası.** Yerel telemetri, tamamlanan görüntü bulgularının akışı, operatör kontrollü prova, 2A saha kontrolü taslağı ve MRV kaynak bağlantısı. Fiziksel yürütme ve yerinde kabul kapsam dışı. [Kullanım ve sözleşme](AGROMAX_LIVE_SCOUT.md)
+- **Bölüm 3.3 Sezon Simülatörü ve Finans Kanıt Merkezi.** Ortak varsayımlarla 1.000–3.000 tekrar üretilebilir sezon koşulu, 2C kâr/zarar dağılımı, kritik evre riski, kuraklık eşiği ve doğrulanabilir PDF/JSON paketi. Puanlar senaryo araştırması için kullanılır. [Yöntem ve kullanım](AGROMAX_SEASON_FINANCE.md)
+- **Bölüm 4.1 4D Fizik İkizi.** Kayıtlı DEM/DTM, katmanlı su hesabı, saatlik kütle kontrolü, iki planın 3D/kesit karşılaştırması ve Filiz saha kontrolü. Bağımsız gerçek saha kabulü açık. [Yöntem ve kullanım](AGROMAX_PHYSICS_TWIN.md)
+- **Bölüm 4.2 Filo İşletim Sistemi.** İşletme envanteri, kaynaklı hedeflerden deterministik görev provası, zaman/alan ayrımı ve arıza sonrasında kalan işin yeniden planlanması. Fiziksel filo kabulü açık. [Yöntem ve kullanım](AGROMAX_FLEET.md)
+- **Bölüm 4.3 Bölgesel Kaynak Takas.** Açık rıza, bantlı hasat/kapasite havuzu, deterministik eşleştirme ve çifte rezervasyonu önleyen iki taraflı onay. [Yöntem ve kullanım](AGROMAX_CLEARING.md)
+- **Bölüm 5A B2B Ticaret Merkezi.** Kurumsal doğrulama, kademeli tarla pasaportu, güvenlik/moderasyon ve çift onay. Kullanıcı sırasına göre 4.4–4.8 ertelendi. [Kullanım ve sağlayıcı sözleşmesi](AGROMAX_TRADE_5A.md)
+- **Bölüm 5B Pazar ve sözleşmeler.** Katalog, spot, vadeli, açık artırma, ters ihale, kooperatif havuzları, reçete tedariki ve 4.3 kapasite bağlama. [Kurallar ve kullanım](AGROMAX_TRADE_5B.md)
+
 - **29 Kasım 2026.** Aşama 1–5, güncel yerel Windows paketi, arayüz düzenlemeleri, test sonuçları ve açık kabul işleri [ayrıntılı çalışma kaydında](AGROMAX_OS_2026-11-29_HANDOFF.md). Bu kayıt önceki aşamaların teslimini kapsar.
 
 - **Aşama 1 · Çekirdek akış doğrulandı, kabul maddeleri sonraya bırakıldı.** Windows’ta AgroMax ve QGroundControl arasında aynı pencerede geçiş, kayıtlı plan açma ve son arayüz düzeltmeleri yerelde doğrulandı.

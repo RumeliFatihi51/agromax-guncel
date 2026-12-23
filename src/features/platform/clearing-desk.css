@@ -1,0 +1,19 @@
+.clearing-desk{--clear-line:#ccdcd7;display:grid;gap:18px;max-width:1500px;margin:auto;color:#214341}
+.clearing-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,280px);align-items:end;gap:20px;padding:clamp(20px,4vw,53px);background:linear-gradient(119deg,#183c44,#295b61 68%,#48736a);color:#f0f6ef;border-radius:23px}
+html.agromax-ui .agromax-renewed .clearing-hero h1{color:#eef7ed;margin:0;font-size:clamp(2rem,5vw,4.1rem);line-height:1.02;letter-spacing:-.055em}
+.clearing-desk h2,.clearing-desk p{margin:0 0 .6rem}
+html.agromax-ui .agromax-renewed .clearing-desk .clearing-hero p{color:#e4f5ee}
+.clearing-sheet{padding:clamp(14px,2.5vw,27px);min-width:0;border:1px solid var(--clear-line);border-radius:19px;background:#f9fbf9}
+.clearing-form,.clearing-list{display:grid;gap:12px}
+.clearing-form button{justify-self:start}
+.clearing-grid,.clearing-calendar,.clearing-cards{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.clearing-desk label{display:grid;gap:6px;font-size:.85rem;font-weight:730;min-width:0}
+.clearing-desk :is(select,input:not([type=checkbox])){width:100%;min-width:0;border-radius:8px;padding:8px;border:1px solid #bed1cb;background:white;color:#254843}
+.clearing-desk .clearing-check{display:flex;align-items:flex-start;gap:9px;margin:7px 0 12px}
+.clearing-error{background:#fbe8dc;color:#803825;padding:11px;border-radius:8px}
+.clearing-list{padding:0;list-style:none}
+.clearing-calendar article,.clearing-cards article,.clearing-list li{min-width:0;display:grid;gap:7px;padding:12px;border-radius:11px;background:#e6f0ee;overflow-wrap:anywhere}
+.clearing-cards article button,.clearing-list li button{justify-self:start}
+.clearing-bar{height:6px;border-radius:99px;background:#cdded8}
+.clearing-bar i{height:100%;display:block;border-radius:99px;background:#3f847b}
+@media(max-width:680px){.clearing-hero{grid-template-columns:1fr}}

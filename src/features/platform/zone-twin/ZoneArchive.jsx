@@ -1,3 +1,4 @@
+import HybridCalibration from "../crop-intelligence/HybridCalibration";
 import { useEffect,useState } from "react";
 import { Database, Download, History, Satellite, ShieldCheck } from "lucide-react";
 import { api } from "../../../api";
@@ -194,6 +195,7 @@ function AssessmentHistory({ endpoint,detail,revision,canWrite,onSave,busy }) {
       {replay?.id===snapshot.id&&<p role="status">{replay.verified?"Saklanan girdiler aynı sonucu üretti.":"Saklanan hesap özeti uyuşmuyor."}</p>}
       {error&&<p role="alert">{error}</p>}
       <ZoneBalance assessment={snapshot}/>
+      {snapshot.result.hybrid && <HybridCalibration assessment={snapshot} profile={detail.season?.cropConfiguration} onSource={onSource}/>}
       <ZoneChange key={snapshot.id} {...{endpoint,detail,snapshot}} history={results.value?.items??[]}/>
       <details><summary>Bu kararın sürümlü kanıtlarını aç</summary>
         <EvidenceArchive {...{endpoint,detail}} assessment={snapshot.id}/>

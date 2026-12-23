@@ -30,7 +30,7 @@ test("Architect opens the multi-date atlas, saves a review, and compares aligned
         expect(uploadResponse.ok(),await uploadResponse.text()).toBe(true);
       }
       const done=await page.request.post(route+"/"+dataset.id+"/finish",{headers,data:{}});
-      expect(done.ok(),await done.text()).toBe(true);
+      expect(done.status(),await done.text()).toBe(202);
       await expect.poll(async()=> (await (await page.request.get(route+"/"+dataset.id)).json()).dataset.state).toBe("ready");
     }
   }

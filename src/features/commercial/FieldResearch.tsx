@@ -93,12 +93,24 @@ export default function FieldResearch({
     setError("");
     setResult(null);
     try {
-      setResult(await api("v1/observations/search", {
+      const input = {
         ...dates,
-        fieldId,
         ...(radarSelected ? { radarOrbit: source } : {}),
         ...(landsatSelected ? { landsat: source, ...(processLatest ? { processLatest: true } : {}) } : {}),
-      }));
+      };
+      if (processLatest || radarSelected) {
+        const base = "v1/fields/" + fieldId + "/observation-jobs";
+        const job = await api(base, input, "POST");
+        const deadline = Date.now() + 15 * 60_000;
+        while (Date.now() < deadline) {
+          const status = await api(base + "/" + job.id);
+          if (status.state === "ready") { setResult(status.result); return; }
+          if (status.state === "failed") throw new Error(status.error || translate("Uydu işi tamamlanamadı."));
+          await new Promise(resolve => setTimeout(resolve, 2500));
+        }
+        throw new Error(translate("Uydu işi devam ediyor. Aynı isteği yeniden açabilirsiniz."));
+      }
+      setResult(await api("v1/observations/search", { ...input, fieldId }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Request failed");
     } finally {

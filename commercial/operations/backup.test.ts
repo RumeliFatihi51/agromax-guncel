@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../db/store";
-import { user, account, farmPlatformRecords, farmPlatformRevisions } from "../db/schema";
+import { user, account, farmPlatformRecords, farmPlatformRevisions, organizations } from "../db/schema";
 import { encryptedBackup, restoreEncryptedBackup } from "./backup";
 test("encrypted backups restore exact PostgreSQL records, reject tampering and refuse nonempty targets", async () => {
   const source = await createStore({ migrate: true }),
@@ -29,6 +29,13 @@ test("encrypted backups restore exact PostgreSQL records, reject tampering and r
       id: "backup-platform-revision", recordId: record.id, organizationId: record.organizationId,
       version: 1, body: "{}", createdAt: record.createdAt,
     });
+    await source.db.insert(organizations).values({ id: record.organizationId, name: "Explicit backup farm" });
+    const scoutId = "b".repeat(32);
+    const photoFixture = Buffer.from("EXPLICIT PHOTO BACKUP FIXTURE").toString("base64");
+    await source.raw.query(`insert into field_learning.scout_entries
+      (org_id,field_id,actor_id,mutation,id,kind,digest,capture,accepted,entry,photo)
+      values($1,$2,$3,$4,$5,'observation',$6,'{}','{}','{}',$7)`,
+      [record.organizationId, record.fieldId, "backup-fixture", "a".repeat(32), scoutId, "fixture-digest", photoFixture]);
     const key = "isolated-backup-fixture-key-123456789",
       backup = await encryptedBackup(source, key);
     assert.equal(
@@ -42,7 +49,9 @@ test("encrypted backups restore exact PostgreSQL records, reject tampering and r
     corrupted[corrupted.length - 1] ^= 1;
     await assert.rejects(() => restoreEncryptedBackup(target, corrupted, key));
     const result = await restoreEncryptedBackup(target, backup.bytes, key);
-    assert.equal(result.recordsVerified, 4);
+    assert.equal(result.recordsVerified, 6);
+    const [scout] = (await target.raw.query("select id,photo from field_learning.scout_entries where id=$1",[scoutId])).rows;
+    assert.deepEqual(scout,{id:scoutId,photo:photoFixture});
     const [revision] = await target.db.select().from(farmPlatformRevisions);
     assert.equal(revision?.recordId, record.id);
     assert.equal(
