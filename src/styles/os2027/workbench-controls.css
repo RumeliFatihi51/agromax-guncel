@@ -127,5 +127,5 @@ html.agromax-ui .agromax-renewed.agromax-2027:is(.studio-page-platform,.studio-p
 .agromax-2027 #main-content .plant-observation-station .plant-film picture {display:block;width:100%;height:100%}
 .agromax-2027 #main-content .plant-observation-station .plant-film img {max-height:100%;max-width:100%;height:100%;width:100%;margin:0}
 
-html.agromax-ui .studio-page-application-center #main-content .application-desk form .choice-rail { border:0!important; padding:8px 0 4px!important; }
-html.agromax-ui .studio-page-application-center #main-content .application-desk form .choice-rail legend { padding:0!important; margin:0 0 8px!important; position:static; background:transparent; }
+html.agromax-ui .studio-page-application-center #main-content .application-desk form .choice-rail { border:0!important; padding:10px 12px!important; }
+html.agromax-ui .studio-page-application-center #main-content .application-desk form .choice-rail legend { padding:0!important; margin:0 0 8px!important; position:static; float:left; width:100%; background:transparent; }
