@@ -5,15 +5,15 @@
     "weed": {
       "statusTr": "Yayın eşiğinin altında",
       "statusEn": "Below release threshold",
-      "detailTr": "Aday DINOv2 Large ilk sette %61,0 IoU ve %68,0 sınır F1 verdi. Bağımsız WeedsGalore mısır setinin 26 drone görüntüsünde %40,7 IoU, %75,2 hassasiyet ve %47,0 yakalama ölçüldü.",
-      "detailEn": "DINOv2 Large achieved 61.0% IoU and 68.0% boundary F1 on the initial test set. The independent WeedsGalore maize benchmark measured 40.7% IoU, 75.2% precision and 47.0% recall on 26 UAV images.",
+      "detailTr": "Yeni DINOv2 Large adayı yedi ayrılmış test karesinde %60,8 IoU, %79,8 hassasiyet ve %74,5 sınır F1 verdi. Arşivde aynı karelerde IoU %61,0 ve sınır F1 %68,0 idi. Aday IoU iyileşmesi şartını geçmedi.",
+      "detailEn": "The new DINOv2 Large candidate reached 60.8% IoU, 79.8% precision, and 74.5% boundary F1 on the seven held-out images. The archived result was 61.0% IoU and 68.0% boundary F1 on the same images. The candidate did not pass the IoU improvement gate.",
       "source": "https://huggingface.co/datasets/Project-AgML/WeedsGalore_maize_segmentation"
     },
     "emergence": {
       "statusTr": "Yayın eşiğinin altında",
       "statusEn": "Below release threshold",
-      "detailTr": "Çok ölçekli YOLO11m, aynı altı MSDD test karesinde %18,9 mAP50–95 ve 16,0 sayım hatası verdi. Bağımsız MatchPlant setinin yedi kadrajında %12,3 mAP50–95, %57,7 yakalama ve 7,9 sayım hatası ölçüldü.",
-      "detailEn": "Multiscale YOLO11m reached 18.9% mAP50–95 and 16.0 mean absolute box count error on the same six MSDD test frames. Seven independent MatchPlant crops yielded 12.3% mAP50–95, 57.7% recall and 7.9 count error.",
+      "detailTr": "RF-DETR Small, aynı altı MSDD test karesinde %1,04 mAP50–95 ve 45,3 kutu sayım hatası verdi. Arşiv sonucu %18,9 ve 16,0 idi. MatchPlant bağımsız setinde yeni adayın mAP50–95 skoru %0,057. Aday yayın eşiğinin altında.",
+      "detailEn": "RF-DETR Small reached 1.04% mAP50–95 and 45.3 mean absolute box count error on the same six MSDD frames. The archive measured 18.9% and 16.0. The candidate scored 0.057% mAP50–95 on independent MatchPlant imagery and remains below the release gate.",
       "source": "https://huggingface.co/datasets/Project-AgML/maize_seedling_msdd_detection"
     },
     "disease": {

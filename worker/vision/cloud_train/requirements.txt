@@ -1,0 +1,2 @@
+pyarrow>=17,<30
+onnxconverter-common>=1.15,<2

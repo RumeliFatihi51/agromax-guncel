@@ -28,6 +28,12 @@ internal static class AgroMaxLauncher
         }
     }
 
+    private static string VisionAsset(string home, string app, string name)
+    {
+        var local = Path.Combine(home, name);
+        return File.Exists(local) ? local : Path.Combine(app, "vision-assets", name);
+    }
+
     private static void Launch()
     {
         var root = AppDomain.CurrentDomain.BaseDirectory;
@@ -100,8 +106,21 @@ internal static class AgroMaxLauncher
         var python = Path.Combine(visionHome, "python", "Scripts", "python.exe");
         var multiPython = Path.Combine(visionHome, "python-multitask", "Scripts", "python.exe");
         if (File.Exists(Path.Combine(visionHome, "python-multitask", "ready.flag"))) python = multiPython;
-        var weights = Path.Combine(visionHome, "mobilenetv3-small.safetensors");
-        var vision = File.Exists(python) && File.Exists(weights) && File.Exists(Path.Combine(app, "worker/vision/serve.py"));
+        var weights = VisionAsset(visionHome, app, "mobilenetv3-small.safetensors");
+        var bundledPython = Path.Combine(app, "vision-runtime", "python.exe");
+        if (File.Exists(bundledPython)) python = bundledPython;
+        var manifestUrl = Environment.GetEnvironmentVariable("AGROMAX_VISION_MANIFEST_URL");
+        var manifestKey = Environment.GetEnvironmentVariable("AGROMAX_VISION_MANIFEST_PUBLIC_KEY");
+        var releaseConfig = Path.Combine(app, "vision-release.txt");
+        if (File.Exists(releaseConfig)) {
+            var lines = File.ReadAllLines(releaseConfig);
+            if (lines.Length == 2) {
+                manifestUrl = lines[0];
+                manifestKey = lines[1];
+            }
+        }
+        var configuredModels = !String.IsNullOrWhiteSpace(manifestUrl) && !String.IsNullOrWhiteSpace(manifestKey);
+        var vision = File.Exists(python) && (File.Exists(bundledPython) || File.Exists(weights) || configuredModels) && File.Exists(Path.Combine(app, "worker/vision/serve.py"));
         if (vision) {
             info.EnvironmentVariables["AGROMAX_VISION_ENABLED"] = "true";
             info.EnvironmentVariables["AGROMAX_VISION_WORKER_TOKEN"] = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
@@ -135,27 +154,40 @@ internal static class AgroMaxLauncher
                     worker.WorkingDirectory = app;
                     worker.UseShellExecute = false;
                     worker.CreateNoWindow = true;
+                    worker.EnvironmentVariables.Remove("PYTHONPATH");
+                    worker.EnvironmentVariables.Remove("PYTHONHOME");
+                    worker.EnvironmentVariables["PYTHONNOUSERSITE"] = "1";
                     worker.EnvironmentVariables["AGROMAX_VISION_WORKER_TOKEN"] = info.EnvironmentVariables["AGROMAX_VISION_WORKER_TOKEN"];
                     worker.EnvironmentVariables["AGROMAX_LOCAL_OBJECT_DIR"] = info.EnvironmentVariables["AGROMAX_LOCAL_OBJECT_DIR"];
                     worker.EnvironmentVariables["AGROMAX_VISION_API"] = origin;
                     worker.EnvironmentVariables["AGROMAX_VISION_WEIGHTS"] = weights;
-                    worker.EnvironmentVariables["AGROMAX_DINO_LARGE"] = Path.Combine(visionHome, "dinov2-large.safetensors");
+                    worker.EnvironmentVariables["AGROMAX_DINO_LARGE"] = VisionAsset(visionHome, app, "dinov2-large.safetensors");
                     worker.EnvironmentVariables["AGROMAX_DINO_LARGE_SHA256"] = "0424a5d1b515278cba3c6640ccbeaacc41de59d3a93df0dd5e494285eea2b355";
-                    var largeDirectML = Path.Combine(visionHome, "dinov2-large-fp16.onnx");
+                    var largeDirectML = VisionAsset(visionHome, app, "dinov2-large-fp16.onnx");
                     if (File.Exists(largeDirectML)) {
                         worker.EnvironmentVariables["AGROMAX_DINO_LARGE_DML"] = largeDirectML;
                         worker.EnvironmentVariables["AGROMAX_DINO_LARGE_DML_SHA256"] = "486aed2a325af9ea96a28086f787cf0e3568a2ee7c3db0df8ff6c97d2169ec94";
                     }
-                    worker.EnvironmentVariables["AGROMAX_DINO_BASE"] = Path.Combine(visionHome, "dinov2-base.safetensors");
+                    worker.EnvironmentVariables["AGROMAX_DINO_BASE"] = VisionAsset(visionHome, app, "dinov2-base.safetensors");
                     worker.EnvironmentVariables["AGROMAX_DINO_BASE_SHA256"] = "55cbb5d887b336d430e649c277b85a1429e724871f9d02ac16203235886d8c7b";
-                    var baseDirectML = Path.Combine(visionHome, "dinov2-base-fp16.onnx");
+                    var baseDirectML = VisionAsset(visionHome, app, "dinov2-base-fp16.onnx");
                     if (File.Exists(baseDirectML)) {
                         worker.EnvironmentVariables["AGROMAX_DINO_BASE_DML"] = baseDirectML;
                         worker.EnvironmentVariables["AGROMAX_DINO_BASE_DML_SHA256"] = "817da6e8f3d712f51fea237d991d2cddb426a6a2ef8a965f31262e56c52d5605";
                     }
-                    worker.EnvironmentVariables["AGROMAX_YOLO11M"] = Path.Combine(visionHome, "yolo11m.pt");
-                    worker.EnvironmentVariables["AGROMAX_YOLO11M_SHA256"] = "d5ffc1a674953a08e11a8d21e022781b1b23a19b730afc309290bd9fb5305b95";
+                    if (configuredModels) {
+                        worker.EnvironmentVariables["AGROMAX_VISION_MANIFEST_URL"] = manifestUrl;
+                        worker.EnvironmentVariables["AGROMAX_VISION_MANIFEST_PUBLIC_KEY"] = manifestKey;
+                    }
+                    foreach (var key in new[] { "GOOGLE_GENERATIVE_AI_API_KEY", "GEMINI_API_KEY", "AI_GATEWAY_API_KEY", "OPENAI_API_KEY", "VERCEL_OIDC_TOKEN", "SENTINEL_CLIENT_ID", "SENTINEL_CLIENT_SECRET" })
+                        worker.EnvironmentVariables.Remove(key);
+                    worker.EnvironmentVariables["AGROMAX_VISION_MODEL_CACHE"] = Path.Combine(visionHome, "models");
+                    if (File.Exists(VisionAsset(visionHome, app, "rf-detr-small.pth")))
+                        worker.EnvironmentVariables["AGROMAX_RFDETR_SMALL"] = VisionAsset(visionHome, app, "rf-detr-small.pth");
 
+                    if (!File.Exists(worker.EnvironmentVariables["AGROMAX_DINO_LARGE"]) &&
+                         File.Exists(worker.EnvironmentVariables["AGROMAX_DINO_BASE"]))
+                        worker.EnvironmentVariables["AGROMAX_DINO_PREFERRED"] = "dinov2-base";
                     worker.EnvironmentVariables["AGROMAX_VISION_ROLE"] = role;
                     worker.EnvironmentVariables["AGROMAX_VISION_HEALTH_PORT"] = role == "infer" ? "5198" : "5199";
                     workers.Add(Process.Start(worker));

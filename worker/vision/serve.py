@@ -73,6 +73,8 @@ def machine_lock():
 
 
 def loop():
+    from model_distribution import provision
+    provisioned = False
     while True:
         try:
             time.sleep(1)
@@ -80,6 +82,14 @@ def loop():
                 if not held:
                     state.update(status="waiting-for-device")
                     continue
+                if not provisioned:
+                    try:
+                        state.update(modelProvisioning=provision())
+                    except Exception as error:
+                        # Existing validated models are still usable during a CDN outage.
+                        print("vision model provisioning failed: " + type(error).__name__, flush=True)
+                        state.update(modelProvisioning="failed")
+                    provisioned = True
                 job = message("claim", {"role": role})["job"]
                 if not job:
                     state.update(status="idle")

@@ -39,5 +39,5 @@ Windows paketi loopback adresini kullanır. Başka işletmenin veya anonim ziyar
 - 115 sunucu ve 256 ticari test geçti. Ticari koşuda atlanan iki PostgreSQL işçi testi ayrı yerel PostgreSQL çalıştırmasında geçti.
 - 5A, yerel PostgreSQL üzerinde anonim/alıcı/NDA kademeleri, 2FA tekrar reddi, sahte kanıt reddi, fiyat ve görsel uyarıları, eşzamanlı çift onay, veritabanı rolleriyle işletme izolasyonu, şikâyet sonrası yeniden inceleme ve şifreli geri yükleme senaryolarını geçti.
 - 1440 px, 390 px ve güncel Windows WebEngine çalışma alanı testleri geçti.
-- Görüntü ML eğitim, kuyruk toparlanması, onay ve geri alma kontrolü geçti. DINOv2-Large ve YOLO11m sentetik duman testleri geçti.
+- Görüntü ML eğitim, kuyruk toparlanması, onay ve geri alma kontrolü geçti. DINOv2-Large ve önceki nesne dedektörü sentetik duman testleri geçti.
 - Canlı SMS, MERSİS ve ÇKS/e-Devlet başvurusu için işletme tarafından yetkilendirilmiş sağlayıcı bağlantısı ve gerçek işlem kabulü bekleniyor.

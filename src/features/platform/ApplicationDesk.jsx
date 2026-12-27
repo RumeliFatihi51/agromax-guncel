@@ -163,8 +163,8 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
           {candidates.map(zone=>{
             const saved=editing?.plan.zones.find(item=>item.zone===zone.id);
             const suggested=kind==="irrigation"?data.suggestions?.[zone.id]:null;
-            return <fieldset key={zone.id+":"+kind}>
-              <legend>{zone.name} · {amount(zone.areaM2/10000,"ha")}</legend>
+            return <fieldset key={zone.id+":"+kind} aria-labelledby={"application-zone-"+zone.id}>
+              <div id={"application-zone-"+zone.id} className="application-zone-caption">{zone.name} · {amount(zone.areaM2/10000,"ha")}</div>
               {choice.length>1&&<button type="button" className="secondary" onClick={()=>setChoice(current=>current.filter(key=>key!==zone.id))}>{t("Bölgeyi çıkar","Remove zone")}</button>}
               <label>{t("Uygulanacak iş veya saha kontrolü","Work or field check")}<input name={"activity-"+zone.id} required minLength={4} maxLength={500} defaultValue={saved?.activity}/></label>
               {kind==="protection"&&<label>{t("Etiketteki hasat öncesi bekleme süresi (gün) · bilinmiyorsa boş bırakın","Pre-harvest interval on label (days) · leave blank if unknown")}<input type="number" min="0" max="3650" step="1" name={"waiting-"+zone.id} defaultValue={saved?.waitingDays??""}/></label>}
@@ -229,7 +229,7 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
         {row.current&&row.state==="approved"&&canWrite&&<form onSubmit={event=>command(event,"complete",row)}>
           <h4>{t("Gerçekleşen uygulama","Actual field work")}</h4>
           <label>{t("Gerçekleşme tarihi","Work date")}<input name="observed" type="date" min={row.plan.day} max={data.today} defaultValue={data.today} required/></label>
-          {row.plan.zones.map(({zone,region})=><fieldset key={zone}><legend>{region.name}</legend>
+          {row.plan.zones.map(({zone,region})=><fieldset key={zone} aria-label={region.name}><div className="application-zone-caption">{region.name}</div>
             <div className="application-pair">
               <label>{t("Bölge sonucu","Zone result")}<select name={"status-"+zone}><option value="done">{t("Tamamlandı","Done")}</option>
               <option value="partial">{t("Kısmi","Partial")}</option><option value="skipped">{t("Uygulanmadı","Skipped")}</option></select></label>

@@ -20,12 +20,18 @@ BACKBONES = {
 }
 
 
+BACKBONE_HASHES = {
+    "dinov2-large": "0424a5d1b515278cba3c6640ccbeaacc41de59d3a93df0dd5e494285eea2b355",
+    "dinov2-base": "55cbb5d887b336d430e649c277b85a1429e724871f9d02ac16203235886d8c7b",
+}
+
+
 class Encoder:
     def __init__(self, name, device, prefer_directml=False):
         model, key = BACKBONES[name]
         file = Path(os.environ.get(key, ""))
         self.digest = os.environ.get(key + "_SHA256", "")
-        if not file.is_file() or not self.digest or sha256(file) != self.digest:
+        if not file.is_file() or self.digest != BACKBONE_HASHES[name] or sha256(file) != self.digest:
             raise ValueError(f"{name} için doğrulanmış SafeTensors ağırlığı gerekli.")
         self.name, self.device = name, device
         self.direct = None
@@ -36,8 +42,13 @@ class Encoder:
             if not path.is_file() or not self.export_digest or sha256(path) != self.export_digest:
                 raise ValueError(f"{name} için DirectML kodlayıcı özeti eşleşmedi.")
             self.channels = 1024 if name == "dinov2-large" else 768
-            self.direct = DirectEncoder(path)
-            return
+            try:
+                self.direct = DirectEncoder(path)
+                return
+            except DeviceMemoryPressure:
+                raise
+            except (RuntimeError, OSError, ort.capi.onnxruntime_pybind11_state.Fail):
+                self.direct = None
         self.dtype = torch.float16 if device.type == "cuda" else torch.float32
         self.encoder = timm.create_model(model, dynamic_img_size=True, pretrained=False)
         state = load_file(str(file))
@@ -51,13 +62,16 @@ class Encoder:
         if self.direct:
             x = normalized_rgb(rgb)
             return torch.from_numpy(self.direct.encode(x.numpy().astype(np.float16)))
-        x = torch.from_numpy(np.asarray(rgb).copy()).to(self.device, dtype=self.dtype)[None] / 255
+        return self.forward(pixel_input(rgb)).float().cpu()
+
+    def forward(self, pixels):
+        x = pixels.to(self.device, dtype=self.dtype)
         mean = x.new_tensor([.485, .456, .406])[None, :, None, None]
         std = x.new_tensor([.229, .224, .225])[None, :, None, None]
         x = F.interpolate(x, size=(504, 504), mode="bilinear", align_corners=False)
         tokens = self.encoder.forward_features((x - mean) / std)
         tokens = tokens[:, self.encoder.num_prefix_tokens:]
-        return tokens.reshape(1, 36, 36, self.channels).permute(0, 3, 1, 2).float().cpu()
+        return tokens.reshape(1, 36, 36, self.channels).permute(0, 3, 1, 2).float()
 
     def measurements(self):
         return {**self.direct.measurements(), "encoderOnnxSha256": self.export_digest} if self.direct else profile(self.device)
@@ -212,9 +226,11 @@ def spatial_loss(logits, labels):
     positives = labels.sum()
     weight = ((labels.numel() - positives) / positives.clamp_min(1)).sqrt().clamp(1, 8)
     probabilities = logits.sigmoid()
-    bce = F.binary_cross_entropy_with_logits(logits, labels, pos_weight=weight)
+    bce = F.binary_cross_entropy_with_logits(logits, labels, reduction="none")
+    pt = torch.where(labels > .5, probabilities, 1 - probabilities)
+    focal = (bce * (1 - pt).square() * torch.where(labels > .5, weight, 1.)).mean()
     overlap = (2 * (probabilities * labels).sum() + 1) / (probabilities.sum() + positives + 1)
-    return bce + .65 * (1 - overlap)
+    return focal + .65 * (1 - overlap)
 
 
 def pixel_input(tile):
@@ -230,11 +246,13 @@ def profile(device):
 
 
 def torch_device():
-    if not torch.cuda.is_available():
+    if os.environ.get("AGROMAX_VISION_CPU_ONLY") == "1" or not torch.cuda.is_available():
         return torch.device("cpu")
     device = torch.device("cuda:0")
     free, total = torch.cuda.mem_get_info(device)
-    ceiling = min(3_221_225_472, free - 256 * 1024 ** 2)
+    ceiling = free - 256 * 1024 ** 2
+    if os.environ.get("AGROMAX_VISION_CLOUD_CUDA") != "1":
+        ceiling = min(3_221_225_472, ceiling)
     if ceiling < 256 * 1024 ** 2:
         raise RuntimeError("Ekran kartında güvenli çalışma alanı yetersiz.")
     torch.cuda.set_per_process_memory_fraction(ceiling / total, device)

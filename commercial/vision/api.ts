@@ -32,11 +32,14 @@ const intakeMeta = z.object({ geometryVersion: digest, capturedOn: localDate, or
 
 function showJob(row: Row) {
   const data = jobData(row);
+  const archivedDetector = data.kind === "train" && visionTasks[visionTask(data)].engine === "detect" &&
+    data.result?.architecture !== "rf-detr-small" && !!data.result;
   return { id: row.id, fieldId: row.fieldId, task: visionTask(data), kind: data.kind, origin: data.origin, state: data.state, attempts: data.attempts,
     failure: data.failure, result: data.result, files: Object.keys(data.files ?? {}),
     imageId: data.manifest.imageId, baseId: (data.manifest.base as { id?: string } | null)?.id,
     sampleCount: (data.manifest.samples as unknown[] | undefined)?.length, gate: data.gate,
-    active: !!data.activatedAt && !data.retiredAt, previouslyActive: !!data.activatedAt, createdAt: row.createdAt };
+    archivedDetector, active: !!data.activatedAt && !data.retiredAt && !archivedDetector,
+    previouslyActive: !!data.activatedAt && !archivedDetector, createdAt: row.createdAt };
 }
 function showLabel(row: Row, includeFeatures: boolean) {
   const { features, ...metadata } = labelData(row);

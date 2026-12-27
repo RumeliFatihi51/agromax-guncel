@@ -29,7 +29,25 @@ export type Artifact = { key: string; sha256: string; bytes: number };
 export type ImageData = Artifact & { name: string; origin: Origin; source: string; capturedOn: string; geometryVersion: string; inspectJob: string };
 export type LabelData = { task?: Task; imageId: string; inferenceId?: string; geometryVersion: string; origin: Origin; previous?: string;
   review: "pending" | "approved"; features: z.infer<typeof labels>; approvedAt?: string; supersededBy?: string };
-export type Model = { id: string; threshold: number; architecture?: string; encoderSha256?: string; files: Record<string, Artifact> };
+const modelSources = {
+  "rf-detr-small": "https://storage.googleapis.com/rfdetr/small_coco/checkpoint_best_regular.pth",
+  "dinov2-large": "https://huggingface.co/timm/vit_large_patch14_dinov2.lvd142m/tree/4741e1cafbf45415e77074bb0cb42dba76c8684a",
+  "dinov2-base": "https://huggingface.co/timm/vit_base_patch14_dinov2.lvd142m/tree/4685c99dabffe5affac90bd99dbffd25801ae58d",
+  "weed-mobilenetv3-small-rgb-v1": "https://huggingface.co/timm/mobilenetv3_small_100.lamb_in1k/tree/76b303ec28c466e9df37f4745dfb7aef20ab87ae",
+} as const;
+export const modelMetadata = z.object({
+  architecture: z.enum(["rf-detr-small", "dinov2-large", "dinov2-base", "weed-mobilenetv3-small-rgb-v1"]),
+  license: z.literal("Apache-2.0"),
+  source: z.string(),
+  sha256: digest,
+  input_size: z.number().int(),
+  min_vram_mb: z.number().int().min(0).max(131072),
+  directml_supported: z.boolean(),
+}).strict().refine(model => model.source === modelSources[model.architecture] &&
+  model.input_size === (model.architecture.startsWith("weed-mobilenet") ? 96 : 512) &&
+  (!model.directml_supported || model.min_vram_mb > 0), "Model kaynağı veya donanım bilgisi geçersiz.");
+
+export type Model = { id: string; threshold: number; architecture?: string; modelMetadata?: unknown; encoderIntegrated?: boolean; encoderSha256?: string; files: Record<string, Artifact> };
 export type Job = { task?: Task; kind: JobKind; origin: Origin; state: "queued" | "running" | "succeeded" | "failed" | "canceled";
   manifest: Record<string, unknown>; fingerprint: string; geometryVersion: string; attempts: number;
   availableAt: number; attempt?: string; lease?: number; files?: Record<string, Artifact>; result?: Record<string, unknown>;
@@ -71,10 +89,10 @@ export function localPath(key: string) {
       key.split("/").some(part => !part || part === ".." || part === ".")) throw invalid("Depolama yolu geçersiz.");
   return target;
 }
-export async function verifyArtifact(key: string, sha256: string) {
+export async function verifyArtifact(key: string, sha256: string, limit = 150_000_000) {
   const path = localPath(key);
   const file = await stat(path).catch(() => null);
-  if (!file?.isFile() || file.size < 1 || file.size > 150_000_000) throw invalid("İşçi çıktısı bulunamadı.");
+  if (!file?.isFile() || file.size < 1 || file.size > limit) throw invalid("İşçi çıktısı bulunamadı.");
   const hash = createHash("sha256");
   for await (const bytes of createReadStream(path)) hash.update(bytes);
   if (hash.digest("hex") !== sha256) throw invalid("İşçi çıktısının özeti eşleşmiyor.");
@@ -119,6 +137,8 @@ export function disjoint(left: unknown, right: unknown) {
 export async function activeModel(db: CommercialDb, org: string, track: Origin, task: Task = "weed") {
   const [row] = await db.select().from(domainRecords).where(and(scope(org, kinds.job),
     eq(property("kind"), "train"), eq(property("origin"), track), taskScope(task),
+    task === "emergence" || task === "row_gap" ?
+      sql`(${domainRecords.data}->'result'->'modelMetadata'->>'architecture') = 'rf-detr-small'` : undefined,
     sql.join([property("activatedAt"), sql.raw(" is not null")]),
     sql.join([property("retiredAt"), sql.raw(" is null")]))).limit(1);
   return row;
@@ -126,7 +146,7 @@ export async function activeModel(db: CommercialDb, org: string, track: Origin, 
 export function frozenModel(row: Row): Model {
   const job = jobData(row);
   return { id: row.id, threshold: Number(job.result?.threshold), architecture: job.result?.architecture as string | undefined,
-    encoderSha256: job.result?.encoderSha256 as string | undefined, files: job.files ?? {} };
+    modelMetadata: job.result?.modelMetadata, encoderIntegrated: job.result?.encoderIntegrated === true, encoderSha256: job.result?.encoderSha256 as string | undefined, files: job.files ?? {} };
 }
 
 export function taskScope(task: Task) {

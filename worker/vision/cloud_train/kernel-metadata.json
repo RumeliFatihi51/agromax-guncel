@@ -1,0 +1,15 @@
+{
+  "id": "YOUR_KAGGLE_USERNAME/agromax-vision-training",
+  "title": "AgroMax Vision Training",
+  "code_file": "agromax_kaggle_train.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

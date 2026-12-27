@@ -10,7 +10,7 @@ Durum: Sıra onaylandı. Geliştirme, kullanıcı açıkça «başlayalım» ded
 
 ### Sağlamlaştırma fazı · Görüntü analizi ve sıradaki kademe
 
-Görüntü analizi eğitim hattı Windows paketinde çalışıyor. Bilimsel yayın kabulü başlangıç aşamasında ve sekiz görevden hiçbiri eşiği geçmedi. DINOv2 ve YOLO11m daha geniş saha verisiyle kapsamlı eğitimden geçecek. Eğitim, doğrulama ve son test farklı parsel, uçuş ve sezon gruplarına ayrılacak. Sağlıklı örnekler, benzer görünümlü hasarlar, çekim koşulları ve etiket kaynağı da kaydedilecek. [Saha kabul raporu](AGROMAX_VISION_FIELD_ACCEPTANCE.md)
+Görüntü analizi eğitim hattı Windows paketinde çalışıyor. Bilimsel yayın kabulü başlangıç aşamasında ve sekiz görevden hiçbiri eşiği geçmedi. DINOv2 ve RF-DETR Small daha geniş saha verisiyle kapsamlı eğitimden geçecek. Eğitim, doğrulama ve son test farklı parsel, uçuş ve sezon gruplarına ayrılacak. Sağlıklı örnekler, benzer görünümlü hasarlar, çekim koşulları ve etiket kaynağı da kaydedilecek. [Saha kabul raporu](AGROMAX_VISION_FIELD_ACCEPTANCE.md)
 
 | Görev | Eksik saha verisi |
 |---|---|

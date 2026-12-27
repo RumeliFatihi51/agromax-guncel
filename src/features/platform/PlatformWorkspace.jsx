@@ -330,8 +330,8 @@ function Checks({context,onNavigate}) {
   const levels = { critical: 'Kritik', review: translate("İnceleme"), info: 'Bilgi' };
   return <div className="px-checks"><div className="px-check-composition" aria-label={translate("Kayıt kontrol dağılımı")}>{Object.entries(levels).map(([key,label])=><div key={key} data-tone={key}><strong>{context.issues.filter(issue=>issue.level===key).length}</strong><span>{label}</span></div>)}</div>{context.issues.length ? context.issues.map(issue =>
     <article key={issue.code + (issue.reference || '')}>
-      <Info size={18} aria-hidden="true"/><div><small>{levels[issue.level]}</small><strong>{issue.title}</strong>
-        <p>{issue.detail}</p>{issue.reference && <small title={issue.reference}>{translate("Kayıt")}{issue.reference.slice(0, 8)}</small>}</div>
+      <Info size={18} aria-hidden="true"/><div><small>{levels[issue.level]}</small>{" "}<strong>{issue.title}</strong>
+        <p>{issue.detail}</p>{issue.reference && <small title={issue.reference}>{translate("Kayıt")} {issue.reference.slice(0, 8)}</small>}</div>
       <button aria-label={issue.title + ' · ilgili modülü aç'} onClick={()=>onNavigate(issue.action,context.field.id)}><ArrowUpRight size={17}/></button>
     </article>) : <article><Check size={19}/><div><strong>{translate("Bu kayıt kontrollerinde işaret yok.")}</strong></div></article>}</div>;
 }

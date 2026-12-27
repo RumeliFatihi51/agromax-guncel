@@ -302,7 +302,8 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false, 
         {state.models.filter(matchesTask).map(model => <article key={model.id} className="vision-model">
           <div className="vision-row"><strong>{model.id.slice(0, 8)} · {stateName(model)}{model.active && " · " + say("Etkin", "Active")}</strong>
             {model.origin === "fixture" && <span>{say("Yalnız test", "Fixture only")}</span>}</div>
-          {model.result && <p>{model.result.architecture} · {(model.result.durationMs / 1000).toFixed(2)} {say("sn", "s")}</p>}
+          {model.result && <p>{model.archivedDetector ? say("Önceki dedektör · Arşiv", "Previous detector · Archive")
+              : model.result.architecture === "rf-detr-small" ? "RF-DETR Small · Apache-2.0" : model.result.architecture} · {(model.result.durationMs / 1000).toFixed(2)} {say("sn", "s")}</p>}
           {model.result && definition.engine === "detect" && <p>mAP50–95 {formatPercent(model.result.candidate.map)} ·
             {" "}{say("Ortalama sayım hatası", "Mean absolute count error")} {model.result.candidate.mae.toFixed(2)}</p>}
           {model.result && <button type="button" className="secondary" onClick={()=>{
@@ -322,7 +323,7 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false, 
             {" "}{formatPercent(row.candidate.iou)} / {formatPercent(row.baseline.iou)}</p>)}
           {model.gate?.reasons.map(reason => <p key={reason}>{reason}</p>)}
           {model.failure && <p role="status">{model.failure}</p>}
-          {canWrite && model.gate?.eligible && !model.active && <button type="button" className="secondary" disabled={busy}
+          {canWrite && !model.archivedDetector && model.gate?.eligible && !model.active && <button type="button" className="secondary" disabled={busy}
             onClick={() => submit({ op: "activate", jobId: model.id, rollback: model.previouslyActive })}>
             {model.previouslyActive ? say("Bu sürüme dön", "Restore this version") : say("Sürümü onayla", "Approve version")}</button>}
           {canWrite && ["running", "queued"].includes(model.state) && <button type="button" className="secondary" disabled={busy}

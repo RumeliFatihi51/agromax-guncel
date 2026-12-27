@@ -12,6 +12,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
+from provenance import provenance
 from imagery import EDGE, STEP, TILE, outputs, predict, preview, raster_state, sha256, tiles
 
 ENCODER = "mobilenetv3_small_100.lamb_in1k"
@@ -207,7 +208,7 @@ def work(job, root):
         if manifest.get("engine") == "detect":
             from detection import train_detection
             result = train_detection(manifest, root, directory)
-            names = ("model.pt", "model.onnx")
+            names = ("model.safetensors", "model.onnx")
         else:
             if manifest.get("backbone") == "dinov2":
                 from dino_tasks import train_dino
@@ -223,16 +224,22 @@ def work(job, root):
             return {"result": {**metadata, "bounds": preview(directory, rgb, valid, profile)},
                     "files": {"preview.png": sha256(directory / "preview.png")}}
         model = manifest["model"]
-        if model.get("architecture") == "yolo11m":
+        if manifest.get("engine") == "detect" or model.get("architecture") == "rf-detr-small":
+            if model.get("architecture") != "rf-detr-small":
+                raise ValueError("Arşivdeki eski dedektör ile yeni analiz yapılamaz.")
             from detection import infer_detection
             result = infer_detection(rgb, valid, profile, root, directory, model)
         elif model.get("architecture") in ("dinov2-large", "dinov2-base"):
             from dino_tasks import infer_dino
             result = infer_dino(rgb, valid, profile, root, directory, model)
-        else:
+        elif model.get("architecture") in (ARCHITECTURE, None):
             session = inference(verified(root, model["files"]["model.onnx"]))
             result = outputs(directory, predict(rgb, session), valid, profile, model["threshold"])
+        else:
+            raise ValueError("Model mimarisi desteklenmiyor.")
         result["modelId"] = model["id"]
         names = ("mask.tif", "findings.geojson")
+    if job["kind"] == "train" and "modelMetadata" not in result:
+        result["modelMetadata"] = provenance(result["architecture"], directory / "model.onnx")
     return {"result": {**result, "durationMs": round((time.perf_counter() - start) * 1000)},
             "files": {name: sha256(directory / name) for name in names}}

@@ -10,18 +10,22 @@ import { chromium } from "@playwright/test";
 const root = await mkdtemp(join(tmpdir(), "agromax-vision-e2e-"));
 const evidence = resolve("data", "vision-acceptance");
 await mkdir(evidence, { recursive: true });
-const origin = "http://127.0.0.1:5187", health = "http://127.0.0.1:5194/health";
+const port = process.env.AGROMAX_VISION_TEST_PORT || "5187";
+const healthPort = process.env.AGROMAX_VISION_TEST_HEALTH_PORT || "5194";
+const origin = "http://127.0.0.1:" + port, health = "http://127.0.0.1:" + healthPort + "/health";
 const python = resolve(process.env.AGROMAX_VISION_PYTHON || "data/vision-venv/Scripts/python.exe");
 const token = randomBytes(32).toString("hex");
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/^(AGROMAX_|VERCEL|WORKFLOW_|DATABASE_URL$|NODE_OPTIONS$)/i.test(key)));
-Object.assign(env, { HOST: "127.0.0.1", PORT: "5187", AGROMAX_APP_URL: origin, AGROMAX_AUTH_SECRET: randomBytes(32).toString("hex"),
+Object.assign(env, { HOST: "127.0.0.1", PORT: port, AGROMAX_VISION_HEALTH_PORT: healthPort, AGROMAX_APP_URL: origin, AGROMAX_AUTH_SECRET: randomBytes(32).toString("hex"),
   AGROMAX_ENFORCE_QUOTAS: "false", AGROMAX_LOCAL_DATA_DIR: join(root, "db"), AGROMAX_LOCAL_OBJECT_DIR: join(root, "objects"),
   AGROMAX_VISION_ENABLED: "true", AGROMAX_VISION_FIXTURE: "true", AGROMAX_VISION_WORKER_TOKEN: token,
   AGROMAX_VISION_API: origin, AGROMAX_VISION_WEIGHTS: resolve("data/vision-encoder.safetensors"),
   WORKFLOW_LOCAL_DATA_DIR: join(root, "workflow"), WORKFLOW_LOCAL_BASE_URL: origin, WORKFLOW_TARGET_WORLD: "local",
   AGROMAX_DEBUG: "true", PYTHONIOENCODING: "utf-8",
 });
+const detectorSeed = process.env.AGROMAX_RFDETR_SMALL;
+if (detectorSeed) env.AGROMAX_RFDETR_SMALL = resolve(detectorSeed);
 const children = [];
 let browser;
 function child(executable, args) {
@@ -86,14 +90,14 @@ try {
   await json("/api/internal/vision/claim", { body: { role: "both" } }, 403);
   await json("/api/internal/vision/finish", { body: { id: "1".repeat(32), attempt: "2".repeat(32) },
     headers: { Authorization: "Bearer " + token } }, 409);
-  async function awaitJob(path, id) {
+  async function awaitJob(path, id, deadline = 150000) {
     return wait(async () => {
       const snapshot = await data(path);
       const job = [...snapshot.jobs, ...snapshot.models].find(item => item.id === id);
       if (!job || ["queued", "running"].includes(job.state)) return false;
       assert.equal(job.state, "succeeded", JSON.stringify(job));
       return job;
-    }, 150000);
+    }, deadline);
   }
   const plots = [];
   for (const row of inputs) {
@@ -180,6 +184,27 @@ try {
   assert.equal((await data(path)).models.find(row => row.active).id, trained.id);
   report("automatic-retraining", { candidate: automaticRun.id, gate: automaticRun.gate, stillActive: trained.id });
 
+  if (detectorSeed) {
+    const samples = [];
+    for (const plot of plots.slice(0, 3)) {
+      const features = plot.features.map(feature => feature.properties.class === "weed"
+        ? { ...feature, properties: { ...feature.properties, class: "object" } } : feature);
+      const label = await send(plot.path, { op: "label", task: "emergence", geometryVersion: plot.geometryVersion,
+        imageId: plot.imageId, features }, 201);
+      await send(plot.path, { op: "review", labelId: label.labelId });
+      samples.push({ labelId: label.labelId, split: plot.split });
+    }
+    const job = (await send(path, { op: "train", task: "emergence", samples, epochs: 1 }, 202)).job;
+    const detector = await awaitJob(path, job.id, 300000);
+    assert.equal(detector.result.architecture, "rf-detr-small");
+    assert.equal(detector.result.modelMetadata.license, "Apache-2.0");
+    assert.match(detector.result.modelMetadata.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(detector.files.includes("model.safetensors"));
+    assert.equal(detector.active, false);
+    if (!detector.gate.eligible) await send(path, { op: "activate", jobId: detector.id }, 422);
+    report("permissive-detector-registration", { check: "passed", gate: detector.gate, model: detector.result.modelMetadata });
+  }
+
   browser = await chromium.launch({ headless: true });
   const ui = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
   await ui.addCookies(cookie.split("; ").map(pair => {
@@ -193,14 +218,14 @@ try {
   await page.getByText(/4 aday bölge/).waitFor({ timeout: 25000 });
   await page.goto(origin + "/#vision?field=" + next.field.id, {waitUntil:"domcontentloaded"});
   await page.getByText(/4 aday bölge/).waitFor({timeout:25000});
-  const chooser = page.getByLabel("Analiz görevi");
-  assert.equal(await chooser.locator("option").count(), 8);
+  const tasks = page.locator(".vision-task-grid").getByRole("button");
+  assert.equal(await tasks.count(), 8);
   await page.getByText("Saha doğrulaması · Yayın eşiğinin altında", { exact: true }).waitFor();
-  await chooser.selectOption("frost");
+  await tasks.filter({ hasText: "Don hasarı" }).click();
   await page.getByText("Saha doğrulaması · İndirilen arşivde maske yok", { exact: true }).waitFor();
-  await chooser.selectOption("emergence");
+  await tasks.filter({ hasText: "Bitki çıkış sayımı" }).click();
   await page.getByRole("button", { name: /Nesne kutusu çiz/ }).waitFor();
-  await chooser.selectOption("weed");
+  await tasks.filter({ hasText: "Yabancı ot" }).click();
 
   const map = page.locator(".vision-map canvas").first();
   await map.waitFor({ state: "visible", timeout: 18000 });

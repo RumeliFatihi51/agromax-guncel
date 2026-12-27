@@ -22,4 +22,4 @@ Her yeni ilan ve teklif 5A günlük işlem sınırını, görsel tekrar kontrol�
 
 ## Doğrulama
 
-115 sunucu ve 258 ticari test geçti. Ticari koşuda atlanan iki PostgreSQL işçi testi ayrı veritabanında geçti. Son paketteki 5B testleri eşzamanlı teklif, kapanış tekrarı, gizli zarf, kısmi teslim, pay dağıtımı, reçete maliyeti ve kapasite çakışmasını doğruladı. 1440 px, 390 px ve Windows üst şeridi dahil beş tarayıcı ve Windows kontrolü geçti. Mevcut görüntü eğitimi, işçi toparlanması, onay ve geri alma ile DINOv2-Large ve YOLO11m sentetik duman testleri geçti.
+115 sunucu ve 258 ticari test geçti. Ticari koşuda atlanan iki PostgreSQL işçi testi ayrı veritabanında geçti. Son paketteki 5B testleri eşzamanlı teklif, kapanış tekrarı, gizli zarf, kısmi teslim, pay dağıtımı, reçete maliyeti ve kapasite çakışmasını doğruladı. 1440 px, 390 px ve Windows üst şeridi dahil beş tarayıcı ve Windows kontrolü geçti. Mevcut görüntü eğitimi, işçi toparlanması, onay ve geri alma ile DINOv2-Large ve önceki nesne dedektörü sentetik duman testleri geçti.

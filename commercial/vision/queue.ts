@@ -7,7 +7,7 @@ import { visionTasks } from "../../shared/vision-tasks.js";
 import { uid } from "../organizations/service";
 import { localVisionOrigin } from "../../shared/vision-route.js";
 import { boundedRequest } from "../core/request";
-import { activeModel, change, digest, fingerprint, identifier, insert, invalid, jobData, kinds, lockOrg, property,
+import { activeModel, change, digest, fingerprint, identifier, insert, invalid, jobData, kinds, lockOrg, modelMetadata, property,
   recheckGeometry, reply, scope, verifyArtifact, writerStillAllowed, visionTask, type Job, type Row } from "./domain";
 
 const leaseMs = 120_000;
@@ -31,7 +31,7 @@ const objectMetrics = z.object({
   falsePositives: z.number().int().nonnegative(), imageCount: z.number().int().positive(),
 });
 const detectionTrain = z.object({
-  architecture: z.literal("yolo11m"), threshold: z.number().min(.01).max(.99), candidate: objectMetrics,
+  architecture: z.literal("rf-detr-small"), modelMetadata, onnxMaxDifference: z.number().min(0).max(.001), threshold: z.number().min(.01).max(.99), candidate: objectMetrics,
   validation: objectMetrics, baseline: objectMetrics, baselineKind: z.enum(["zero-count", "previous-model"]),
   testFields: z.array(z.object({ fieldId: identifier, candidate: objectMetrics })).min(1).max(40),
   accelerator: acceleration, durationMs: z.number().nonnegative(),
@@ -45,6 +45,8 @@ const results = {
   }),
   train: z.object({
     architecture: z.enum(["weed-mobilenetv3-small-rgb-v1", "dinov2-large", "dinov2-base"]),
+    modelMetadata, encoderIntegrated: z.boolean().optional(),
+    trainingMode: z.enum(["frozen", "last-block"]).optional(), bestEpoch: z.number().int().positive().optional(),
     encoderRevision: z.string().regex(/^[a-f0-9]{40}$/).optional(), encoderSha256: digest, accelerator: acceleration.optional(),
     threshold: z.number().min(0.1).max(0.9), loss: z.array(z.number().nonnegative()).min(1).max(20),
     onnxMaxDifference: z.number().min(0).max(0.0001), validation: metrics, candidate: metrics, baseline: metrics,
@@ -175,12 +177,17 @@ export async function visionWorkerRoutes(request: Request, db: CommercialDb) {
       }
     }
     const isDetection = visionTasks[visionTask(job)].engine === "detect";
-    const names = job.kind === "train" && isDetection ? ["model.pt", "model.onnx"] : outputFiles[job.kind], supplied = input.files ?? {};
+    const names = outputFiles[job.kind], supplied = input.files ?? {};
     if (Object.keys(supplied).length !== names.length || names.some(name => !supplied[name]))
       throw invalid("İşçi çıktı manifestosu eksik.");
     const files = Object.fromEntries(await Promise.all(names.map(async name =>
-      [name, await verifyArtifact(output(row, input.attempt) + "/" + name, supplied[name]!)])));
+      [name, await verifyArtifact(output(row, input.attempt) + "/" + name, supplied[name]!,
+        job.kind === "train" && name === "model.onnx" ? 1_500_000_000 : undefined)])));
     const result = (job.kind === "train" && isDetection ? detectionTrain : results[job.kind]).parse(input.result);
+    if (job.kind === "train" && "modelMetadata" in result &&
+        (result.modelMetadata.sha256 !== files["model.onnx"]?.sha256 ||
+         result.modelMetadata.architecture !== result.architecture))
+      throw invalid("Model lisans kaydı veya ağırlık özeti çıktıyla eşleşmiyor.");
     if (job.kind === "infer" && (result as z.infer<typeof results.infer>).modelId !==
         (job.manifest.model as { id: string }).id) throw invalid("Yayımlanan model sürümü uyuşmuyor.");
     const gate = job.kind !== "train" ? undefined : isDetection ?
@@ -194,6 +201,10 @@ export async function activate(db: CommercialDb, row: Row, rollback: boolean) {
   const job = jobData(row);
   if (job.kind !== "train" || job.state !== "succeeded" || !job.gate?.eligible || (rollback && !job.activatedAt))
     throw invalid("Model yayın şartlarını karşılamıyor.");
+  const metadata = modelMetadata.safeParse(job.result?.modelMetadata);
+  if (!metadata.success || metadata.data.sha256 !== job.files?.["model.onnx"]?.sha256 ||
+      metadata.data.architecture !== job.result?.architecture)
+    throw invalid("Modelin izinli kaynak ve ağırlık kaydı yok. Yeni eğitim gerekli.");
   const active = await activeModel(db, row.organizationId, job.origin, visionTask(job));
   if (active?.id === row.id) return;
   const base = job.manifest.base as { id?: string } | null;

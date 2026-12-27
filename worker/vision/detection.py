@@ -1,6 +1,7 @@
-"""YOLO11m object detection and independent COCO-style IoU sweep for one task."""
+"""RF-DETR Small object detection and independent COCO-style IoU sweep for one task."""
 from pathlib import Path
-import os
+from math import ceil
+import json
 import time
 import tempfile
 
@@ -14,8 +15,9 @@ import torch
 from dino import profile, torch_device
 from imagery import outputs, raster_state, sha256
 from model import inference, verified
+from provenance import provenance, validate_model
+from rfdetr_small import ARCHITECTURE, TILE, fit
 
-TILE = 512
 STRIDE = 384
 BOUND = 4000
 
@@ -66,15 +68,24 @@ def iou(box, boxes):
     return size / np.maximum(union, 1e-6)
 
 
+def detector_input(rgb):
+    mean = np.array([.485, .456, .406], dtype=np.float32)[None, :, None, None]
+    std = np.array([.229, .224, .225], dtype=np.float32)[None, :, None, None]
+    return (rgb[None].astype(np.float32) / 255 - mean) / std
+
+
 def predict_boxes(rgb, valid, session):
     detected = []
-    input_name = session.get_inputs()[0].name
+
     for x, y, w, h, local in tiles(rgb):
-        prediction = session.run(None, {input_name: local[None].astype(np.float32)/255})[0][0].T
-        if prediction.shape[1] != 5:
-            raise ValueError("YOLO11m başlığı bir sınıf içermeli.")
+        boxes, scores = session.run(["boxes", "scores"], {"pixels": detector_input(local)})
+        if boxes.ndim != 3 or boxes.shape[0] != 1 or boxes.shape[-1] != 4 or scores.shape != (*boxes.shape[:2], 1):
+            raise ValueError("RF-DETR tek sınıf çıktı şeması geçersiz.")
+        prediction = np.concatenate((boxes[0] * TILE, scores[0]), axis=1)
+        if not np.isfinite(prediction).all():
+            raise ValueError("RF-DETR sonlu olmayan tahmin üretti.")
         for cx, cy, width, height, score in prediction[prediction[:, 4] >= .01]:
-            if 0 <= cx < w and 0 <= cy < h and valid[y+int(cy), x+int(cx)]:
+            if width > 0 and height > 0 and 0 <= cx < w and 0 <= cy < h and valid[y+int(cy), x+int(cx)]:
                 detected.append([max(0,x+cx-width/2), max(0,y+cy-height/2),
                                  min(rgb.shape[2],x+cx+width/2), min(rgb.shape[1],y+cy+height/2), score])
     pending = np.asarray(sorted(detected, key=lambda box: box[4], reverse=True)[:BOUND]).reshape(-1, 5)
@@ -119,35 +130,37 @@ def detection_metrics(rows, threshold):
             "falsePositives": kept-hits, "imageCount": len(rows)}
 
 
-def make_yolo_data(directory, samples):
-    expected = {"train": 0, "validation": 0}
-    for split in ("train", "validation"):
-        for group in ("images", "labels"):
-            (directory / group / split).mkdir(parents=True)
-    for split, rgb, review, truth, _ in samples:
-        if split == "test":
-            continue
-        for x, y, w, h, local in tiles(rgb):
-            inspected = review[y:y+h,x:x+w]
-            # Supervise visible portions of labels at tile boundaries. Dense
-            # stands can intersect every edge and still contain valid labels.
-            clipped = np.clip(truth, [x, y, x, y], [x+w, y+h, x+w, y+h])
-            visible = ((clipped[:, 2:] - clipped[:, :2]) >= 2).all(axis=1)
-            # The reviewed footprint is explicit. Mask out unreviewed pixels.
-            local[:, :h, :w][:, ~inspected] = 0
-            if np.count_nonzero(inspected) < 32:
+def make_coco_data(directory, samples):
+    for split, partition in (("train", "train"), ("validation", "valid")):
+        target = directory / partition
+        target.mkdir(parents=True)
+        images, annotations = [], []
+        for group, rgb, review, truth, _ in samples:
+            if group != split:
                 continue
-            index = expected[split]
-            expected[split] += 1
-            Image.fromarray(np.moveaxis(local, 0, -1)).save(directory/"images"/split/f"{index}.png")
-            encoded = [f"0 {((a+c)/2-x)/TILE} {((b+d)/2-y)/TILE} {(c-a)/TILE} {(d-b)/TILE}"
-                       for a, b, c, d in clipped[visible]]
-            (directory/"labels"/split/f"{index}.txt").write_text("\n".join(encoded), encoding="ascii")
-    if not all(expected.values()):
-        raise ValueError("YOLO eğitim ve doğrulama döşemesi bulunamadı.")
-    path = directory / "dataset.yaml"
-    path.write_text(f"path: {directory.as_posix()}\ntrain: images/train\nval: images/validation\nnames: [target]\n", encoding="utf-8")
-    return path
+            for x, y, w, h, local in tiles(rgb):
+                inspected = review[y:y+h, x:x+w]
+                if np.count_nonzero(inspected) < 32:
+                    continue
+                clipped = np.clip(truth, [x, y, x, y], [x+w, y+h, x+w, y+h])
+                visible = ((clipped[:, 2:] - clipped[:, :2]) >= 2).all(axis=1)
+                local[:, :h, :w][:, ~inspected] = 0
+                index = len(images)
+                filename = f"{index}.png"
+                Image.fromarray(np.moveaxis(local, 0, -1)).save(target / filename)
+                images.append({"id": index, "file_name": filename, "width": TILE, "height": TILE})
+                for a, b, c, d in clipped[visible]:
+                    width, height = float(c-a), float(d-b)
+                    annotations.append({"id": len(annotations)+1, "image_id": index, "category_id": 1,
+                                        "bbox": [float(a-x), float(b-y), width, height],
+                                        "area": width*height, "iscrowd": 0})
+        if not images or not annotations:
+            raise ValueError("Eğitim ve doğrulama için etiketli RF-DETR döşemeleri gerekli.")
+        (target / "_annotations.coco.json").write_text(json.dumps({
+            "info": {}, "images": images, "annotations": annotations,
+            "categories": [{"id": 1, "name": "target", "supercategory": "target"}],
+        }), encoding="utf-8")
+    return directory
 
 
 def load_samples(manifest, root):
@@ -160,7 +173,7 @@ def load_samples(manifest, root):
         review &= np.any(rgb, axis=0)
         total_pixels += review.size
         if total_pixels > 12_000_000:
-            raise ValueError("YOLO eğitiminde en fazla 12 milyon kaynak pikseli işlenebilir.")
+            raise ValueError("RF-DETR eğitiminde en fazla 12 milyon kaynak pikseli işlenebilir.")
         boxes = target_boxes(rgb, review, meta, entry["features"])
         samples.append((entry["split"], rgb, review, boxes, entry["fieldId"]))
     if any(not sum(len(truth) for split, _, _, truth, _ in samples if split == group) for group in ("train","validation","test")):
@@ -168,29 +181,40 @@ def load_samples(manifest, root):
     return samples
 
 
-def train_detection(manifest, root, folder):
-    from ultralytics import YOLO
+def train_samples(samples, folder, *, epochs, seed, previous=None, root=None, batch_size=2, lr=.0003):
     started = time.perf_counter()
     device = torch_device()
-    samples = load_samples(manifest, root)
-    previous = manifest.get("base")
-    source = verified(root, previous["files"]["model.pt"]) if previous else Path(os.environ.get("AGROMAX_YOLO11M", ""))
-    if not source.is_file() or (not previous and sha256(source) != os.environ.get("AGROMAX_YOLO11M_SHA256", "")):
-        raise ValueError("YOLO11m için doğrulanmış ağırlık dosyası gerekli.")
-    with tempfile.TemporaryDirectory(prefix="agromax-yolo-") as folder_name:
-        import shutil
+    checkpoint = None
+    if previous:
+        validate_model(previous.get("modelMetadata", {}), verified(root, previous["files"]["model.onnx"]))
+        checkpoint = verified(root, previous["files"]["model.safetensors"])
+    with tempfile.TemporaryDirectory(prefix="agromax-rfdetr-") as folder_name:
         scratch = Path(folder_name)
-        model = YOLO(str(source))
-        model.train(data=str(make_yolo_data(scratch, samples)), epochs=manifest["epochs"], imgsz=TILE,
-                    batch=1 if device.type=="cuda" else 2, workers=0, device=0 if device.type=="cuda" else "cpu", freeze=10,
-                    amp=device.type=="cuda", plots=False, project=str(scratch), name="run", seed=manifest["seed"],
-                    nbs=4, optimizer="AdamW", lr0=.001, warmup_epochs=0, mosaic=.25,
-                    patience=0, verbose=False)
-        shutil.copyfile(model.trainer.best, folder/"model.pt")
-        trained = YOLO(str(folder/"model.pt"))
-        trained.export(format="onnx", imgsz=TILE, opset=17, dynamic=False, simplify=False, device="cpu")
+        data = make_coco_data(scratch / "dataset", samples)
+        delta = fit(data, folder, scratch, epochs=epochs, seed=seed, device=device, previous=checkpoint, batch_size=batch_size, lr=lr)
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     result = evaluate_detector(samples, root, folder, previous)
-    return {**result, "accelerator":profile(device), "durationMs":round((time.perf_counter()-started)*1000)}
+    onnx = folder / "model.onnx"
+    import onnxruntime as ort
+    details = {"status": "unavailable"}
+    min_vram = 0
+    if "DmlExecutionProvider" in ort.get_available_providers():
+        from gpu_probe import probe_directml
+        image = next(rgb for split,rgb,_,_,_ in samples if split == "validation")
+        try:
+            details = {"status":"measured", **probe_directml(onnx, detector_input(next(tiles(image))[-1]), repeats=6)}
+            min_vram = ceil(details["sampledPeakLocalBytes"] / 2**20) + 256
+        except (RuntimeError, OSError, ort.capi.onnxruntime_pybind11_state.Fail) as error:
+            details = {"status":"unavailable", "errorType":type(error).__name__}
+    return {**result, "accelerator": {**profile(device), "directml":details},
+            "durationMs": round((time.perf_counter()-started)*1000), "onnxMaxDifference": delta,
+            "modelMetadata": provenance(ARCHITECTURE, onnx, directml_supported=bool(min_vram), min_vram_mb=min_vram)}
+
+
+def train_detection(manifest, root, folder):
+    return train_samples(load_samples(manifest, root), folder, epochs=manifest["epochs"],
+                         seed=manifest["seed"], previous=manifest.get("base"), root=root)
 
 
 def evaluate_detector(samples, root, folder, previous):
@@ -205,49 +229,72 @@ def evaluate_detector(samples, root, folder, previous):
         return (precision >= .60 and recall >= .60, f1, -metrics["mae"])
 
     threshold = max(map(float, np.arange(.10, .651, .05)), key=calibration_rank)
+    del session
     prior = inference(verified(root, previous["files"]["model.onnx"])) if previous else None
     base_rows = [(truth,predict_boxes(rgb,review,prior) if prior else np.empty((0,5))) for split,rgb,review,truth,_ in samples if split=="test"]
     test = [(truth,pred) for split,_,truth,pred in measurements if split=="test"]
     per_field = [{"fieldId": field, "candidate": detection_metrics([(truth,pred)], threshold)}
                  for split,field,truth,pred in measurements if split=="test"]
-    return {"architecture":"yolo11m", "threshold":threshold, "candidate":detection_metrics(test,threshold),
+    return {"architecture":ARCHITECTURE, "threshold":threshold, "candidate":detection_metrics(test,threshold),
             "validation":detection_metrics(val,threshold),
             "baseline":detection_metrics(base_rows,previous["threshold"] if previous else threshold),
             "testFields":per_field, "baselineKind":"previous-model" if previous else "zero-count"}
 
 
 def infer_detection(rgb, valid, meta, root, folder, model):
-    import json
     import threading
     import onnxruntime as ort
     meter = None
     readings = []
     sample_thread = None
     stop = threading.Event()
+    from model_distribution import cached_artifact
+    metadata = validate_model(model.get("modelMetadata", {}))
+    path = cached_artifact(root, model["files"]["model.onnx"], metadata)
+    if model["modelMetadata"]["architecture"] != ARCHITECTURE:
+        raise ValueError("Nesne tespiti için RF-DETR Small modeli gerekli.")
+    started = time.perf_counter()
     if "DmlExecutionProvider" in ort.get_available_providers():
         from dxgi_meter import Meter
-        meter = Meter()
-        def sample():
-            while not stop.wait(.015):
-                try:
-                    readings.append(meter.sample())
-                except RuntimeError:
-                    break
-        sample_thread = threading.Thread(target=sample)
-        sample_thread.start()
+        try:
+            meter = Meter()
+        except (RuntimeError, OSError):
+            pass
+        if meter:
+            def sample():
+                while not stop.wait(.015):
+                    try:
+                        readings.append(meter.sample())
+                    except RuntimeError:
+                        break
+            sample_thread = threading.Thread(target=sample)
+            sample_thread.start()
+    fallback_reason = None
     try:
-        session = inference(verified(root,model["files"]["model.onnx"]), prefer_gpu=True)
+        session = inference(path, prefer_gpu=bool(meter))
         prediction = predict_boxes(rgb, valid, session)
         if meter:
             readings.append(meter.sample())
+    except (ValueError, RuntimeError, OSError, ort.capi.onnxruntime_pybind11_state.Fail) as error:
+        if not meter:
+            raise
+        # Retry the verified artifact on CPU if the driver or adapter cannot
+        # initialize or the acceleration budget is no longer available.
+        session = None
+        fallback_reason = type(error).__name__
+        session = inference(path)
+        prediction = predict_boxes(rgb, valid, session)
     finally:
         stop.set()
         if sample_thread:
             sample_thread.join()
         if meter:
             meter.close()
-    acceleration = {"device": meter.name if meter else "CPU", "peakDeviceBytes": max((v[0] for v in readings),default=None),
-                    "peakAllocatedBytes": None, "sampled": True}
+    accelerated = session.get_providers()[0] == "DmlExecutionProvider"
+    acceleration = {"device": meter.name if meter and accelerated else "CPU",
+                    "peakDeviceBytes": max((value[0] for value in readings), default=None) if accelerated else None,
+                    "peakAllocatedBytes": None, "sampled": bool(readings) and accelerated,
+                    "seconds": time.perf_counter() - started, "fallbackReason": fallback_reason}
     selected = prediction[prediction[:,4] >= model["threshold"]]
     features = []
     scores = np.zeros(valid.shape,dtype=np.float32)

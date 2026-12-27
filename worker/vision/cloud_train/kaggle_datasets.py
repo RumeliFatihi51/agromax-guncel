@@ -1,0 +1,366 @@
+"""Official, license-gated datasets for the Kaggle public-pretraining workflow.
+
+All adapters preserve source holdout membership. Unknown field, flight,
+and date metadata remain unknown; public pretraining never qualifies as
+an independently validated AgroMax field model.
+"""
+from collections import defaultdict
+from contextlib import contextmanager
+import csv
+import hashlib
+from io import BytesIO, RawIOBase, StringIO
+import json
+from pathlib import Path, PurePosixPath
+import random
+import re
+import shutil
+from zipfile import ZipFile
+
+import numpy as np
+from PIL import Image
+import requests
+
+from dataset_layout import PUBLIC_PRETRAINING, SPLITS, decode_boxes, load_dataset
+
+GFZ_ROOT = "https://doidata.gfz.de/weedsgalore_e_celikkan_2024/"
+WEED_SHA256 = "5d8395c274d990cd8fbfa728445f65c398be2b5d777bd5145eb9ae5ca4d9b68c"
+GWHD_RECORD = 5092309
+NWRD_RECORD = 21672928
+FLOOD_REPO = "https://github.com/BinaLab/FloodNet-Supervised_v1.0"
+FLOOD_README = "https://raw.githubusercontent.com/BinaLab/FloodNet-Supervised_v1.0/main/README.md"
+FLOOD_URL = "https://www.dropbox.com/scl/fo/k33qdif15ns2qv2jdxvhx/ANGaa8iPRhvlrvcKXjnmNRc?rlkey=ao2493wzl1cltonowjdbrnp7f&e=2&dl=1"
+SOURCES = {
+    "WeedsGalore": GFZ_ROOT, "GWHD2021": f"https://zenodo.org/records/{GWHD_RECORD}",
+    "FloodNet": FLOOD_REPO, "NWRD": f"https://zenodo.org/records/{NWRD_RECORD}",
+}
+CITATIONS = {
+    "WeedsGalore": "Celikkan et al., WeedsGalore, WACV 2025, arXiv:2502.13103",
+    "GWHD2021": "David et al., Global Wheat Head Dataset 2021, doi:10.5281/zenodo.5092309",
+    "FloodNet": "Rahnemoonfar et al., FloodNet, IEEE Access 2021, doi:10.1109/ACCESS.2021.3090981",
+    "NWRD": "NWRD, Zenodo record 21672928; see record for authors and attribution.",
+}
+
+
+def sha(path, algorithm="sha256"):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, algorithm).hexdigest()
+
+
+def get_text(url):
+    response = requests.get(url, timeout=35)
+    response.raise_for_status()
+    return response.text
+
+
+def zenodo_record(record, expected_name):
+    response = requests.get(f"https://zenodo.org/api/records/{record}", timeout=35)
+    response.raise_for_status()
+    data = response.json()
+    license_id = data["metadata"].get("license", {}).get("id", "").lower()
+    print(f"Zenodo {record}: license={license_id}", flush=True)
+    if license_id != "cc-by-4.0":
+        raise ValueError("Zenodo record license is missing or outside the permitted set.")
+    matches = [item for item in data["files"] if item["key"] == expected_name]
+    if len(matches) != 1:
+        raise ValueError("Published archive is missing or ambiguous.")
+    return data, matches[0]
+
+
+def fetch(url, target, checksum=None, limit=16*1024**3):
+    target = Path(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    algo, digest = checksum if checksum else (None,None)
+    if target.is_file() and algo and sha(target, algo) == digest:
+        return target
+    temporary = target.with_suffix(target.suffix+".part")
+    try:
+        with requests.get(url,stream=True,timeout=(20,90)) as response:
+            response.raise_for_status()
+            if response.headers.get("Content-Type","").startswith("text/html"):
+                raise ValueError("Source returned HTML instead of the requested archive.")
+            size = int(response.headers.get("Content-Length","0"))
+            if size > limit or (size and shutil.disk_usage(target.parent).free < size + 512*1024**2):
+                raise ValueError("Insufficient local disk budget for this archive.")
+            written = 0
+            with temporary.open("wb") as out:
+                for chunk in response.iter_content(1024*1024):
+                    written += len(chunk)
+                    if written > limit:
+                        raise ValueError("Archive exceeds configured size limit.")
+                    out.write(chunk)
+        if not written or (size and written != size) or (algo and sha(temporary,algo) != digest):
+            raise ValueError("Archive size/checksum mismatch.")
+        temporary.replace(target)
+        return target
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+class RangeArchive(RawIOBase):
+    """Read only selected members of the 10 GB official GWHD ZIP.
+
+    ZIP member CRC32 is checked by ZipFile. Entire-file MD5 is recorded
+    as published but cannot be verified for a partial download.
+    """
+    def __init__(self,url,size):
+        self.url,self.size,self.position=url,size,0
+        self.http=requests.Session()
+
+    def seekable(self): return True
+    def tell(self): return self.position
+    def seek(self,offset,whence=0):
+        self.position=(0,self.position,self.size)[whence]+offset
+        if self.position < 0:
+            raise OSError("Negative ZIP offset.")
+        return self.position
+
+    def read(self,size=-1):
+        size=min(self.size-self.position, size if size >= 0 else self.size)
+        if size <= 0:
+            return b""
+        if size > 128*1024**2:
+            raise ValueError("Remote ZIP member exceeds read limit.")
+        start,end=self.position,self.position+size-1
+        with self.http.get(self.url,headers={"Range":f"bytes={start}-{end}","Accept-Encoding":"identity"},
+                           stream=True,timeout=(15,90)) as response:
+            if response.status_code != 206 or response.headers.get("Content-Range") != f"bytes {start}-{end}/{self.size}":
+                raise OSError("Source does not support verified ZIP ranges; supply official archive locally.")
+            data=response.content
+        if len(data)!=size:
+            raise OSError("Incomplete ZIP range.")
+        self.position+=size
+        return data
+
+    def close(self):
+        self.http.close()
+        super().close()
+
+
+def member(zip_file,name,limit=32*1024**2):
+    info=zip_file.getinfo(name)
+    if info.file_size > limit:
+        raise ValueError("Unexpected oversized source member.")
+    return zip_file.read(info)
+
+
+def matching_member(z, suffix):
+    found=[name for name in z.namelist() if name.lower().endswith(suffix.lower()) and not name.endswith("/")]
+    if len(found)!=1:
+        raise ValueError(f"Expected unique archive member {suffix}, got {len(found)}.")
+    return found[0]
+
+
+def choose(rows,limit,seed):
+    """Deterministic source-group-balanced sample, never using label quality to rank."""
+    groups=defaultdict(list)
+    for row in rows:
+        groups[row["split_group"]].append(row)
+    rng=random.Random(seed)
+    for group in groups.values():
+        rng.shuffle(group)
+    keys=sorted(groups)
+    picked=[]
+    while keys and len(picked)<limit:
+        for key in keys[:]:
+            if len(picked)>=limit: break
+            picked.append(groups[key].pop())
+            if not groups[key]: keys.remove(key)
+    return picked
+
+
+def manifest(folder,dataset,rows,limitations,evidence):
+    task,license_id=PUBLIC_PRETRAINING[dataset]
+    result={"task":task,"format":"folders","dataset_id":dataset,"scope":"public_pretraining",
+            "license":license_id,"source":SOURCES[dataset],"citation":CITATIONS[dataset],
+            "limitations":limitations,"source_evidence":evidence,"samples":rows}
+    path=folder/"dataset.json"
+    path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+    parts=load_dataset(path,task)
+    print(dataset,{key:len(value) for key,value in parts.items()},flush=True)
+    return path
+
+
+def row_meta(split,group,field,flight,captured):
+    return {"split":split,"source_split":split,"split_group":group,"field_group":field,
+            "flight_group":flight,"captured_on":captured}
+
+
+def write_pair(folder,index,rgb,mask,row):
+    folder.mkdir(parents=True,exist_ok=True)
+    if rgb.size!=mask.size:
+        raise ValueError("Image and label dimensions differ.")
+    row=dict(row)
+    row["image"]=f"rgb-{index}.png"
+    row["mask"]=f"mask-{index}.png"
+    rgb.convert("RGB").save(folder/row["image"])
+    mask.save(folder/row["mask"])
+    return row
+
+
+def prepare_weeds(cache,folder,limits,seed):
+    readme=get_text(GFZ_ROOT+"README.md")
+    if "CC BY 4.0" not in readme:
+        raise ValueError("WeedsGalore CC BY 4.0 source statement changed.")
+    archive=fetch(GFZ_ROOT+"weedsgalore-dataset.zip",cache/"weedsgalore.zip",("sha256",WEED_SHA256))
+    rows=[]
+    with ZipFile(archive) as z:
+        for split,source in zip(SPLITS,("train","val","test")):
+            names=member(z,matching_member(z,f"/splits/{source}.txt")).decode().splitlines()
+            selected=choose([dict(row_meta(split,"official-spatial-"+split,"GFZ maize study field",
+                                            stem[:10],stem[:10]),stem=stem)
+                             for stem in names if re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d+",stem)],limits[split],seed)
+            for item in selected:
+                stem=item.pop("stem")
+                arrays=[np.asarray(Image.open(BytesIO(member(z,matching_member(z,f"/images/{stem}_{band}.png"))))) for band in "RGB"]
+                raw=np.stack(arrays,axis=-1)
+                low,high=8000,50000
+                rgb=Image.fromarray(np.rint(np.clip((raw.astype(np.float32)-low)/(high-low),0,1)*255).astype(np.uint8))
+                label=np.asarray(Image.open(BytesIO(member(z,matching_member(z,f"/semantics/{stem}.png")))))
+                if label.ndim!=2 or not set(np.unique(label)).issubset({0,1,2,3,4,5,255}):
+                    raise ValueError("Unexpected WeedsGalore semantic codes.")
+                mask=Image.fromarray(np.where(label==255,255,label>=2).astype(np.uint8))
+                rows.append(write_pair(folder,len(rows),rgb,mask,item))
+    return manifest(folder,"WeedsGalore",rows,["Official spatial partitions in one study field; acquisition dates overlap. Independent farm and later-season validation required."],
+                    {"archive_sha256":sha(archive),"partition":"GFZ official spatial list","rgb_stretch":[8000,50000]})
+
+
+def gwhd_boxes(text):
+    if text.strip().lower() in ("no_box",""): return []
+    output=[]
+    for value in text.split(";"):
+        a,b,c,d=map(float,value.split())
+        if c<=a or d<=b:
+            raise ValueError("Invalid GWHD XYXY box.")
+        output.append([a,b,c-a,d-b])
+    return output
+
+
+@contextmanager
+def official_gwhd(cache,meta,archive_path=None):
+    if archive_path:
+        path=Path(archive_path)
+        algo,digest=meta["checksum"].split(":")
+        if sha(path,algo)!=digest: raise ValueError("GWHD archive checksum mismatch.")
+        with ZipFile(path) as z: yield z,"full-archive-checksum"
+    else:
+        url=f"https://zenodo.org/records/{GWHD_RECORD}/files/{meta['key']}?download=1"
+        with RangeArchive(url,meta["size"]) as remote, ZipFile(remote) as z:
+            yield z,"range-and-member-crc32"
+
+
+def prepare_gwhd(cache,folder,limits,seed,archive_path=None):
+    _,meta=zenodo_record(GWHD_RECORD,"gwhd_2021.zip")
+    rows=[];folder.mkdir(parents=True,exist_ok=True)
+    with official_gwhd(cache,meta,archive_path) as (z,verification):
+        metadata=csv.DictReader(StringIO(member(z,matching_member(z,"/metadata_dataset.csv")).decode("utf-8-sig")),delimiter=";")
+        sites={row["name"]:row for row in metadata}
+        all_rows={}
+        for split,source in zip(SPLITS,("train","val","test")):
+            reader=csv.DictReader(StringIO(member(z,matching_member(z,f"/competition_{source}.csv")).decode("utf-8-sig")))
+            group=[]
+            for entry in reader:
+                domain=entry["domain"]
+                site=sites.get(domain,{})
+                location=site.get("location")
+                # Domain is an actual measurement session. Site is available for most entries.
+                item=row_meta(split,domain,location,domain,None)
+                group.append(dict(item,filename=entry["image_name"],boxes=gwhd_boxes(entry["BoxesString"])))
+            all_rows[split]=group
+        # Maintain entire published domain groups; drop any site repeated across partitions.
+        taken=set()
+        for split in reversed(SPLITS):
+            candidates=[r for r in all_rows[split] if not r["field_group"] or r["field_group"] not in taken]
+            all_rows[split]=candidates
+            taken.update(r["field_group"] for r in candidates if r["field_group"])
+        for split in SPLITS:
+            for item in choose(all_rows[split],limits[split],seed):
+                filename=item.pop("filename")
+                raw=member(z,matching_member(z,"/images/"+PurePosixPath(filename).name))
+                image=Image.open(BytesIO(raw)).convert("RGB")
+                decode_boxes(item["boxes"],np.asarray(image).transpose(2,0,1))
+                item["image"]=f"rgb-{len(rows)}.png"
+                image.save(folder/item["image"])
+                rows.append(item)
+    return manifest(folder,"GWHD2021",rows,["Wheat head detection only; not seedling emergence.","Official domains retained, overlapping known sites removed, per-image acquisition dates absent in archive."],
+                    {"published_checksum":meta["checksum"],"archive_verification":verification,"box_format":"XYWH from source XYXY"})
+
+
+def split_from_path(name):
+    components=[p.lower() for p in PurePosixPath(name).parts]
+    for split,aliases in (("validation",("val","valid","validation")),("train",("train",)),("test",("test",))):
+        if any(any(p==alias or p.startswith(alias+"_") or p.startswith(alias+"-") for alias in aliases) for p in components[:-1]):
+            return split
+    return None
+
+
+def paired_members(z):
+    """FloodNet official folder structures have separate image and label directories."""
+    images,labels={},{}
+    for name in z.namelist():
+        path=PurePosixPath(name)
+        split=split_from_path(name)
+        if not split or path.suffix.lower() not in (".jpg",".jpeg",".png",".tif",".tiff"):
+            continue
+        parent="/".join(path.parts[:-1]).lower()
+        is_label=any(x in parent for x in ("label","mask","groundtruth","ground_truth"))
+        key=(split,re.sub(r"(_lab|_label|_mask)$","",path.stem.lower()))
+        target=labels if is_label else images
+        if key in target: raise ValueError("Ambiguous source image/label pair.")
+        target[key]=name
+    return [(key,images[key],labels[key]) for key in sorted(images.keys() & labels.keys())]
+
+
+def prepare_flood(cache,folder,limits,seed,archive_path=None):
+    readme=get_text(FLOOD_README)
+    if "cdla.io/permissive-1-0/" not in readme:
+        raise ValueError("FloodNet's official data license is not confirmed.")
+    archive=Path(archive_path) if archive_path else fetch(FLOOD_URL,cache/"floodnet.zip",limit=16*1024**3)
+    rows=[]
+    with ZipFile(archive) as z:
+        pairs=paired_members(z)
+        for split in SPLITS:
+            candidates=[dict(row_meta(split,"FloodNet-official-"+split,"Hurricane Harvey study area",None,None),image_member=i,mask_member=m)
+                        for (partition,_),i,m in pairs if partition==split]
+            if not candidates:
+                raise ValueError(f"FloodNet official supervised {split} image/mask pairs missing. Supply the original labelled archive.")
+            for item in choose(candidates,limits[split],seed):
+                image=Image.open(BytesIO(member(z,item.pop("image_member")))).convert("RGB")
+                raw=Image.open(BytesIO(member(z,item.pop("mask_member"))))
+                labels=np.asarray(raw)
+                if labels.ndim!=2 or not set(np.unique(labels)).issubset(set(range(10))|{255}):
+                    raise ValueError("Unexpected FloodNet labels.")
+                # Classes 1/3 flooded built environment, 5 surface water.
+                mask=Image.fromarray(np.where(labels==255,255,np.isin(labels,[1,3,5])).astype(np.uint8))
+                if mask.size!=image.size: raise ValueError("FloodNet label dimensions differ.")
+                rows.append(write_pair(folder,len(rows),image.resize((512,512),Image.Resampling.BILINEAR),
+                                       mask.resize((512,512),Image.Resampling.NEAREST),item))
+    return manifest(folder,"FloodNet",rows,["Flooded infrastructure and surface-water proxy; not validated agricultural inundation.",
+                  "One disaster event; per-image acquisition date and flight identity unavailable. Official split only."],
+                    {"archive_sha256":sha(archive),"positive_classes":[1,3,5],"license_reference":FLOOD_README})
+
+
+def prepare_rust(cache,folder,limits,seed,allow=False):
+    data,meta=zenodo_record(NWRD_RECORD,"NWRD.zip")
+    if not allow:
+        print("NWRD download disabled; set ALLOW_NWRD=True after reviewing the source record.",flush=True)
+        return None
+    algo,digest=meta["checksum"].split(":")
+    archive=fetch(f"https://zenodo.org/records/{NWRD_RECORD}/files/NWRD.zip?download=1", cache/"nwrd.zip",(algo,digest))
+    from wheat_rust_benchmark import pairs,read
+    rows=[]
+    with ZipFile(archive) as z:
+        folders=pairs(z)
+        keys=sorted(folders["train"])
+        random.Random(seed).shuffle(keys)
+        cut=max(1, len(keys)//5)
+        source_splits={"train":keys[cut:],"validation":keys[:cut],"test":sorted(folders["test"])}
+        for split,keys in source_splits.items():
+            for key in keys[:limits[split]]:
+                source="test" if split=="test" else "train"
+                decoded=read(z,folders[source][key])
+                if decoded is None: continue
+                rgb,mask,_=decoded
+                item=row_meta(split,"NWRD-image-"+key,None,None,None)
+                rows.append(write_pair(folder,len(rows),Image.fromarray(rgb.transpose(1,2,0)),Image.fromarray(mask),item))
+    return manifest(folder,"NWRD",rows,["Ground-level rust images; source train used for train/validation, original test retained. Farm and flight metadata missing."],
+                    {"archive_checksum":meta["checksum"],"title":data["metadata"].get("title")})

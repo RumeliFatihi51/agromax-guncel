@@ -16,7 +16,9 @@ import rasterio
 from rasterio.transform import from_bounds
 import torch
 
-from detection import TILE, evaluate_detector, infer_detection, load_samples, train_detection
+from provenance import provenance as model_provenance
+from rfdetr_small import ARCHITECTURE, TILE
+from detection import evaluate_detector, infer_detection, load_samples, train_detection
 from imagery import raster_state, sha256
 
 DATASET = "Project-AgML/maize_seedling_msdd_detection"
@@ -105,6 +107,7 @@ def prepare(root, index, row, image, crop_width=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("report", type=Path)
+    parser.add_argument("--epochs", type=int)
     parser.add_argument("--extended", action="store_true")
     parser.add_argument("--detail", action="store_true")
     parser.add_argument("--artifacts", type=Path)
@@ -114,7 +117,7 @@ def main():
     args = parser.parse_args()
     torch.set_num_threads(5)
     partitions = EXTENDED_ROWS if args.extended else ROWS
-    epochs = 16 if args.multiscale else 20 if args.detail else 16 if args.extended else 3
+    epochs = args.epochs or (16 if args.multiscale else 20 if args.detail else 16 if args.extended else 3)
     expected = {index: split for split, indices in partitions.items() for index in indices}
     with TemporaryDirectory(prefix="agromax-msdd-") as name, ThreadPoolExecutor(max_workers=2) as pool:
         root = Path(name).resolve()
@@ -146,6 +149,7 @@ def main():
         rgb, valid, meta = raster_state(root / sample["image"]["key"], sample["parcel"])
         metrics = infer_detection(rgb, valid, meta, root, folder, {
             "threshold": result["threshold"],
+            "modelMetadata": model_provenance(ARCHITECTURE, folder / "model.onnx"),
             "files": {"model.onnx": {"key": "model/model.onnx", "sha256": sha256(folder / "model.onnx")}},
         })
         report = {"dataset": DATASET, "scope": "Annotated objects per resized UAV image. Double or triple "
@@ -157,7 +161,7 @@ def main():
             from shutil import copyfile
             args.artifacts.mkdir(parents=True, exist_ok=True)
             report["artifacts"] = {}
-            for filename in ("model.pt", "model.onnx"):
+            for filename in ("model.safetensors", "model.onnx"):
                 target = args.artifacts / filename
                 copyfile(folder / filename, target)
                 report["artifacts"][filename] = sha256(target)
