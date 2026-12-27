@@ -127,7 +127,22 @@ test("workbench controls and workspaces fit at production widths",async({page,ba
         const progress=page.locator(".notification-progress");
         if(await progress.count())expect(await progress.innerText()).not.toMatch(/\d+okunmamış/);
       }
-      if(route==="application-center")await expect(page.locator("#main-content")).not.toContainText("criticalMemory:");
+      if(route==="contradictions"){
+        const labels=page.locator(".px-checks article div > small:first-child");
+        await expect(labels.first()).toBeVisible();
+        for(const label of await labels.all()){
+          const hasSpace=await label.evaluate(node=>node.nextSibling?.nodeType===Node.TEXT_NODE&&
+            /\s/.test(node.nextSibling.textContent??"")&&node.nextElementSibling?.tagName==="STRONG");
+          expect(hasSpace).toBe(true);
+        }
+      }
+      if(route==="application-center"){
+        await expect(page.locator("#main-content")).not.toContainText("criticalMemory:");
+        const caption=page.locator(".application-zone-caption").first();
+        await expect(caption).toBeVisible();
+        const captionBox=await caption.boundingBox(),frame=await caption.locator("..").boundingBox();
+        expect(captionBox&&frame&&captionBox.y>=frame.y+5).toBeTruthy();
+      }
       if(route==="calibration")await expect(page.locator(".photoreal-terrain[data-scene-state='loading']")).toHaveCount(0,{timeout:20000});
       await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
       const metrics=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,title:document.querySelector("#main-content h1")?.textContent??"",text:document.querySelector<HTMLElement>("#main-content")?.innerText.slice(0,320)}));
