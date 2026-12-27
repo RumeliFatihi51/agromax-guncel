@@ -26,6 +26,8 @@ export default function FieldsWorkspace({
   createRequest = 0,
   onCreateHandled,
   focusField = null,
+  atlasField = null,
+  onAtlasField,
   selectedMetric,
   onSelectField,
   onSelectMetric,
@@ -46,7 +48,7 @@ export default function FieldsWorkspace({
   customAnalysis = true,
 }) {
   const [view, setView] = useState(() => window.matchMedia("(max-width: 640px)").matches ? "map" : "atlas"),
-    [atlasSelection, setAtlasSelection] = useState(""),
+    [atlasSelection, setAtlasSelection] = useState(atlasField||""),
     [editing, setEditing] = useState(null),
     [editSession, setEditSession] = useState(0),
     [draftGeometry, setDraftGeometry] = useState(null),
@@ -63,6 +65,8 @@ export default function FieldsWorkspace({
       onCreateHandled?.();
     }
   }, [createRequest]);
+  useEffect(()=>{if(atlasField)setAtlasSelection(atlasField);},[atlasField]);
+  useEffect(()=>{if(!focusField&&atlasSelection)onAtlasField?.(atlasSelection);},[focusField,atlasSelection,onAtlasField]);
   const setSelected = (id) => onSelectField(id || "");
   useEffect(() => {
     let active = true;

@@ -13,7 +13,7 @@ test("NASA layers and catalog are separate from existing parcel analysis", async
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await page.goto("/#satellite");
   const sources = page.getByRole("region", { name: "Kullanılan uydular" });
   await expect(sources.getByRole("button", { name: /ECOSTRESS · Yüzey sıcaklığı/ })).toBeVisible();

@@ -1,3 +1,6 @@
+import ChoiceRail from "../../components/ui/ChoiceRail";
+import FileIntake from "../../components/ui/FileIntake";
+import { formatTry } from "../../i18n/currency.js";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { CalendarDays, ClipboardCheck, Radio, Sparkles, MapPin, CloudRain, ArrowUpRight, WifiOff } from "lucide-react";
 import { api } from "../../api";
@@ -18,7 +21,7 @@ const time = n => String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padS
 const minute = str => Number(str.slice(0,2))*60+Number(str.slice(3,5));
 const id = () => crypto.randomUUID().replaceAll("-","");
 const number = (data,key) => data.get(key)===""?null:Number(data.get(key));
-const show = (value,unit) => value==null?"—":Number(value).toLocaleString(undefined,{maximumFractionDigits:2})+" "+unit;
+const show = (value,unit) => value==null?"—":unit==="₺"?formatTry(Number(value)):Number(value).toLocaleString(undefined,{maximumFractionDigits:2})+" "+unit;
 const slotLabel = slot => slot.day+" · "+time(slot.start);
 
 async function jpeg(file) {
@@ -55,7 +58,9 @@ function DraftForm({board,field,study,earthRun,workType,create,busy,editing}) {
       <label className="ops-span">{t("İş adı")}<input name="title" maxLength={150} required defaultValue={initial?.title??(earthRun?t("Tarla Ağı saha kontrolü"):study?t("Discovery saha ölçümü"):"")}/></label>
       <label>{t("Parsel")}<select name="field" defaultValue={editing?.field_id||field||board.fields[0]?.id} disabled={!!editing} required>{board.fields.filter(item=>!(study||earthRun)||item.id===field).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <label>{t("İş türü")}<select name="kind" defaultValue={initial?.kind}>{Object.entries(kinds).map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}</select></label>
-      <label>{t("Öncelik")}<select name="priority" defaultValue={initial?.priority??(study?"3":"2")}><option value="3">{t("Yüksek")}</option><option value="2">{t("Normal")}</option><option value="1">{t("Düşük")}</option></select></label>
+      <ChoiceRail label={t("Öncelik")} name="priority" defaultValue={String(initial?.priority??(study?"3":"2"))}
+        options={[{id:"1",label:t("Düşük")},{id:"2",label:t("Normal")},{id:"3",label:t("Yüksek")}]}/>
+
       <label>{t("Plan günü")}<input type="date" name="day" required defaultValue={initial?.day??board.today} min={board.today}/></label>
       <label>{t("Başlangıç")}<input type="time" name="start" required min="06:00" max="19:00" defaultValue={initial?time(initial.start):"09:00"}/></label>
       <label>{t("Süre (dk)")}<input type="number" name="minutes" required min="15" max="600" defaultValue={initial?.minutes??60}/></label>
@@ -91,10 +96,10 @@ function ObservationForm({today,onSave,busy}) {
       <label>{t("Gerçek maliyet (₺)")}<input type="number" name="cost" min="0" step=".01"/></label>
       <label>{t("Toprak nemi (%)")}<input type="number" name="moisture" min="0" max="100" step=".1"/></label>
       <label>{t("Derinlik (cm)")}<input type="number" name="depth" min="1" max="300" step=".1"/></label>
-      <label>{t("Konum kontrol edildi")}<input type="checkbox" name="site"/></label>
-      <label>{t("Ölçüm alındı")}<input type="checkbox" name="measurement"/></label>
+      <label className="workflow-confirm"><input type="checkbox" name="site"/>{t("Konum kontrol edildi")}</label>
+      <label className="workflow-confirm"><input type="checkbox" name="measurement"/>{t("Ölçüm alındı")}</label>
       <label className="ops-span">{t("Saha gözlemi")}<textarea name="observation" minLength={8} maxLength={750} required rows={3}/></label>
-      <label className="ops-span">{t("Saha fotoğrafı")}<input type="file" name="photo" accept="image/*"/></label>
+      <FileIntake className="ops-span" label={t("Saha fotoğrafı")} hint={t("Saha fotoğrafını seç")} kind="image" name="photo" accept="image/*"/>
     </div>
     <button className="primary" disabled={busy}>{t("Saha sonucunu kaydet")}</button>
   </form>;

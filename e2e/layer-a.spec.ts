@@ -1,0 +1,45 @@
+import {expect,test} from "@playwright/test";
+import {mkdirSync} from "node:fs";
+const root=process.env.AGROMAX_UI_EVIDENCE_DIR??"outputs/AgroMax-2027-Katman-A-Kanit/browser";
+test("Katman A command controls and data-bound views",async({page,baseURL},info)=>{
+ test.setTimeout(180000);
+ mkdirSync(root,{recursive:true});
+ const field="e".repeat(32);
+ await page.setViewportSize(info.project.name==="mobile"?{width:390,height:844}:{width:1440,height:900});
+ await page.context().addCookies(process.env.AGROMAX_BROWSER_UPGRADE_COOKIE!.split("; ").map(pair=>{const i=pair.indexOf("=");return {name:pair.slice(0,i),value:pair.slice(i+1),url:baseURL!};}));
+ await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
+ async function route(id:string){await page.goto("/#"+id+"?field="+field);await expect(page.locator(".studio-page-"+id)).toBeVisible();await expect(page.locator(".studio-module-loading,.studio-skeleton")).toHaveCount(0);}
+ async function shot(name:string){await page.screenshot({path:root+"/"+info.project.name+"-interaction-"+name+".png",animations:"disabled"});}
+ await route("overview");
+ await page.keyboard.press("Control+k");
+ await expect(page.getByRole("dialog")).toBeVisible();
+ const input=page.getByRole("searchbox");
+ await input.fill("hava");
+ await input.press("ArrowDown");
+ await expect(page.locator(".agromax-directory-item[data-active=true]")).toHaveCount(1);
+ await shot("palette");
+ await input.press("Escape");await expect(page.getByRole("dialog")).toHaveCount(0);
+ await route("physics-twin");
+ await page.locator("#main-content").focus();
+ await page.keyboard.press("f");
+ await expect(page.locator(".studio-page-physics-twin")).toHaveAttribute("data-zen","true");
+ await page.keyboard.press("Escape");
+ await expect(page.locator(".studio-page-physics-twin")).toHaveAttribute("data-zen","false");
+ await route("health-watch");
+ await page.getByRole("button",{name:"Hava takibi"}).click();
+ await page.getByRole("button",{name:"Hava provası"}).click();
+ const hour=page.getByRole("slider",{name:"Tahmin saati"});
+ await expect(hour).toHaveValue("0");
+ await hour.focus();await hour.press("ArrowRight");await expect(hour).toHaveValue("1");
+ await expect(page.locator(".la-weather-vector .photoreal-terrain")).toBeVisible();
+ await page.locator(".la-weather-vector").scrollIntoViewIfNeeded();
+ await shot("wind-streams");
+ await route("solar");
+ await expect(page.locator(".la-waterfall")).toBeVisible({timeout:45000});
+ const timeline=page.getByRole("slider",{name:"Saati incele"});
+ await timeline.focus();await timeline.press("ArrowRight");await expect(timeline).toHaveValue("1");
+ await page.locator(".la-waterfall").scrollIntoViewIfNeeded();await shot("solar-waterfall");
+ await route("assistant");
+ await expect(page.locator(".la-filiz-flow ol li")).toHaveCount(4,{timeout:45000});
+ await page.locator(".la-filiz-flow").scrollIntoViewIfNeeded();await shot("filiz-chain");
+});

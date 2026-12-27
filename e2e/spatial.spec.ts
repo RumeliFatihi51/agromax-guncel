@@ -20,7 +20,7 @@ test("existing-account owners can start standard parcel analysis without commerc
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await page.goto("/#fields?field=" + id);
   const update = page.getByRole("button", { name: "Uydu verilerini güncelle", exact: true });
   await expect(update).toBeEnabled();
@@ -49,7 +49,7 @@ test("3D geometry, numeric Sentinel layers and dated comparisons work through th
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   const savedObservation = await page.request.post("/api/platform/records", { data: {
     fieldId: id, kind: "observation", name: "EXPLICIT TEST GPS OBSERVATION " + info.project.name,
     payload: { observedAt: "2026-10-31", category: "soil", notes: "Isolated point fixture.", coordinate: [27.5005, 38.5005] },
@@ -170,7 +170,7 @@ test("revision-bound prescription zones are saved, validated and selectable in 3
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await page.route("https://api.mapbox.com/**", route => route.abort());
   await page.route("https://s3.amazonaws.com/elevation-tiles-prod/**", route => route.abort());
   const id = (info.project.name === "desktop" ? "a" : "b").repeat(32);

@@ -1,3 +1,5 @@
+import { Tractor, Navigation, RadioTower, Droplets, Truck, Clock3, Sprout, Ruler, BatteryCharging } from "lucide-react";
+import ChoiceRail from "../../components/ui/ChoiceRail";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import {useEffect,useState} from "react";
 import {api,apiBinary} from "../../api";
@@ -43,12 +45,13 @@ function AssetEditor({fields,asset,onSave,busy}){
     }
     const values=Object.fromEntries(measures.map(([key])=>[key,key==="transit"&&kind==="pivot"?0:number(f,key)]));
     onSave({...(asset?{id:asset.id,expected:asset.version}:{}),data:{...values,kind,name:f.get("name"),energyUnit:f.get("energyUnit"),
-      fields:picked,enabled:f.has("enabled")}});
+      fields:picked,availability:f.get("availability"),enabled:f.has("enabled")&&f.get("availability")==="available"}});
   }}>
     <div className="fleet-grid">
       <label>{t("Araç adı","Vehicle name")}<input name="name" minLength={2} maxLength={80} required defaultValue={asset?.name}/></label>
-      <label>{t("Araç türü","Vehicle type")}<select value={kind} onChange={event=>setKind(event.target.value)}>
-        {Object.keys(kinds).map(x=><option key={x} value={x}>{ktitle(x)}</option>)}</select></label>
+      <ChoiceRail label={t("Araç türü","Vehicle type")} value={kind} onChange={setKind}
+        options={Object.keys(kinds).map(id=>({id,label:ktitle(id),icon:vehicleIcons[id]}))}/>
+
       <label>{t("Enerji birimi","Energy unit")}<select name="energyUnit" defaultValue={asset?.energyUnit??"L"}><option>L</option><option>kWh</option></select></label>
       <label>{t("İzinli parseller","Authorized parcels")}
         <select name="fields" key={kind==="pivot"?"single":"multiple"} multiple={kind!=="pivot"} required={kind==="pivot"}
@@ -59,7 +62,7 @@ function AssetEditor({fields,asset,onSave,busy}){
     </div>
     <div className="fleet-grid">{measures.map(([key,tr,en,value,min,max,step])=><Num name={key} key={key} label={t(tr,en)}
       value={asset?.[key]??value} {...{min,max,step}} disabled={key==="transit"&&kind==="pivot"}/>)}</div>
-    <label className="fleet-check"><input type="checkbox" name="enabled" defaultChecked={asset?.enabled??true}/>
+    <label>Uygunluk<select name="availability" defaultValue={asset?.availability??"available"}><option value="available">Kullanılabilir</option><option value="maintenance">Bakımda</option><option value="fault">Arızalı</option></select></label><label className="fleet-check"><input type="checkbox" name="enabled" defaultChecked={asset?.enabled??true}/>
       {t("Araç planlamaya açık","Available for planning")}</label>
     <button className="primary" disabled={busy}>{t("Aracı kaydet","Save vehicle")}</button>
   </form>;
@@ -179,6 +182,28 @@ async function download(url,name){
   const blob=await apiBinary(url),link=document.createElement("a");
   const file=URL.createObjectURL(blob);link.href=file;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(file),3000);
 }
+const vehicleIcons={survey_drone:Navigation,spray_drone:RadioTower,tractor:Tractor,rover:Truck,pivot:Droplets};
+const availabilityLabels={available:["Kullanılabilir","Available"],maintenance:["Bakımda","Maintenance"],fault:["Arızalı","Fault"]};
+const fleetNumber=value=>Number(value??0).toLocaleString(getLocale(),{maximumFractionDigits:2});
+function VehicleCard({asset:a,edit}) {
+  const Icon=vehicleIcons[a.kind]??Truck;
+  const format=(value,unit)=>fleetNumber(value)+" "+unit;
+  const payload=a.kind==="survey_drone"?[BatteryCharging,t("Enerji kapasitesi","Energy capacity"),format(a.energyCapacity,a.energyUnit)]:
+    a.kind==="spray_drone"?[Droplets,t("Sıvı tankı","Liquid tank"),format(a.liquidTank,"L")]:
+    a.kind==="pivot"?[Droplets,t("Su debisi","Water flow"),format(a.waterFlow,"m³/sa")]:
+    a.kind==="tractor"?[Sprout,t("Sıvı uygulama debisi","Application flow"),format(a.liquidFlow,"L/sa")]:
+    [Ruler,t("Hava rüzgâr sınırı","Wind limit"),format(a.maxWind,"m/sn")];
+  const rows=[[Ruler,t("İş kapasitesi","Work rate"),format(a.areaPerHour,"ha/sa")],payload,[Clock3,t("Servis süresi","Service time"),format(a.service,"dk")]];
+  return <article className="fleet-vehicle-card" data-kind={a.kind}>
+    <div className="fleet-asset-top"><span className="fleet-asset-icon"><Icon size={28} strokeWidth={1.6}/></span>
+      <div><small>{ktitle(a.kind)}</small><strong>{a.name}</strong></div>
+      <span className="fleet-asset-state" data-active={a.enabled&&a.availability==="available"}>{a.enabled?t(...(availabilityLabels[a.availability]??availabilityLabels.available)):t("Devre dışı","Disabled")}</span>
+    </div>
+    <dl>{rows.map(([Symbol,label,value])=><div key={label}><dt><Symbol size={14} aria-hidden="true"/>{label}</dt><dd>{value}</dd></div>)}</dl>
+    {edit&&<button type="button" className="text-button" onClick={edit}>{t("Düzenle","Edit")}</button>}
+  </article>;
+}
+
 export default function FleetDesk({fields,location}){
   const choices=fields.filter(f=>f.geometry&&(!f.demo || canShowDesktopDemoArchive())),preferred=choices.find(f=>f.id===location.field)?.id??choices[0]?.id;
   const [data,setData]=useState(null),[selected,select]=useState(null),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -202,11 +227,9 @@ export default function FleetDesk({fields,location}){
     {data&&<>
       <section className="fleet-sheet fleet-inventory">
         <header><h2>{t("Filo envanteri","Fleet inventory")}</h2><p>{data.assets.filter(x=>x.enabled).length} {t("planlanabilir araç","available vehicles")}</p></header>
-        <div className="fleet-cards">{data.assets.map(a=><article key={a.id}>
-          <strong>{a.name}</strong><span>{ktitle(a.kind)} · {a.areaPerHour} ha/sa</span>
-          <span>{a.energyCapacity} {a.energyUnit} · {a.service} dk</span>
-          {data.canManage&&<button type="button" className="text-button" onClick={()=>setEdit(a)}>{t("Düzenle","Edit")}</button>}
-        </article>)}</div>
+        <div className="fleet-capacity-summary"><div><b>{data.assets.length}</b><span>{t("Kayıtlı araç","Registered vehicles")}</span></div><div><b>{data.assets.filter(a=>a.enabled).length}</b><span>{t("Etkin araç","Active vehicles")}</span></div><div><b>{data.items.length}</b><span>{t("Kayıtlı plan","Saved plans")}</span></div></div>
+        {!data.assets.length&&<div className="fleet-empty-inventory"><figure className="fleet-editorial-photo"><img src="/visuals/workspace-quality/fleet.webp" alt={t("Temsili tarım makinesi","Illustrative farm vehicle")}/><figcaption>{t("Temsili görsel","Illustration")}</figcaption></figure><div><h3>{t("Filo envanterini oluştur","Build your fleet inventory")}</h3><p>{t("Tanımladığın araçların iş kapasitesi, dolum süreleri ve çalışma sınırları görev planlayıcısında kullanılır.","The work rate, replenishment interval and operating limits of registered vehicles feed the mission planner.")}</p></div></div>}
+        <div className="fleet-cards">{data.assets.map(asset=><VehicleCard key={asset.id} asset={asset} edit={data.canManage?()=>setEdit(asset):null}/>)}</div>
         {data.canManage&&<details open={edit?true:undefined} onToggle={event=>{if(!event.currentTarget.open)setEdit(null);}}>
           <summary>{t("Filo aracı ekle veya düzenle","Add or edit a fleet vehicle")}</summary>
           <AssetEditor key={edit?.id??"new"} fields={choices} asset={edit} busy={busy} onSave={cmd=>action(async()=>{
@@ -219,7 +242,7 @@ export default function FleetDesk({fields,location}){
         <p>{t("Plan için sınırı kayıtlı parsel, etkin araç ve hesaplama yetkisi gerekli.","Planning needs a saved parcel boundary, an active vehicle and calculation access.")}</p>}
       {data.items.length>0&&<details className="fleet-sheet"><summary>{t("Arşiv ve plan sürümleri","Plan archive and versions")}</summary>
         <ul>{data.items.map(item=><li key={item.id}><button className="text-button" type="button"
-          onClick={()=>action(async()=>select(await api("v1/fleet/plans/"+item.id)))}>{item.title} · {item.id.slice(0,8)}</button></li>)}</ul>
+          onClick={()=>action(async()=>select(await api("v1/fleet/plans/"+item.id)))}>{item.title}</button></li>)}</ul>
       </details>}
       {selected&&<>
         <FleetTimeline key={"timeline:"+selected.id} record={selected}

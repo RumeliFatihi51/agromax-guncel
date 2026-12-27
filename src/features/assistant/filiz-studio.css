@@ -88,20 +88,20 @@ html.agromax-ui .filiz-workbench { display: grid; gap: 12px; }
 html.agromax-ui .filiz-workbench .business-settings-section {
   min-width: 0;
   padding: clamp(16px, 2.6vw, 28px);
-  background: #fcf8ef;
+  background: var(--os27-surface, #fcf8ef);
   border: 1px solid var(--filiz-line);
   border-radius: 8px;
   box-shadow: none;
 }
 html.agromax-ui .filiz-workbench .filiz-composer { display: grid; gap: 14px; border-top: 3px solid #385a3c; }
 .filiz-workbench .filiz-section-heading { min-width: 0; }
-.filiz-section-heading > span, .filiz-answer > header > span { display: block; color: #566848; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.filiz-section-heading > span, .filiz-answer > header > span { display: block; color: var(--os27-muted, #566848); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
 html.agromax-ui .filiz-workbench .filiz-section-heading h2 { margin: 3px 0 0; font-size: clamp(21px, 2.2vw, 31px); letter-spacing: -.05em; }
-.filiz-workbench .filiz-model-note { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 11px 12px; background: #e9edde; color: #384c37; border-radius: 5px; line-height: 1.5; font-size: 13px; }
+.filiz-workbench .filiz-model-note { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 11px 12px; background: var(--os27-surface-alt, #e9edde); color: var(--os27-ink, #384c37); border-radius: 5px; line-height: 1.5; font-size: 13px; }
 .filiz-model-note svg { flex-shrink: 0; margin-top: 2px; }
 .filiz-question-form { display: grid; gap: 10px; }
 .filiz-question-form > label:first-child { display: grid; gap: 5px; }
-html.agromax-ui .filiz-workbench textarea { min-height: 94px; resize: vertical; border-color: #b7c0a4; font-size: 16px; }
+html.agromax-ui .filiz-workbench textarea { min-height: 94px; resize: vertical; border-color: var(--os27-line, #b7c0a4); font-size: 16px; }
 html.agromax-ui .filiz-workbench :is(select, button.primary) { min-height: 44px; }
 .filiz-question-form > .primary { justify-self: start; }
 .filiz-query-starters { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -109,15 +109,15 @@ html.agromax-ui .filiz-query-starters button {
   min-height: 40px;
   padding: 6px 9px;
   border-radius: 4px;
-  border: 1px solid #c6cdb5;
-  background: #f1f2e7;
-  color: #36543b;
+  border: 1px solid var(--os27-line, #c6cdb5);
+  background: var(--os27-surface-alt, #f1f2e7);
+  color: var(--os27-ink, #36543b);
   font-size: 12px;
 }
-html.agromax-ui .filiz-query-starters button:hover { background: #e7eed7; }
-.filiz-workbench .filiz-answer { display: grid; gap: 10px; margin: 0; border-color: #b4c6a6; background: #f0f3e7; }
-.filiz-answer > header { padding-block-end: 9px; border-bottom: 1px solid #cbd8bc; }
-.filiz-answer h3 { margin: 3px 0 0; overflow-wrap: anywhere; color: #25432d; }
+html.agromax-ui .filiz-query-starters button:hover { background: var(--os27-teal-soft, #e7eed7); }
+.filiz-workbench .filiz-answer { display: grid; gap: 10px; margin: 0; border-color: var(--os27-line, #b4c6a6); background: var(--os27-surface-alt, #f0f3e7); }
+.filiz-answer > header { padding-block-end: 9px; border-bottom: 1px solid var(--os27-line, #cbd8bc); }
+.filiz-answer h3 { margin: 3px 0 0; overflow-wrap: anywhere; color: var(--os27-ink, #25432d); }
 .filiz-answer p { margin: 0; overflow-wrap: anywhere; }
 .filiz-answer small, .filiz-source-drawer .business-fact small { overflow-wrap: anywhere; }
 .filiz-actions summary { min-height: 44px; cursor: pointer; align-content: center; }
@@ -139,7 +139,7 @@ html.agromax-ui .filiz-query-starters button:hover { background: #e7eed7; }
 }
 .filiz-workbench .filiz-source-drawer .business-fact { border-radius: 5px; border-inline-start: 2px solid #789567; }
 .filiz-guide-sources { display: grid; gap: 8px; padding-block: 10px; }
-.filiz-guide-sources > div { display: flex; justify-content: space-between; border-bottom: 1px solid #d7d0ba; padding-block: 9px; }
+.filiz-guide-sources > div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--os27-line, #d7d0ba); padding-block: 9px; }
 .filiz-guide-sources dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 @media (max-width: 850px) {
   .filiz-workbench .filiz-research { grid-template-columns: minmax(0, 1.2fr) minmax(210px, .9fr); }
@@ -168,11 +168,11 @@ html.agromax-ui .filiz-query-starters button:hover { background: #e7eed7; }
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 12px;
-  border: 1px solid #d5dcc8;
+  border: 1px solid var(--os27-line, #d5dcc8);
   border-radius: 8px;
-  background: #f7f8ef;
+  background: var(--os27-surface-alt, #f7f8ef);
 }
-.filiz-chat-empty { margin: auto; color: #496047; font-size: 14px; }
+.filiz-chat-empty { margin: auto; color: var(--os27-muted, #496047); font-size: 14px; }
 .filiz-chat-turn { display: grid; gap: 10px; min-width: 0; }
 .filiz-chat-question {
   justify-self: end;
@@ -190,8 +190,8 @@ html.agromax-ui .filiz-query-starters button:hover { background: #e7eed7; }
   min-width: 0;
   padding: 8px 13px;
   gap: 5px;
-  border: 1px solid #d2dbc2;
+  border: 1px solid var(--os27-line, #d2dbc2);
   border-radius: 4px 14px 14px 14px;
 }
-.filiz-chat-reply .filiz-answer > small { color: #36543b; font-weight: 750; }
+.filiz-chat-reply .filiz-answer > small { color: var(--os27-ink, #36543b); font-weight: 750; }
 .filiz-chat-reply ol { margin: 0; overflow-wrap: anywhere; }

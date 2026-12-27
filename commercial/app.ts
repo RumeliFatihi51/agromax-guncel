@@ -1,3 +1,5 @@
+import {wakeWatch} from "./operations/watch";
+import {lifecycleRoutes,invokeLifecycle} from "./lifecycle/api";
 import {guideRoutes} from "./operations/guide-api";
 import {macroRoutes} from "./operations/macro-api";
 import {healthRoutes} from "./field-learning/health-watch";
@@ -179,7 +181,7 @@ export async function createCommercialApplication(options: RuntimeOptions) {
           !process.env.VERCEL && process.env.AGROMAX_DESKTOP_LOCAL === "1";
         const worker = await visionWorkerRoutes(request, db);
         if (worker) return worker;
-        if (path === sensorIngestPath) return await ingestSensor(db, request);
+        if (path === sensorIngestPath) { const response=await ingestSensor(db,request); if(response.ok)wakeWatch(store); return response; }
         const visionPackage = method === "POST" && visionFieldRoute.test(path) && localVisionOrigin(url) &&
           request.headers.get("content-type")?.startsWith("multipart/form-data;");
         if (!flightPackage && !visionPackage)
@@ -426,7 +428,8 @@ export async function createCommercialApplication(options: RuntimeOptions) {
           path,
           method,
         };
-        for (const handler of [earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, environmentRoutes, healthRoutes, warRoutes, agronomyRoutes, physicsRoutes, fleetRoutes, stationRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, rehearsalRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, assistantRoutes, reportRoutes, recordRoutes, simulationRoutes, terraRoutes, intelligenceRoutes, offlineRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
+        return await invokeLifecycle(input,async()=>{
+        for (const handler of [lifecycleRoutes,earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, environmentRoutes, healthRoutes, warRoutes, agronomyRoutes, physicsRoutes, fleetRoutes, stationRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, rehearsalRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, assistantRoutes, reportRoutes, recordRoutes, simulationRoutes, terraRoutes, intelligenceRoutes, offlineRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
           const response = await handler(input);
           if (response) {
             if (response.status===202 && process.env.AGROMAX_TERRA_BRAIN_SERVERLESS==="true" &&
@@ -434,10 +437,12 @@ export async function createCommercialApplication(options: RuntimeOptions) {
               const payload=await response.clone().json().catch(()=>null) as {job?:{id:string}}|null;
               if (payload?.job) await dispatchTerraPilot(store,context.organization.id,payload.job.id);
             }
+            if(input.method!=="GET"&&response.ok)wakeWatch(input.options.store);
             return response;
           }
         }
         return await legacy.handle(request, context, body);
+        });
       } catch (error) {
         return errorResponse(error);
       }

@@ -1,3 +1,5 @@
+import ModuleLifecycleCopilot from "./features/platform/ModuleLifecycleCopilot";
+import {lifecyclePages} from "../shared/lifecycle.mjs";
 import { getLocale } from "./i18n/locale.js";
 import { translate } from "./i18n/locale.js";
 import SceneHeaderMedia from "./features/cinema/SceneHeaderMedia";
@@ -696,7 +698,9 @@ export default function App() {
         tasks={tasks}
         onTask={id => openTask(undefined, id)}
         onCompare={(field, date, earlier, analysis) => setPage("field-studio", { field, date, earlier, analysis, priorAnalysis: analysis, metric: "NDVI" })}
-        focusField={location.field}
+        focusField={location.view==="atlas"?null:location.field}
+        atlasField={location.view==="atlas"?location.field:null}
+        onAtlasField={onCropField}
         selectedMetric={location.metric}
         onSelectField={(id) => setPage(page, { field: id })}
         onSelectMetric={(metric) => setPage(page, { field: location.field, metric }, true)}
@@ -726,7 +730,7 @@ export default function App() {
       workspace={activeWorkspace} onNavigate={navigate}/>;
   else if (page === "tasks")
     content = <>
-      {activeWorkspace && (destinationField || fields[0]?.id) && <FieldDataGuidance
+      {activeWorkspace && (destinationField || fields[0]?.id) && <FieldDataGuidance compact
         key={activeWorkspace.id+":"+(destinationField || fields[0].id)+":"+getLocale()}
         fieldId={destinationField || fields[0].id} locale={getLocale()} canWrite={activeWorkspace.role!=="viewer"}
         onOpen={next=>navigate(next,destinationField || fields[0].id)}/>}
@@ -815,13 +819,6 @@ export default function App() {
   else if (page === "assistant")
     content = activeWorkspace ? (
       <>
-      {!!(cropFieldId || fields[0]?.id) && <details className="filiz-center-evidence" open={location.view==="assessment" || undefined}>
-        <summary>{translate("Filiz’in saha değerlendirmesi")}</summary>
-        <FieldDataGuidance key={activeWorkspace.id+":"+(cropFieldId||fields[0].id)} fieldId={cropFieldId||fields[0].id}
-          locale={getLocale()} canWrite={activeWorkspace.role!=="viewer"} onOpen={next=>navigate(next,cropFieldId||fields[0].id)}/>
-      </details>}
-      {!!(cropFieldId||fields[0]?.id)&&<RegionalEvidence fieldId={cropFieldId||fields[0].id} onNavigate={navigate} compact/>}
-      <Active compact navigate={navigate}/>
       <FilizWorkspace
         key={`${activeWorkspace.id}:${destinationField}:${assistantEntry?.request ?? 0}`}
         fields={fields}
@@ -834,7 +831,14 @@ export default function App() {
         onResearch={(id) => navigate("terra-brain", id)}
         onNavigate={navigate}
         onCropField={onCropField}
+        priorityAction={<Active compact navigate={navigate}/>}
       />
+      {!!(cropFieldId || fields[0]?.id) && <details className="filiz-center-evidence" open={location.view==="assessment" || undefined}>
+        <summary>{translate("Filiz’in saha değerlendirmesi")}</summary>
+        <FieldDataGuidance key={activeWorkspace.id+":"+(cropFieldId||fields[0].id)} fieldId={cropFieldId||fields[0].id}
+          locale={getLocale()} canWrite={activeWorkspace.role!=="viewer"} onOpen={next=>navigate(next,cropFieldId||fields[0].id)}/>
+      </details>}
+      {!!(cropFieldId||fields[0]?.id)&&<RegionalEvidence fieldId={cropFieldId||fields[0].id} onNavigate={navigate} compact/>}
       </>
     ) : (
       <Filiz key={`${destinationField}:${filizQuestion}`} initialQuestion={filizQuestion} fields={fields} tasks={tasks} onNavigate={navigate} />
@@ -887,6 +891,7 @@ export default function App() {
       <ActiveProvider fields={fields} org={activeWorkspace?.id}>
       <AppShell
         studioFieldId={cropFieldId}
+        locationView={location.view}
         page={page}
         scene={(["fields","cooperative","regional-intelligence","live-scout","season-finance","physics-twin","health-watch","active-ai","macro","origins","solar","war-room","microclimate","data-cube","growth-twin","soil-twin","station-mesh","fleet","clearing","trade"].includes(page)||centerPages.has(page)) || (["weather", "settings"].includes(page) && activeWorkspace) ? null :
           page === "operations" ? `operations-${operationPage}` : page}
@@ -949,9 +954,12 @@ export default function App() {
                 <LoaderCircle size={22} className="spin" />{translate("Çalışma alanı açılıyor…")}</div>
             }
           >
+            {activeWorkspace&&lifecyclePages[page]&&<ModuleLifecycleCopilot key={activeWorkspace.id+":"+page+":"+destinationField+":"+location.view}
+              workspace={activeWorkspace} page={page} module={page==="impact"&&location.view==="mrv"?"mrv":lifecyclePages[page]}
+              field={workspaceField??(destinationField?null:fields.find(row=>row.geometry))} onNavigate={navigate}/>}
+            {content}
             {page !== "overview" && !["farm-portfolio","field-evidence","decision-chain"].includes(location.metric) &&
               <FieldContextTools {...{ page, location, fields, workspaceField, destinationField, cropFieldId, activeWorkspace, user, navigate }}/>}
-            {content}
           </Suspense>
         </ErrorBoundary>
         {modal && (

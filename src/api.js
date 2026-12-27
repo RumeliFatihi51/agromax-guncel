@@ -1,3 +1,4 @@
+import {lifecycleTarget} from "../shared/lifecycle.mjs";
 import { translate } from "./i18n/locale.js";
 import {workspaceSync,notifyWorkspaceChange} from './sync/sync-hub';
 export class ApiError extends Error {
@@ -18,14 +19,21 @@ export async function apiBinary(path, { signal, body, method = "GET", headers = 
   return (await apiBinaryResponse(path, { signal, body, method, headers })).blob();
 }
 export async function apiBinaryResponse(path, { signal, body, method = "GET", headers = {} } = {}) {
-  const response = await fetch("/api/" + path, {
+  const requestScope=workspaceSync.scope,target=method==="POST"?lifecycleTarget(path):null;
+  const operationId=target?crypto.randomUUID().replaceAll("-",""):null;
+  const emit=(phase,status)=>{if(target&&workspaceSync.scope===requestScope)window.dispatchEvent(new CustomEvent("agromax-lifecycle",{detail:{...target,operationId,phase,status,scope:requestScope}}));};
+  emit("live","running");
+  let response;
+  try{response = await fetch("/api/" + path, {
     method, body, signal,
-    headers: { ...headers, ...(organizationId ? { "X-Organization-ID": organizationId } : {}) },
-  });
+    headers: { ...headers, ...(operationId?{"X-Agromax-Operation":operationId}:{}), ...(organizationId ? { "X-Organization-ID": organizationId } : {}) },
+  });}catch(error){emit("post","failed");throw error;}
   if (!response.ok) {
+    emit("post","failed");
     const error = await response.json().catch(() => ({}));
     throw new ApiError(error.error || "Dosya isteği tamamlanamadı.", response.status, error.code);
   }
+  emit(response.status===202?"live":"post",response.status===202?"queued":"completed");
   return response;
 }
 export async function fetchAnalysisImage(fieldId, { date, layer, analysisId, signal }) {
@@ -59,20 +67,29 @@ export async function fetchAnalysisImage(fieldId, { date, layer, analysisId, sig
 /** @param {string} path @param {any} [body] @param {string} [method] @param {{ signal?: AbortSignal, headers?: Record<string,string> }} [options] */
 export async function api(path, body, method, { signal, headers = {} } = {}) {
   const requestScope=workspaceSync.scope;
-  const r = await fetch("/api/" + path, {
+  const verb=method || (body?'POST':'GET');
+  const target=verb.toUpperCase()==="POST"?lifecycleTarget(path,body):null;
+  const operationId=target?crypto.randomUUID().replaceAll("-",""):null;
+  const emit=(phase,status)=>{if(target&&workspaceSync.scope===requestScope)window.dispatchEvent(new CustomEvent("agromax-lifecycle",{detail:{...target,operationId,phase,status,scope:requestScope}}));};
+  emit("live","running");
+  let r;
+  try{r = await fetch("/api/" + path, {
     method: method || (body ? "POST" : "GET"),
     headers: {
       "Content-Type": "application/json",
       ...headers,
+      ...(operationId?{"X-Agromax-Operation":operationId}:{}),
       ...(organizationId ? { "X-Organization-ID": organizationId } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
     signal,
-  });
+  });}catch(error){emit("post","failed");throw error;}
   const data = await r.json().catch(() => {
+    emit("post","failed");
     throw new ApiError(translate("Sunucu geçerli bir yanıt döndürmedi."), 502);
   });
-  if (!r.ok)
+  if (!r.ok){
+    emit("post","failed");
     throw new ApiError(
       typeof data.error === "string"
         ? data.error
@@ -82,9 +99,9 @@ export async function api(path, body, method, { signal, headers = {} } = {}) {
       r.status,
       data.code,
       data.details ?? data.issues,
-    );
-  const verb=method || (body?'POST':'GET');
-  if(!['GET','HEAD'].includes(verb.toUpperCase()) && !/assistant\/(answers|facts)|places\/search|\/image$/.test(path))notifyWorkspaceChange(requestScope);
+    );}
+  emit(r.status===202?"live":"post",r.status===202?"queued":"completed");
+  if(!['GET','HEAD'].includes(verb.toUpperCase()) && !/assistant\/(answers|facts)|places\/search|\/image$|\/(lifecycle-insight|ml-feedback|ml-models)(?:\/|$)/.test(path))notifyWorkspaceChange(requestScope);
   return data;
 }
 

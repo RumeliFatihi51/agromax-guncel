@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import {expect,test} from "@playwright/test";
 import {readFile} from "node:fs/promises";
 import {seedFleet} from "./fleet-fixture";
@@ -12,6 +13,7 @@ test("fleet workspace creates a vehicle and safely replans and exports the remai
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
   await seedFleet(page.request,info.project.name,1);
   await page.goto("/#tasks?field="+field);
+  await revealWorkspaceNavigation(page,"section");
   await page.getByRole("navigation",{name:"Bölüm sekmeleri"}).getByRole("button",{name:"Filo İşletim Sistemi"}).click();
   await expect(page.getByRole("heading",{name:"Filo İşletim Sistemi",exact:true})).toBeVisible();
   await page.getByText("Filo aracı ekle veya düzenle",{exact:true}).click();

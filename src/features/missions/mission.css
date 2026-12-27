@@ -20,8 +20,8 @@ html.agromax-ui
 }
 .mission-equipment-register {
   padding: 12px;
-  background: #f0eee3;
-  border: 1px solid #b3c4bb;
+  background: var(--os27-surface-alt, #f0eee3);
+  border: 1px solid var(--os27-line, #b3c4bb);
 }
 .mission-equipment-register > summary {
   cursor: pointer;
@@ -153,7 +153,7 @@ html.agromax-ui
 .mission-control button:is([aria-pressed="true"], [aria-expanded="true"]),
 .mission-control button.mission-start {
   background: #b1ebce;
-  color: #0d2b23;
+  color: var(--os27-ink, #0d2b23);
   border-color: #b1ebce;
   font-weight: 800;
 }
@@ -161,8 +161,8 @@ html.agromax-ui
   button:is([aria-pressed="true"], [aria-expanded="true"], .mission-start):not(
     :disabled
   ):hover {
-  background: #d1f8df;
-  color: #0d2b23;
+  background: var(--os27-teal-soft, #d1f8df);
+  color: var(--os27-ink, #0d2b23);
 }
 .mission-control :is(button, select, input, summary):focus-visible {
   outline: 2px solid #c8f9dc;
@@ -360,7 +360,7 @@ html.agromax-ui
   position: absolute;
   inset: 4px 0 auto;
   text-align: center;
-  color: #132f27;
+  color: var(--os27-ink, #132f27);
   font:
     800 11px/1 Manrope,
     sans-serif;
@@ -566,7 +566,7 @@ html.agromax-ui
   color: #b1c6c9;
 }
 .mission-evidence-steps b {
-  color: #718f96;
+  color: var(--os27-muted, #718f96);
   border-bottom: 2px solid #355059;
   padding-bottom: 6px;
   font-size: 0.86rem;

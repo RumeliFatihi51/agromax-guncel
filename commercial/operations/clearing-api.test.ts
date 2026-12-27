@@ -74,9 +74,16 @@ test("anonymity, consent, serial capacity, 4.2 availability and foreign approval
     const assetResult=await call(a,"/api/v1/fleet/assets",{data:{name:"Exchange tractor",kind:"tractor",waterTank:1,liquidTank:0,waterFlow:1,
       liquidFlow:0,energyUnit:"L",energyCapacity:25,reserve:3,drainPerHour:4,areaPerHour:4,transit:3,service:5,maxWind:10,maxRain:0,enabled:true,fields:[]}},true);
     const asset=(await assetResult.json()).id;
-    await call(a,root+"/entries",{...item,amount:120,side:"offer",kind:"tractor",field:a.field,asset});
+    const capacityEntry=(await(await call(a,root+"/entries",{...item,amount:120,side:"offer",kind:"tractor",field:a.field,asset})).json()).id;
     const fleetPlan={assets:[asset],intent:{title:"Same tractor",start:from,minutes:180,waterM3:0,liquidL:0,
       weather:[{from:0,to:180,wind:2,rain:0}],targets:[{field:a.field,source:"field",operation:"inspect",priority:3,waterM3:0,liquidL:0}]}};
     await assert.rejects(call(a,"/api/v1/fleet/plans",fleetPlan,true),/Takas’a ayrılmış/);
+    const row=(await store.raw.query("select data from field_learning.fleet_assets where org_id=$1 and id=$2",[a.org,asset])).rows[0]!;
+    const unavailable={...row.data as object,enabled:false,availability:"fault"};
+    const change=await call(a,"/api/v1/fleet/assets",{id:asset,expected:1,data:unavailable},true);
+    assert.equal((await change.json()).capacity.entries,1);
+    assert.equal((await store.raw.query("select availability_paused from field_learning.clearing_entries where id=$1",[capacityEntry])).rows[0]!.availability_paused,true);
+    await call(a,"/api/v1/fleet/assets",{id:asset,expected:2,data:{...row.data as object,enabled:true,availability:"available"}},true);
+    assert.equal((await store.raw.query("select availability_paused from field_learning.clearing_entries where id=$1",[capacityEntry])).rows[0]!.availability_paused,false);
   }finally{await store.close();}
 });

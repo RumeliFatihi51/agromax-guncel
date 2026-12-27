@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 
 import {expect,test} from "@playwright/test";
 
@@ -12,10 +13,12 @@ test("microclimate rehearsal and a source-backed cube open at production widths"
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
   await page.goto("/#twin?field="+field);
   const tab=page.getByRole("navigation",{name:"Bölüm sekmeleri"});
+  await revealWorkspaceNavigation(page,"section");
   await tab.getByRole("button",{name:"4D Fizik İkizi",exact:true}).click();
   const save=page.waitForResponse(response=>response.url().endsWith("/"+field+"/physics-twin")&&response.request().method()==="POST");
   await page.getByRole("button",{name:"İki planı çalıştır"}).click();
   expect((await save).ok()).toBe(true);
+  await revealWorkspaceNavigation(page,"section");
   await tab.getByRole("button",{name:"Mikro-İklim",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Mikro-İklim & Don Savunma"})).toBeVisible();
   await page.getByLabel("Çalışma türü").selectOption("frost");

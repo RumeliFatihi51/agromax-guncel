@@ -21,12 +21,12 @@ html.agromax-ui .agromax-renewed .coop-desk .coop-hero h1 {margin:.25em 0 .18em;
   align-items:stretch;gap:8px;border-bottom:1px solid var(--coop-line);padding:0 0 10px}
 html.agromax-ui .agromax-renewed .coop-tabs button {min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:13px;
   color:var(--coop-ink);background:transparent;border:1px solid transparent;font-weight:650}
-html.agromax-ui .agromax-renewed .coop-tabs button[aria-pressed="true"] {background:#dfeeea;border-color:#b9d4cb;color:#143c37}
-.coop-tabs button:hover {border-color:#a0babf}
+html.agromax-ui .agromax-renewed .coop-tabs button[aria-pressed="true"] {background:var(--os27-surface-alt, #dfeeea);border-color:var(--os27-line, #b9d4cb);color:var(--os27-ink, #143c37)}
+.coop-tabs button:hover {border-color:var(--os27-line, #a0babf)}
 .coop-stack {display:grid;gap:18px}
 .coop-tiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .coop-tile {display:grid;align-content:space-between;gap:9px;min-height:105px;padding:16px 18px;
-  background:#e6eff4;border:1px solid var(--coop-line);border-radius:17px}
+  background:var(--os27-surface-alt, #e6eff4);border:1px solid var(--coop-line);border-radius:17px}
 .coop-tile span {font-size:.89rem;font-weight:650}
 .coop-tile strong {font-size:clamp(23px,3.2vw,35px);line-height:1.1;font-variant-numeric:tabular-nums}
 .coop-desk [data-tone="urgent"],.coop-desk [data-tone="overdue"],.coop-desk [data-tone="late"] {background:#f6e2dc;color:#743f36;border-color:#e4c0b5}
@@ -41,16 +41,16 @@ html.agromax-ui .agromax-renewed .coop-tabs button[aria-pressed="true"] {backgro
 .coop-panel h3 {color:inherit;line-height:1.22;font-size:1rem;margin:0}
 .coop-panel p {color:var(--coop-muted);line-height:1.48;margin:4px 0 10px;overflow-wrap:anywhere}
 .coop-filters,.coop-inline-form {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px;align-items:end;margin:14px 0}
-.coop-inline-form {padding:14px;background:#edf4f6;border:1px solid #c9dce2;border-radius:14px}
+.coop-inline-form {padding:14px;background:var(--os27-surface-alt, #edf4f6);border:1px solid var(--os27-line, #c9dce2);border-radius:14px}
 .coop-inline-form h3 {grid-column:1/-1}
 .coop-account label,.coop-desk form label,.coop-desk .coop-filters label {display:grid;gap:5px;min-width:0;font-size:.85rem;font-weight:650}
 .coop-desk :is(input:not([type=checkbox]),select,textarea) {width:100%;min-width:0;min-height:42px;padding:7px 10px;
-  border:1px solid #9ab4c3;background:#fff;color:#203647;border-radius:10px;font:inherit}
+  border:1px solid var(--os27-line, #9ab4c3);background:var(--os27-surface, #fff);color:var(--os27-ink, #203647);border-radius:10px;font:inherit}
 .coop-desk .coop-check {display:flex;align-items:center;gap:7px;min-height:42px}
 .coop-desk .coop-check input {width:18px;height:18px;margin:0}
 .coop-desk .secondary,.coop-desk .primary {display:inline-flex;align-items:center;justify-content:center;gap:6px;
   border-radius:10px;min-height:40px;padding:7px 11px;line-height:1.22;text-align:center}
-.coop-desk .secondary {background:#f8fbfc;color:#1b3b4c;border:1px solid #9cb9c7}
+.coop-desk .secondary {background:var(--os27-surface, #f8fbfc);color:var(--os27-ink, #1b3b4c);border:1px solid var(--os27-line, #9cb9c7)}
 .coop-desk .primary {background:#214f60;color:#fff;border:1px solid #214f60}
 .coop-desk :is(button,input,select,summary,textarea):focus-visible {outline:3px solid #40758c;outline-offset:2px}
 .coop-desk button:disabled {opacity:.52;cursor:default}
@@ -60,7 +60,7 @@ html.agromax-ui .agromax-renewed .coop-tabs button[aria-pressed="true"] {backgro
 .coop-grid-row>div {min-width:0;overflow-wrap:anywhere}
 .coop-grid-row p {font-size:.83rem;margin:5px 0 0}
 .coop-micro {font-size:.81rem;color:var(--coop-muted)}
-.coop-chip {display:inline-block;background:#e5eff3;border:1px solid #c7dae3;border-radius:20px;padding:3px 8px;
+.coop-chip {display:inline-block;background:var(--os27-surface-alt, #e5eff3);border:1px solid var(--os27-line, #c7dae3);border-radius:20px;padding:3px 8px;
   font-size:.78rem;line-height:1.25;font-weight:650}
 .coop-mini-list>li,.coop-pager,.coop-row-actions {display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .coop-mini-list>li>div {min-width:0;overflow-wrap:anywhere}
@@ -68,8 +68,8 @@ html.agromax-ui .agromax-renewed .coop-tabs button[aria-pressed="true"] {backgro
 .coop-pager {justify-content:center}
 .coop-admin-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
 .coop-wide {grid-column:1/-1}
-.coop-desk .coop-problem,.coop-desk .coop-notice {padding:10px 15px;margin:0;border-radius:10px;background:#f7e5df;color:#713d34}
-.coop-desk .coop-notice {background:#e1eee7;color:#233f35}
+.coop-desk .coop-problem,.coop-desk .coop-notice {padding:10px 15px;margin:0;border-radius:10px;background:var(--os27-surface-alt, #f7e5df);color:#713d34}
+.coop-desk .coop-notice {background:var(--os27-surface-alt, #e1eee7);color:var(--os27-ink, #233f35)}
 .coop-task-note,.coop-timeline {font-size:.88rem;margin:8px 0}
 .coop-timeline {padding-left:22px}
 .coop-desk pre {white-space:pre-wrap;overflow-wrap:anywhere}

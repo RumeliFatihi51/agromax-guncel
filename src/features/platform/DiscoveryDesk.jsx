@@ -1,6 +1,6 @@
 import SpatialEntry from "../spatial/SpatialEntry";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, ChevronDown, ClipboardCheck, Download, FlaskConical, MapPin, Radio, ScanSearch } from "lucide-react";
+import { LocateFixed, Satellite, ListChecks, Activity, ArrowUpRight, ChevronDown, ClipboardCheck, Download, FlaskConical, MapPin, Radio, ScanSearch } from "lucide-react";
 import { api } from "../../api";
 import { getLocale } from "../../i18n/locale";
 import useWorkspaceSync from "../../sync/useWorkspaceSync";
@@ -139,7 +139,11 @@ export default function DiscoveryDesk({ fieldId, revision, canWrite, onNavigate,
     {error && <p className="discovery-message" role="alert">{error}</p>}
     {message && <p className="discovery-message" role="status">{message}</p>}
     {!error && (cases === null || (selected && !detail)) && <p className="discovery-message" role="status">{say("Araştırmalar yükleniyor…", "Loading investigations…")}</p>}
-    {cases?.length === 0 && !selected && <p className="discovery-message">{say("Bu parselde kayıtlı bir araştırma yok.", "There are no saved investigations for this parcel.")}</p>}
+    {cases?.length === 0 && !selected && <div className="discovery-empty">
+       <div className="discovery-empty-icon"><LocateFixed size={38} strokeWidth={1.5}/></div><div><h4>{say("Araştırma bekleniyor","Awaiting an investigation")}</h4>
+        <p>{say("Bu parselde kayıtlı bir araştırma yok. Güvenilir değişimler ve kaynak kapsaması kontrol edildiğinde bulgular burada görünür.","There are no saved investigations. Findings appear here when reliable change and source coverage are checked.")}</p></div>
+       <ol><li><Satellite size={20}/>{say("Uydu gözlemi","Satellite observation")}</li><li><Activity size={20}/>{say("Değişim incelemesi","Change review")}</li><li><ListChecks size={20}/>{say("Saha kontrolü","Field check")}</li></ol>
+     </div>}
     {cases?.length > 0 && <div className="discovery-toolbar">
       <label>{say("Araştırma", "Investigation")}<select value={selected} disabled={busy} onChange={event => {
         setDetail(null); setSelected(event.target.value); setVersion(""); setMessage(""); setError(""); setUpdated(false);
@@ -152,6 +156,14 @@ export default function DiscoveryDesk({ fieldId, revision, canWrite, onNavigate,
         <button className="discovery-ghost" type="button" disabled={loadingReview} onClick={download}><Download size={16} />{say("Kanıtları indir", "Download evidence")}</button></div>}
     </div>}
     {data && <>
+      <div className="discovery-review-grid">
+        <div><span>{say("Araştırma olasılıkları","Hypotheses")}</span><strong>{data.hypotheses.length}</strong><div className="discovery-evidence-band">{Object.keys(hypothesisNames).map(key=>{
+          const count=data.hypotheses.filter(item=>item.status===key).length;
+          return count>0?<i key={key} data-status={key} style={{flexGrow:count}} title={word(hypothesisNames[key])+" · "+count}/>:null;
+        })}</div></div>
+        <div className="discovery-review-status"><span>{say("Değerlendirme durumu","Review status")}</span><strong>{word(reviewNames[data.status])}</strong><small>{detail.reproducible?say("Hesap özeti doğrulandı","Calculation digest verified"):say("Hesap özeti doğrulanamadı","Calculation digest not verified")}</small></div>
+        <div><span>{say("Kanıt sayısı","Evidence entries")}</span><strong>{data.hypotheses.reduce((sum,item)=>sum+item.evidence.length,0)}</strong><small>{study.synthetic?say("Örnek araştırma","Sample investigation"):say("Kaynaklı araştırma","Source-backed investigation")}</small></div>
+      </div>
       {(!detail.current || version) && <p className="discovery-message">{say("Bu değerlendirme arşivden gösteriliyor.", "You are viewing an archived review.")}</p>}
       {!detail.reproducible && <p className="discovery-message" role="alert">{say("Kaydın hesap özeti doğrulanamadı.", "The calculation record could not be verified.")}</p>}
       <div className="discovery-context">

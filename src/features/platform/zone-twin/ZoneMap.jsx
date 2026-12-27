@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Crosshair, MapPin, Undo2 } from "lucide-react";
 import { project, unproject } from "../../../../shared/spatial.js";
+import PhotorealTerrainStage from "../../spatial/PhotorealTerrainStage";
 import { format } from "./presentation";
 
 const canvas = { width: 720, height: 435, margin: 34 };
@@ -64,6 +65,7 @@ export default function ZoneMap({
   const svg = useRef(null);
   const [keyboard, setKeyboard] = useState([canvas.width / 2, canvas.height / 2]);
   const [showKeyboard, setShowKeyboard] = useState(false);
+  const [terrainVisible,setTerrainVisible]=useState(true);
   const archive=selectedBoundary?.fieldRevision!==fieldRevision?selectedBoundary?.shape:null;
   const view = useMemo(() => field ? viewFor(field,archive) : null, [field,archive]);
   if (!view) return null;
@@ -90,7 +92,14 @@ export default function ZoneMap({
   const fieldPath = shapePath(field,view);
   const draft = points.map(view.xy);
   const latitude = envelopes(field)[0]?.[0]?.[0]?.[1] ?? 0;
+  const shapes=zones.flatMap((zone,index)=>{
+    const isSelected=zone.zone===selected,shape=isSelected&&selectedBoundary?selectedBoundary.shape:zone.shape;
+    return shape&&(zone.state==="active"&&zone.fieldRevision===fieldRevision||isSelected)?[{geometry:shape,color:colors[index%colors.length]}]:[];
+  });
   return <div className="zone-map">
+    <div className="zone-map-view-switch"><span>Parsel inceleme ve çizim</span><button type="button" className="secondary" aria-pressed={terrainVisible} onClick={()=>setTerrainVisible(value=>!value)}>{terrainVisible?"3D incelemeyi kapat":"3D incelemeyi aç"}</button></div>
+    {terrainVisible&&!active&&<div className="zone-map-terrain"><PhotorealTerrainStage geometry={field} label="Bölge sınırlarının gerçek uydu arazisi" shapes={shapes} markers={pin?[{key:"measurement",point:pin,label:"Ölçüm noktası",kind:"sensor"}]:[]}/><small>Uydu ve arazi incelemesi · Sınır ve ölçüm düzenlemeleri aşağıdaki çizim haritasında yapılır.</small></div>}
+
     <svg ref={svg} viewBox={`0 0 ${canvas.width} ${canvas.height}`}
       className={active ? "is-picking" : ""}
       role="group"

@@ -1,0 +1,35 @@
+.photoreal-terrain { width:100%; min-width:0; color:#173f3e; line-height:1.4; }
+.photoreal-terrain-viewport { position:relative; overflow:hidden; isolation:isolate; height:var(--terrain-height,clamp(265px,31vw,425px)); background:linear-gradient(#b6d1db,#e9e7d4 68%,#8c9c8b); border:1px solid #839f9b; border-radius:12px; }
+.photoreal-terrain-canvas { position:absolute; inset:0; touch-action:none; }
+.photoreal-terrain .photoreal-terrain-canvas canvas { display:block; width:100%; height:100%; max-width:none; max-height:none; object-fit:fill; margin:0; cursor:grab; }
+.photoreal-terrain-tools { display:flex; flex-wrap:wrap; gap:4px; position:absolute; top:8px; left:8px; right:8px; pointer-events:none; }
+.photoreal-terrain .photoreal-terrain-tools button { pointer-events:auto; padding:4px 8px; min-height:27px; border-radius:6px; border:1px solid #d4e5e2; background:#f5fcfbef; color:#183e3d; font-size:11px; font-weight:650; }
+.photoreal-terrain-status,.photoreal-terrain-point { position:absolute; bottom:8px; padding:4px 8px; border-radius:6px; font-size:11px; background:#153334e8; color:#f4fbf8; pointer-events:none; }
+.photoreal-terrain-status { left:8px; }
+.photoreal-terrain-point { right:8px; max-width:58%; }
+.photoreal-terrain-footer { display:flex; align-items:center; flex-wrap:wrap; gap:3px 9px; padding:6px 0; font-size:11px; color:inherit; }
+.photoreal-terrain-footer a { color:inherit; text-decoration:underline; }
+.photoreal-terrain-footer label { margin-left:auto; white-space:nowrap; }
+.photoreal-terrain .photoreal-terrain-footer select { width:auto; min-height:24px; max-width:190px; padding:2px 5px; font-size:11px; }
+.photoreal-terrain-error { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; color:#173f3e; }
+.photoreal-terrain-error img {position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1;}
+.photoreal-terrain-error p {padding:4px 9px; background:#f5fcfb;}
+.physics-scene .photoreal-terrain { --terrain-height:clamp(215px,30vh,285px); }
+.wr .photoreal-terrain { --terrain-height:clamp(230px,34vh,365px); }
+.hw-map .photoreal-terrain,.la-weather-vector .photoreal-terrain,.environment-map .photoreal-terrain,.mesh-map .photoreal-terrain { color:#e8f7f1; text-align:left; }
+.environment-map .photoreal-terrain { grid-column:1/-1; }
+.la-weather-vector .photoreal-terrain-footer span,.hw-map .photoreal-terrain-status,.la-weather-vector .photoreal-terrain-status { padding:4px 8px; }
+@media(max-width:600px) {
+  .photoreal-terrain { --terrain-height:245px; }
+}
+.agromax-2027 #main-content .photoreal-terrain .photoreal-terrain-canvas canvas { width:100%; height:100%; max-width:none; max-height:none; }
+.agromax-2027 #main-content .physics-scene .photoreal-terrain-footer { color:#e3f3ee; padding-inline:10px; }
+.agromax-2027 #main-content .physics-scene .photoreal-terrain-footer :is(label,a) { color:inherit; }
+.agromax-2027 #main-content .mesh-map .photoreal-terrain-footer :is(label,small,a) { color:#e3f3ee; }
+.agromax-2027 #main-content .mesh-map .photoreal-terrain-footer { padding-inline:8px; }
+.photoreal-terrain-inspector {margin-bottom:6px; padding:5px 8px; border:1px solid #cadcd2; border-radius:8px; background:#eef5ef; color:#204f3d}
+.photoreal-terrain .photoreal-terrain-inspector label {
+  display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:space-between; color:inherit; font-weight:650; font-size:12px;
+}
+.photoreal-terrain .photoreal-terrain-inspector select {width:auto; max-width:100%; min-height:35px; padding:3px 8px; color:#163e31; background:#fff; border-color:#b9d2c1}
+.photoreal-terrain-footer small {font-size:inherit; line-height:1.45}

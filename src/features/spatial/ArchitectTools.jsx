@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect,useMemo, useState } from "react";
 import { ArrowUpRight, Crosshair, Download } from "lucide-react";
 import { translate as t } from "../../i18n/locale";
@@ -6,7 +7,7 @@ import { colorFor, rgb } from "./colors";
 
 const num=(value,digits=2)=>Number.isFinite(value)?value.toLocaleString("tr-TR",{maximumFractionDigits:digits}):"—";
 const hectares=value=>num(value/1000,2)+" da";
-const money=value=>value==null?"—":new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY"}).format(value/100);
+const money=value=>value==null?"—":currencyFormatter("tr-TR", {currency:"TRY"}).format(value/100);
 const label=(key,dates)=>({baseline:"Referans takvim",none:"Sulamasız",manual:"Özel plan",split:"İkiye bölünmüş plan"})[key]||
   (key.startsWith("day-")?dates[Number(key.slice(4))]:key);
 

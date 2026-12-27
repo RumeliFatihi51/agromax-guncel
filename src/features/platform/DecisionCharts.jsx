@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { translate } from "../../i18n/locale.js";
 import { useState } from "react";
 import { scenarioTotals } from "../../../shared/platform-contracts";
@@ -6,7 +7,7 @@ import "./decision-charts.css";
 const palette = ["#398775", "#c47a45", "#6375a7", "#a6aa53", "#8a648c", "#868f83"];
 export const costLabels = { water: "Su", energy: "Elektrik", labor: translate("İşçilik"), fertilizer: translate("Gübre"), equipment: "Ekipman", other: translate("Diğer") };
 const costColor = key => palette[Object.keys(costLabels).indexOf(key)] ?? "#868f83";
-const money = (minor, currency) => (minor / 100).toLocaleString("tr-TR", { style: "currency", currency });
+const money = (minor, currency) => currencyFormatter("tr-TR",{currency}).format(minor/100);
 
 export function DecisionRing({ title, total, rows }) {
   const positive = rows.filter(row => row.value > 0);

@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -28,6 +29,7 @@ test("plain-language summary opens recorded and archived parcel analysis", async
   await page.getByRole("button", { name: "Teknik ayrıntıları aç" }).click();
   await expect(page.getByRole("heading", { name: "EXPLICIT TEST PARCEL upgrade", exact: true })).toBeVisible();
   await expect(page.getByText("Eski kayıt açıklaması", { exact: true })).toBeVisible();
+  await revealWorkspaceNavigation(page,"section");
   await page.getByRole("navigation", { name: "Bölüm sekmeleri" }).getByRole("button", { name: "Analiz geçmişi" }).click();
   await page.getByRole("button", { name: "Anlaşılır analizi aç" }).first().click();
   await expect(page).toHaveURL(/#field-insights\?.*analysis=f{32}/);

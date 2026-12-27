@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -14,11 +15,13 @@ test("plant catalog, film and photo inspection are usable", async ({ page }, inf
   await page.getByLabel("E-posta adresiniz").fill(`${info.project.name}@example.invalid`);
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible({ timeout: 20_000 });
+  await revealWorkspaceNavigation(page,"primary");
   await page.getByRole("navigation", { name: "Ana gezinme" }).getByRole("button", { name: "Filiz", exact: true }).click();
+  await revealWorkspaceNavigation(page,"section");
   await page.getByRole("navigation", { name: "Bölüm sekmeleri" }).getByRole("button", { name: "Bitki Tanıma" }).click();
   await expect(page).toHaveURL(/#plant-studio(?:\?|$)/);
-  await expect(page.getByRole("heading", { name: "Bitki Tanıma." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Bitki Tanıma\.?$/ })).toBeVisible();
   await expect(page.getByText("Fotoğraf incelemesi için görüntü destekli Filiz modeli yapılandırılmalı.")).toBeVisible();
   expect((await page.request.post("/api/v1/plants/inspect", { data: { image: "" } })).status()).toBe(503);
   await page.locator(".plant-studio").screenshot({ path: info.outputPath("bitki-tanima.png"), animations: "disabled" });
@@ -82,3 +85,4 @@ test("plant catalog, film and photo inspection are usable", async ({ page }, inf
   await expect(result).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+

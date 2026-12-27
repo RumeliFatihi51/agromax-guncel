@@ -48,7 +48,7 @@
 }
 .rehearsal-survey-credit {
   position: absolute; bottom: 8px; left: 12px; max-width: calc(100% - 117px); display: flex;
-  align-items: center; gap: 5px; color: #20342d; background: #f4f6ebed; border-radius: 5px;
+  align-items: center; gap: 5px; color: var(--os27-ink, #20342d); background: #f4f6ebed; border-radius: 5px;
   padding: 3px 6px; font-size: .6rem; line-height: 1.1; text-decoration: none;
 }
 .rehearsal-survey-credit img { width: auto; height: 16px; max-width: 41px; object-fit: contain; }
@@ -87,8 +87,8 @@
 .rehearsal-camera button, .rehearsal-scene-actions button {
   min-height: 32px; padding: 5px 9px; background: transparent; border-color: transparent; font-size: .77rem; font-weight: 720;
 }
-.rehearsal-camera button[aria-pressed=true] { background: #e5efd9; color: #1e3229; }
-.rehearsal-camera button[aria-pressed=true]:hover { background: #f3f8eb; color: #1e3229; }
+.rehearsal-camera button[aria-pressed=true] { background: var(--os27-surface-alt, #e5efd9); color: var(--os27-ink, #1e3229); }
+.rehearsal-camera button[aria-pressed=true]:hover { background: var(--os27-surface-alt, #f3f8eb); color: var(--os27-ink, #1e3229); }
 .rehearsal-scene-actions button[aria-pressed=true] { color: var(--flight-accent); background: #31483a; }
 .rehearsal-hud {
   position: absolute; left: 13px; bottom: 47px; z-index: 2; display: flex;
@@ -147,7 +147,7 @@
 .rehearsal aside form { margin: 9px 0; }
 .rehearsal aside p { margin: 7px 0; line-height: 1.4; }
 .rehearsal aside p[role=status] { padding: 8px 9px; background: #b5d79419; border-radius: 8px; color: var(--flight-accent); }
-.rehearsal form button { background: var(--flight-accent); color: #203022; font-weight: 800; width: 100%; }
+.rehearsal form button { background: var(--flight-accent); color: var(--os27-ink, #203022); font-weight: 800; width: 100%; }
 .rehearsal form button:hover:not(:disabled) { background: #d8f0b6; }
 .rehearsal-wind { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .rehearsal aside input:not([type=file]), .rehearsal select {

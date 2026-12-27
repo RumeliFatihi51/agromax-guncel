@@ -1,3 +1,4 @@
+import {documentBytes} from "./trade-document-storage";
 import {
   createCipheriv,
   createDecipheriv,
@@ -167,6 +168,12 @@ export async function encryptedBackup(store: Store, passphrase: string) {
         await tx.query(snapshotRows(table,columns.get(table)!))
       ).rows;
   });
+  for(const row of snapshot.tables["trade.trade_documents"]??[]){
+    if(row.object_key){
+      row.encoded=(await documentBytes(row)).toString("base64");
+      row.object_key=null;row.object_backend=null;
+    }
+  }
   const plain = Buffer.from(canonical(snapshot));
   const totalBytes = plain.length + magic.length + 44;
   if (totalBytes > 100_000_000) {
@@ -318,6 +325,8 @@ export async function restoreEncryptedBackup(
           if (row.profile_config !== null) throw new Error("Historical crop settings must restore with a null stage calendar.");
           delete row.profile_config;
         }
+      if(table==="trade.trade_documents" && !snapshot.tables[table]!.some(row=>"object_key" in row))
+        for(const row of actual){delete row.object_key;delete row.object_backend;}
       if(table==="trade.market_purchase_costs"&&snapshot.schemaVersion!==schemaVersion&&snapshot.schemaVersion!=="commercial-snapshot-integrity-v1")
         for (const row of actual) delete row.settlement_event;
       const rows = (list: Record<string, unknown>[]) =>

@@ -16,7 +16,7 @@ const decision=z.object({
   zone:zoneId, waitingDays:z.number().int().min(0).max(3650).optional(), activity:z.string().trim().min(4).max(500), rate:amount.nullable(),
   costMinor:money.nullable(), reference:short, evidenceDay:z.iso.date().nullable(),
 }).strict();
-const plan=z.object({name:z.string().trim().min(3).max(100),kind,day:z.iso.date(),currency:z.enum(["TRY","EUR","USD"]),
+const plan=z.object({name:z.string().trim().min(3).max(100),product_id:z.string().regex(/^[a-z0-9-]{3,80}$/).optional(),kind,day:z.iso.date(),currency:z.enum(["TRY","EUR","USD"]),
   zones:z.array(decision).min(1).max(24)}).strict();
 const actual=z.object({zone:zoneId,disposition:z.enum(["done","partial","skipped"]),areaHa:amount,
   amount:amount.nullable(),costMinor:money.nullable(),note:z.string().trim().min(4).max(600),

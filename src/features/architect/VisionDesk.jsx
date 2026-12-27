@@ -1,3 +1,6 @@
+import FileIntake from "../../components/ui/FileIntake";
+import { ScanLine, Sprout, Leaf, Snowflake, CloudHail, Waves, Rows3, Grid2X2, Layers3, CheckCircle2 } from "lucide-react";
+import VisionCurtain from "./VisionCurtain";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, apiBinaryResponse } from "../../api";
 import { getLocale } from "../../i18n/locale";
@@ -10,16 +13,18 @@ const empty = [];
 const coordinates = (points) => points.concat(points.slice(0, 1));
 const formatPercent = value => Number.isFinite(value) ? Math.round(value * 1000) / 10 + "%" : "—";
 
-export default function VisionDesk({ field, fields, canWrite, standalone=false }) {
+export default function VisionDesk({ field, fields, canWrite, standalone=false, initialImageId="", initialTask="" }) {
   const tr = getLocale() === "tr", say = (a, b) => tr ? a : b;
   const endpoint = "v1/fields/" + field.id + "/vision";
   const [state, setState] = useState(null), [opened, setOpened] = useState(standalone);
-  const [imageId, setImageId] = useState(""), [note, setNote] = useState(""), [error, setError] = useState("");
+  const [imageId, setImageId] = useState(initialImageId), [note, setNote] = useState(""), [error, setError] = useState("");
   const [busy, setBusy] = useState(false), [layer, setLayer] = useState(null), [bitmap, setBitmap] = useState(null);
   const [mark, setMark] = useState(""), [points, setPoints] = useState([]), [areas, setAreas] = useState([]);
-  const [task, setTask] = useState("weed"), [batchTasks, setBatchTasks] = useState([]);
+  const [task, setTask] = useState(visionTasks[initialTask]?initialTask:"weed"), [batchTasks, setBatchTasks] = useState([]);
+  const [threshold,setThreshold]=useState(0),[curtain,setCurtain]=useState(50);
   const [study, setStudy] = useState(null);
   const [loaded,setLoaded]=useState(false);
+  useEffect(()=>{if(initialImageId)setImageId(initialImageId);if(visionTasks[initialTask])setTask(initialTask);},[initialImageId,initialTask]);
   const evidence = study?.tasks?.[task];
   const definition = visionTasks[task], taskName = definition.names[tr ? 0 : 1];
   const matchesTask = row => (row.task || "weed") === task;
@@ -90,12 +95,14 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false }
     return () => { action.abort(); setLayer(null); };
   }, [endpoint, opened, finding?.id]);
 
+  const scored=(layer?.features??[]).some(item=>Number.isFinite(item.properties?.score));
+  const visibleFeatures=useMemo(()=>(layer?.features??[]).filter(item=>!Number.isFinite(item.properties?.score)||item.properties.score>=threshold),[layer,threshold]);
   const overlay = useMemo(() => [
-    ...(layer?.features ?? []).map(item => ({ ...item, properties: { color: "#e78147" } })),
+    ...visibleFeatures.map(item => ({ ...item, properties: { color: "#e78147" } })),
     ...areas.map(item => ({ ...item, properties: { color: item.properties.class === "weed" ? "#60ed9b" : "#6ccbed" } })),
     ...(points.length < 2 ? [] : [{ type: "Feature", geometry: { type: "LineString", coordinates: points }, properties: { color: "#ffffff" } }]),
-  ], [layer, areas, points]);
-  if (!state?.enabled) return standalone ? <p role={error?"alert":"status"}>{error || (loaded ? say("Görüntü işçisi bu kurulumda etkin değil.", "The imagery worker is disabled in this installation.") : say("Görüntü kayıtları yükleniyor…", "Loading imagery…"))}</p> : null;
+  ], [visibleFeatures, areas, points]);
+  if (!state?.enabled) return standalone ? <section className="vision-wait" role={error?"alert":"status"}><ScanLine size={42}/><div><h2>{say("Görüntü çalışma alanı","Imagery workspace")}</h2><p>{error || (loaded ? say("Görüntü işçisi bu kurulumda etkin değil.", "The imagery worker is disabled in this installation.") : say("Görüntü kayıtları yükleniyor…", "Loading imagery…"))}</p></div></section> : null;
   async function perform(operation, success) {
     if (busy) return;
     setError(""); setNote(""); setBusy(true);
@@ -167,18 +174,39 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false }
     {opened && <div className="vision-content">
       {error && <p role="alert">{error}</p>}
       {note && <p role="status">{note}</p>}
-      {canWrite && <form className="vision-controls" onSubmit={upload}>
-        <label>{say("RGB GeoTIFF", "RGB GeoTIFF")}<input type="file" name="file" accept=".tif,.tiff" required /></label>
+      {standalone&&<div className="vision-workbench">
+        <div className="vision-task-rail">
+          <div className="vision-rail-title"><h2>{say("Analiz görevleri","Analysis tasks")}</h2><span>{Object.keys(visionTasks).length}</span></div>
+          <div className="vision-task-grid">{Object.entries(visionTasks).map(([key,value],index)=>{
+            const Icon=[Sprout,Leaf,ScanLine,Snowflake,CloudHail,Waves,Rows3,Grid2X2][index]??Layers3;
+            const ready=state.models.some(model=>model.active&&model.task===key&&(!image||model.origin===image.origin));
+            return <button key={key} type="button" aria-pressed={task===key} onClick={()=>{setTask(key);setSplits({});}} className="vision-task-choice">
+              <span className="vision-task-icon"><Icon size={24} strokeWidth={1.6}/></span><span><strong>{value.names[tr?0:1]}</strong><small>{value.metric} · {ready?say("Onaylı model","Approved model"):say("Onaylı model yok","No approved model")}</small></span>
+              {ready&&<CheckCircle2 size={15} className="vision-ready"/>}
+            </button>;
+          })}</div>
+        </div>
+        <div className="vision-library-summary">
+          <h2>{say("Görüntü koleksiyonu","Image collection")}</h2>
+          <div className="vision-collection-values"><div><strong>{state.images.length}</strong><span>{say("görüntü","images")}</span></div>
+            <div><strong>{state.jobs.filter(row=>row.kind==="infer"&&row.state==="succeeded").length}</strong><span>{say("tamamlanan analiz","completed analyses")}</span></div></div>
+          {!image?<div className="vision-collection-empty"><figure className="vision-editorial-photo"><img src="/visuals/workspace-quality/vision.webp" alt={say("Temsili drone görüntüleme donanımı","Illustrative drone imaging equipment")}/><figcaption>{say("Temsili görsel","Illustration")}</figcaption></figure><strong>{say("İlk görüntüyü ekle","Add the first image")}</strong><p>{say("Coğrafi referanslı görüntü geldiğinde harita ve etiketleme araçları burada açılır.","The map and annotation tools become available after a georeferenced image is added.")}</p></div>:
+            <div className="vision-image-register"><Layers3 size={24}/><div><strong>{image.name}</strong><span>{image.capturedOn} · {image.origin==="fixture"?say("Sentetik test","Synthetic test"):say("Saha kaydı","Field record")}</span></div></div>}
+          {activeModel&&<div className="vision-image-register"><CheckCircle2 size={24}/><div><strong>{taskName}</strong><span>{say("Aktif model","Active model")}</span></div></div>}
+        </div>
+      </div>}
+      {canWrite && <form className="vision-controls vision-upload-form" onSubmit={upload}>
+        <FileIntake label="RGB GeoTIFF" hint={say("GeoTIFF seç veya sürükle · .tif / .tiff","Select or drop a GeoTIFF · .tif / .tiff")} name="file" accept=".tif,.tiff" kind="image" required disabled={busy}/>
         <label>{say("Çekim tarihi", "Capture date")}<input type="date" name="capturedOn" required /></label>
         <label>{say("Çekim kaynağı", "Capture source")}<input name="source" maxLength={180} required /></label>
-        <label className="vision-permit"><input type="checkbox" name="permit" value="yes" required />
+        <label className="vision-permit workflow-confirm"><input type="checkbox" name="permit" value="yes" required />
           {say("Bu görüntüyü analiz ve eğitimde kullanma iznim var.", "I have permission to use this image for analysis and training.")}</label>
         <button className="primary" disabled={busy}>{say("Görüntüyü yükle", "Upload image")}</button>
       </form>}
       <div className="vision-controls">
-        <label>{say("Analiz görevi", "Analysis task")}<select value={task} onChange={event => { setTask(event.target.value); setSplits({}); }}>
+        {!standalone&&<label>{say("Analiz görevi", "Analysis task")}<select value={task} onChange={event => { setTask(event.target.value); setSplits({}); }}>
           {Object.entries(visionTasks).map(([key,value]) => <option key={key} value={key}>{value.names[tr?0:1]} · {value.metric}</option>)}
-        </select></label>
+        </select></label>}
         {canWrite && image && !image.historical && inspection?.state === "succeeded" && <details>
           <summary>{say("Birden çok görevi sıraya al", "Queue multiple tasks")}</summary>
           {state.models.filter(model => model.active && model.origin === image.origin).map(model => <label key={model.id}>
@@ -216,6 +244,7 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false }
           <GeospatialMap field={field} frame={frame} imagery={bitmap}
             studioOverlay={overlay} onMapReady={fitImage} terrain={false} mode="map" flat drafting={!!mark} onPoint={mark ? ({ coordinate }) => setPoints(current => [...current, coordinate]) : undefined} />
         </div>}
+        {standalone&&bitmap&&layer&&<div className="la-vision-review">{scored?<label>Görünür tespit puanı ≥ %{Math.round(threshold*100)}<input type="range" min="0" max="1" step=".01" aria-label="Görünür tespit puanı" value={threshold} onChange={e=>setThreshold(+e.target.value)}/></label>:<p>Bu bulgu dosyasında bölge bazında güven puanı yok.</p>}<VisionCurtain image={bitmap} features={visibleFeatures} position={curtain} onPosition={setCurtain}/></div>}
         {finding && <p>{say("Model", "Model")} {finding.result.modelId.slice(0, 8)} · {finding.result.regions} {say("aday bölge", "candidate regions")} ·
           {" "}{definition.engine === "detect" && say("Nesne sayısı", "Object count") + " " + finding.result.count + " · "}{finding.result.validPixels} {say("geçerli piksel", "valid pixels")} · {finding.result.reviewPixels} {say("eşik yakınında piksel", "near-threshold pixels")}
           {finding.result.mappedRegions < finding.result.regions && " · " + say("Harita ilk 300 bölgeyi gösterir.", "Map shows the 300 largest regions.")}</p>}
@@ -250,7 +279,7 @@ export default function VisionDesk({ field, fields, canWrite, standalone=false }
             <button type="button" className="secondary" onClick={() => { setPrior(label.id); setAreas(label.features); setPoints([]); setMark(""); }}>
               {say("Yeni düzeltme aç", "Open correction")}</button>)}
         </div>)}
-      </> : <p>{say("Bu parselde henüz drone görüntüsü yok.", "No drone imagery has been uploaded for this parcel.")}</p>}
+      </> : <p className="vision-empty-note">{say("Bu parselde henüz drone görüntüsü yok.", "No drone imagery has been uploaded for this parcel.")}</p>}
       <details className="vision-training" open={standalone || undefined}>
         <summary>{say("Eğitim ve model karşılaştırması", "Training and model comparison")}</summary>
         {canWrite && <><p>{say("Aynı veya çakışan parselleri farklı gruplara ayırma.", "Keep matching or overlapping parcels in the same split.")}</p>

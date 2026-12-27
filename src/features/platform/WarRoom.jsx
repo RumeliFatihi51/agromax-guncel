@@ -1,69 +1,56 @@
-import {useEffect,useRef,useState} from "react";
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
+import {usePlaybackKeys} from "../../components/ui/BodyVisuals";
+import { formatTry } from "../../i18n/currency.js";
+import {useEffect,useMemo,useState} from "react";
 import {Pause,Play,GitBranch,History,SkipBack,SkipForward} from "lucide-react";
 import {api} from "../../api";
 import "./war-room.css";
 const fmt=v=>v==null?"—":v.toLocaleString("tr-TR",{maximumFractionDigits:2});
 const delta=(a,b)=>a==null||b==null?"—":(b>a?"+":"")+fmt(b-a);
+const display=(value,unit)=>unit==="₺"?formatTry(value):fmt(value);
+const diff=(a,b,unit)=>unit!=="₺"?delta(a,b):formatTry(a==null||b==null?null:b-a,true);
 const layers={root:["Kök su açığı","mm",0,140],temp:["Gece sıcaklığı","°C",-6,28],ndvi:["Küp · NDVI","",-.2,.9],gdd:["Termal zaman","°C·gün",0,1600],biomass:["Biyokütle","kg/ha",0,18000]};
 const presets={heat:[6,0,7,null,false],dry:[0,-40,30,null,false],skip:[0,0,1,0,false],frost:[0,0,1,null,true]};
 function change(k){
  const [temperature,rainPct,duration,irrigation,frost]=presets[k];
  return {temperature,rainPct,duration,irrigation,frost};
 }
-function Terrain({surface,frame,layer,other,angle,title}){
- const ref=useRef(),[hover,setHover]=useState("");
+function Terrain({geometry,surface,frame,layer,other,angle,title,cameraPose,onCamera}){
  const [,unit,lo,hi]=layers[layer];
- const vals=f=>Array.isArray(f[layer])?f[layer]:Array(surface.cells.filter(Boolean).length).fill(f[layer]);
- const values=vals(frame),prior=other&&vals(other);
- const data=values.map((n,i)=>n==null||prior&&prior[i]==null?null:prior?n-prior[i]:n);
- const span=Math.max(.01,...data.map(n=>Math.abs(n??0)));
- useEffect(()=>{
-   const canvas=ref.current,ctx=canvas.getContext("2d"),w=960,h=510;
-   ctx.clearRect(0,0,w,h);
-   const cells=surface.cells.filter(Boolean),min=Math.min(...cells.map(c=>c.elevation)),max=Math.max(...cells.map(c=>c.elevation));
-   const a=angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
-   const scale=740/Math.hypot(surface.cols*surface.dx,surface.rows*surface.dy);
-   const project=([x,y],z)=>[w/2+(x*cos-y*sin)*scale,270+(x*sin+y*cos)*scale*.49-z];
-   const paths=[];
-   const rows=cells.map((c,i)=>({c,i,depth:c.x*sin+c.y*cos})).sort((a,b)=>a.depth-b.depth);
-   for(const {c,i} of rows){
-     const n=data[i],ratio=n==null?0:Math.max(0,Math.min(1,prior ? .5+n/(2*span):(n-lo)/(hi-lo)));
-     const z=26+(c.elevation-min)*Math.min(scale*6,92/(max-min||1))+(n==null?0:ratio*37);
-     const color=n==null?"#9caeb3":prior?"hsl("+(ratio>.5?12:184)+" 62% "+(91-100*Math.abs(ratio-.5))+"%)":
-       "hsl("+(185-167*ratio)+" 62% "+(35+22*Math.sin(Math.PI*ratio))+"%)";
-     for(const rings of c.footprint??[]){
-       const top=new Path2D();
-       for(const ring of rings){
-         const points=ring.map(p=>project(p,z));
-         points.forEach(([x,y],k)=>{
-           if(!k){top.moveTo(x,y);return}
-           top.lineTo(x,y);
-           const [u,v]=points[k-1];
-           ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x,y);ctx.lineTo(x,y+z);ctx.lineTo(u,v+z);ctx.closePath();
-           ctx.fillStyle="#235660";ctx.fill();
-         });
-         top.closePath();
-       }
-       ctx.fillStyle=color;ctx.fill(top,"evenodd");ctx.strokeStyle="#ffffff45";ctx.lineWidth=1;ctx.stroke(top);
-       paths.push({top,c,n});
-     }
-   }
-   canvas.onpointermove=e=>{
-     const r=canvas.getBoundingClientRect();
-     const hit=paths.findLast(p=>ctx.isPointInPath(p.top,(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height,"evenodd"));
-     setHover(hit?hit.c.lat.toFixed(5)+" · "+hit.c.lon.toFixed(5)+" / "+fmt(hit.n)+" "+unit:"");
+ const scene=useMemo(()=>{
+   let cell=-1;
+   const values=surface.cells.map(item=>{
+     if(!item)return null;
+     cell++;
+     const present=Array.isArray(frame[layer])?frame[layer][cell]:frame[layer];
+     const reference=other&&(Array.isArray(other[layer])?other[layer][cell]:other[layer]);
+     if(!Number.isFinite(present)||other&&!Number.isFinite(reference))return null;
+     return other?present-reference:present;
+   });
+   const observed=values.filter(Number.isFinite);
+   const span=Math.max(.01,...observed.map(Math.abs));
+   const min=other?-span:lo,max=other?span:hi;
+   return {
+     observed:observed.length,
+     average:observed.length?observed.reduce((sum,value)=>sum+value,0)/observed.length:null,
+     values,min,max,
+     atmosphere:{cold:frame.temp?.some?.(value=>value<0),wet:frame.rain>0||frame.mm>0},
+     overlays:[{values,min,max,colors:other?["#60bbc8","#d7eae2","#ee7349"]:["#52a9d0","#80a980","#e89446"]}],
    };
-   return ()=>{canvas.onpointermove=null};
- },[surface,frame,layer,other,angle]);
- return <article><header><strong>{title}</strong><span>{fmt(data.filter(n=>n!=null).length?data.reduce((v,n)=>v+(n??0),0)/data.filter(n=>n!=null).length:null)} {unit}</span></header>
- <canvas ref={ref} width="960" height="510" aria-label={title} onPointerLeave={()=>setHover("")}/>
- <footer>{hover||(!data.some(n=>n!=null)?"Bu gün için veri yok":<>{fmt(prior?-span:lo)} <i className={prior?"wr-div":""}/> {fmt(prior?span:hi)} {unit}</>)}</footer></article>
+ },[surface,frame,layer,other,lo,hi]);
+ const {values,min,max,observed}=scene;
+ return <article><header><strong>{title}</strong><span>{fmt(scene.average)} {unit}</span></header>
+   <PhotorealTerrainStage {...{geometry,surface,cameraPose,onCamera}} azimuth={angle} label={title} skirt
+     atmosphere={scene.atmosphere} layers={scene.overlays}
+     describeCell={i=>fmt(values[i])+" "+unit}/>
+   <footer>{!observed?"Bu gün için veri yok":<>{fmt(min)} <i className={other?"wr-div":""}/> {fmt(max)} {unit}</>}</footer></article>;
 }
 const metrics=[["deficit","Su açığı","mm"],["stress","Stres","gün"],["biomass","Biyokütle","kg/ha"],["yieldKg","Verim","kg/ha"],["cost","Maliyet","₺"],["profit","Kâr","₺"]];
 function Room({field,onNavigate}){
  const root="v1/fields/"+field.id+"/war-room";
  const [res,set]=useState(),[error,fail]=useState(""),[busy,wait]=useState(false),[pos,seek]=useState(0),[playing,play]=useState(false),[speed,pace]=useState(4);
- const [layer,show]=useState("root"),[angle,rotate]=useState(32),[diff,toggle]=useState(false),[draft,edit]=useState(change("heat"));
+ const [layer,show]=useState("root"),[angle,rotate]=useState(32),[showDifference,toggle]=useState(false),[draft,edit]=useState(change("heat"));
+ const [cameraPose,setCameraPose]=useState(null);
  const [date,pin]=useState(""),[selected,select]=useState("");
  const [sowing,choose]=useState("");
  async function load(id="",body,signal,ref=""){
@@ -86,10 +73,11 @@ function Room({field,onNavigate}){
    const timer=setTimeout(()=>{seek(pos+1);pin(frames[pos+1].date)},1000/speed);
    return ()=>clearTimeout(timer);
  },[playing,speed,pos,end]);
+ usePlaybackKeys({enabled:!!res,seek:i=>{play(false);seek(i);pin(frames[i].date)},current:pos,max:end,toggle:()=>{if(pos>=end){seek(0);pin(frames[0].date)}play(value=>!value)}});
  if(!res)return <p role="status">{error||"Sezon birleştiriliyor…"}</p>;
  const a=frames[pos],b=res.branch?.frames[pos],base=res.base.summary,branch=res.branch?.summary;
  function jump(i){play(false);seek(i);pin(frames[i].date)}
- const summary=branch?metrics.map(([key,name,u])=>name+" "+delta(base[key],branch[key])+" "+u).join(", "):"";
+ const summary=branch?metrics.map(([key,name,u])=>name+" "+diff(base[key],branch[key],u)+(u==="₺"?"":" "+u)).join(", "):"";
  return <>
  <section className="wr-panel">
  <div className="wr-row" style={{marginBottom:12}}><strong>{res.labels[0]}</strong><small>{res.labels[1]}</small>
@@ -108,22 +96,22 @@ function Room({field,onNavigate}){
  <input aria-label="Sezon günü" type="range" min="0" max={end} value={pos} onChange={e=>jump(+e.target.value)}/>
  <div className="wr-row"><small>{frames[0].date}</small><small style={{margin:"auto"}}>🟦 Yağış　🟩 Sulama　🟧 Görüntü</small><small>{frames[end].date}</small></div>
  </section>
+ {error&&<p role="alert">{error}</p>}
+ <div className="wr-row">{Object.entries(layers).map(([key,[name]])=><button key={key} aria-pressed={layer===key} onClick={()=>show(key)}>{name}</button>)}
+ <label>Bakış<input type="range" min="-180" max="180" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
+ {b&&<button onClick={()=>toggle(!showDifference)} aria-pressed={showDifference}>Fark haritası</button>}</div>
+ <div className={b?"wr-pair":"wr-single"}><Terrain {...{angle,layer,cameraPose}} onCamera={setCameraPose} geometry={field.geometry} surface={res.surface} frame={a} title="Ana sezon"/>
+ {b&&<Terrain {...{angle,layer,cameraPose}} onCamera={setCameraPose} geometry={field.geometry} surface={res.surface} frame={b} other={showDifference?a:null} title={showDifference?"Dal − Ana sezon":"Dal · "+res.q.date}/>}</div>
+ <small>{fmt(res.surface.dx)} × {fmt(res.surface.dy)} m · Yükseklik ve katman değeri görsel olarak büyütülür. NDVI, GDD ve biyokütle parsel ortalamasıdır. {a.climate?"4.4 tahmin minimumu":"Gece sıcaklığı tahmini · ortalama −5 °C ve arazi düzeltmesi"} · ≤ 0 °C don riski</small>
+ {b&&<div className="wr-row"><strong>Seçili günde değişim</strong><span>Su açığı {delta(a.deficit,b.deficit)} mm · Kök nemi {delta(a.moisture,b.moisture)} puan · Stres {delta(a.stress,b.stress)} gün · Biyokütle {delta(a.biomass,b.biomass)} kg/ha</span></div>}
  <form className="wr-panel wr-row" onSubmit={e=>{e.preventDefault();load("",{source:res.source,change:{...draft,date}},undefined,res.reference)}}>
  <label>Şok<select value={draft.frost?"frost":draft.irrigation===0?"skip":draft.rainPct<0?"dry":"heat"} onChange={e=>edit(change(e.target.value))}>
  <option value="heat">Sıcak dalgası</option><option value="dry">Yağış azalışı</option><option value="skip">Sulamayı kaldır</option><option value="frost">Erken don</option></select></label>
  <label>Dal başlangıcı<input type="date" required min={frames[0].date} max={frames[end].date} value={date} onChange={e=>pin(e.target.value)}/></label>
- {[[ "duration","Gün",1,90],["temperature","Δ °C",-20,15],["rainPct","Δ Yağış %",-100,200],["irrigation","İlk gün mm",0,150]].map(([key,label,min,max])=><label key={key}>{label}<input type="number" min={min} max={max} step={key==="duration"?1:.1} required={key!=="irrigation"} placeholder="Plandaki" value={draft[key]??""} onChange={e=>edit({...draft,[key]:e.target.value===""?null:+e.target.value})}/></label>)}
+ {[[ "duration","Gün",1,90],["temperature","Δ °C",-20,15],["rainPct","Δ Yağış %",-100,200],["irrigation","İlk gün sulama (mm)",0,150]].map(([key,label,min,max])=><label key={key}>{label}<input type="number" min={min} max={max} step={key==="duration"?1:.1} required={key!=="irrigation"} placeholder={key==="irrigation"?"Mevcut sulamayı kullan":undefined} aria-describedby={key==="irrigation"?"wr-irrigation-help":undefined} value={draft[key]??""} onChange={e=>edit({...draft,[key]:e.target.value===""?null:+e.target.value})}/>{key==="irrigation"&&<small id="wr-irrigation-help">Boş bırak: mevcut plan. Sulamayı kaldır: 0 mm.</small>}</label>)}
  <button className="wr-go" disabled={busy}><GitBranch size={17}/> Dalı hesapla ve kaydet</button></form>
- {error&&<p role="alert">{error}</p>}
- <div className="wr-row">{Object.entries(layers).map(([key,[name]])=><button key={key} aria-pressed={layer===key} onClick={()=>show(key)}>{name}</button>)}
- <label>Bakış<input type="range" min="-180" max="180" value={angle} onChange={e=>rotate(+e.target.value)}/></label>
- {b&&<button onClick={()=>toggle(!diff)} aria-pressed={diff}>Fark haritası</button>}</div>
- <div className={b?"wr-pair":"wr-single"}><Terrain {...{angle,layer}} surface={res.surface} frame={a} title="Ana sezon"/>
- {b&&<Terrain {...{angle,layer}} surface={res.surface} frame={b} other={diff?a:null} title={diff?"Dal − Ana sezon":"Dal · "+res.q.date}/>}</div>
- <small>{fmt(res.surface.dx)} × {fmt(res.surface.dy)} m · Yükseklik ve katman değeri görsel olarak büyütülür. NDVI, GDD ve biyokütle parsel ortalamasıdır. {a.climate?"4.4 tahmin minimumu":"Gece sıcaklığı tahmini · ortalama −5 °C ve arazi düzeltmesi"} · ≤ 0 °C don riski</small>
- {b&&<div className="wr-row"><strong>Seçili günde değişim</strong><span>Su açığı {delta(a.deficit,b.deficit)} mm · Kök nemi {delta(a.moisture,b.moisture)} puan · Stres {delta(a.stress,b.stress)} gün · Biyokütle {delta(a.biomass,b.biomass)} kg/ha</span></div>}
  <h2>Sezon sonu {b?"· dal farkı":""}</h2>
- <div className="wr-metrics">{metrics.map(([key,name,u])=><div key={key}><small>{name} · {u}</small><strong>{branch?delta(base[key],branch[key]):fmt(base[key])}</strong>{branch&&<small>{fmt(base[key])} → {fmt(branch[key])}</small>}</div>)}</div>
+ <div className="wr-metrics">{metrics.map(([key,name,u])=><div key={key}><small>{name} · {u}</small><strong>{branch?diff(base[key],branch[key],u):display(base[key],u)}</strong>{branch&&<small>{display(base[key],u)} → {display(branch[key],u)}</small>}</div>)}</div>
  {branch&&<div className="wr-row"><button className="wr-go" onClick={()=>onNavigate("application-center",field.id,{view:"war",analysis:selected})}>Bu daldan 2A Reçete Taslağı Oluştur</button>
  <button onClick={()=>onNavigate("assistant",field.id,{question:"4D araştırma simülasyonumun varsayımlarını ve saha kontrolünü değerlendir. "+JSON.stringify(res.q)+" · "+summary+" · "+res.labels.join(", ")})}>Filiz ile İncele</button></div>}
  <section className="wr-panel"><div className="wr-row"><History size={18}/><strong>Dal arşivi</strong>
@@ -137,6 +125,6 @@ function Room({field,onNavigate}){
 export default function WarRoom({fields,location,onNavigate}){
  const list=fields.filter(f=>f.geometry),field=list.find(f=>f.id===location.field)??list[0];
  return <div className="wr"><div className="wr-row"><div style={{marginRight:"auto"}}><small>DİJİTAL İKİZ　 /　 WAR-ROOM</small><h1>4D Zaman Makinesi</h1></div>
- <select aria-label="Parsel" value={field?.id??""} onChange={e=>onNavigate("war-room",e.target.value)}>{list.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
+ </div>
  {field?<Room key={field.id} {...{field,onNavigate}}/>:<p>Sınırı kayıtlı bir parsel seçin.</p>}</div>
 }

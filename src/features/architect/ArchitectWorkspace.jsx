@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { translate } from "../../i18n/locale.js";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -61,8 +62,7 @@ function referenceDetails(row) {
     return [
       [
         "Toplam",
-        new Intl.NumberFormat("tr-TR", {
-          style: "currency",
+        currencyFormatter("tr-TR", {
           currency: totals.currency,
         }).format(totals.totalMinor / 100),
       ],

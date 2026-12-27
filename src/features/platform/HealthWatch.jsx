@@ -1,3 +1,5 @@
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
+import {usePlaybackKeys} from "../../components/ui/BodyVisuals";
 import {useEffect,useState} from "react";
 import {Radar,Wind,ClipboardCheck,ShieldCheck,ArrowDown,Pause,Play,CloudSun} from "lucide-react";
 import BarrierEditor from "./BarrierEditor";
@@ -7,18 +9,6 @@ import "./health-watch.css";
 const names={disease:"Hastalık",pest:"Zararlı",clear:"Bulgu görülmedi"};
 const date=value=>new Date(value).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const n=value=>value==null?"—":value.toLocaleString("tr-TR",{maximumFractionDigits:1});
-function Parcel({geometry}){
- const polys=geometry.type==="Polygon"?[geometry.coordinates]:geometry.coordinates;
- const points=polys.flat(2),x=points.map(p=>p[0]),y=points.map(p=>p[1]);
- const mid=a=>(Math.max(...a)+Math.min(...a))/2;
- const cx=mid(x),cy=mid(y),factor=Math.cos(cy*Math.PI/180);
- const scale=178/Math.max(.000001,(Math.max(...x)-Math.min(...x))*factor,Math.max(...y)-Math.min(...y));
- return <svg viewBox="0 0 360 240" role="img" aria-label="Seçili parsel sınırı">
- <defs><pattern id="hw-lines" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" stroke="#b0dadb" opacity=".15" fill="none"/></pattern></defs>
- <rect width="360" height="240" fill="url(#hw-lines)"/>
- {polys.map((poly,i)=><path key={i} fillRule="evenodd" fill="#62c8a950" stroke="#9ce6be" strokeWidth="2" d={poly.map(r=>"M"+r.map(([a,b])=>[180+(a-cx)*factor*scale,120-(b-cy)*scale].join(",")).join("L")+"Z").join(" ")}/>)}
- <path d="M324 48l6-20 6 20-6-4Z" fill="#fff"/><text x="330" y="21" fill="white" fontSize="12" textAnchor="middle">K</text></svg>;
-}
 function Weather({field}){
  const [hours,set]=useState(),[mock,simulate]=useState(false),[i,seek]=useState(0),[playing,play]=useState(false),[error,fail]=useState("");
  useEffect(()=>{
@@ -30,11 +20,13 @@ function Weather({field}){
    return ()=>controller.abort();
  },[field.id,mock]);
  const rows=mock?Array.from({length:73},(_,j)=>({from:j<24?270:j<48?180:90,speed:Math.round(18+4*Math.cos(j/8)),temp:19+5*Math.sin(j*Math.PI/12),humidity:62-12*Math.sin(j*Math.PI/12)})):hours?.hours??[];
- const point=rows[i];
+ const point=rows[Math.min(i,Math.max(0,rows.length-1))];
+ const last=Math.max(0,rows.length-1);
+ usePlaybackKeys({enabled:!!rows.length,seek:j=>{play(false);seek(j)},current:i,max:last,toggle:()=>{if(i>=last)seek(0);play(v=>!v)}});
  useEffect(()=>{
-   if(!playing||i>=72){play(false);return}
+   if(!playing||i>=last){play(false);return}
    const timer=setTimeout(()=>seek(i+1),420);return ()=>clearTimeout(timer);
- },[playing,i]);
+ },[playing,i,last]);
  return <section className="hw-panel">
  <div className="hw-row"><h2><Wind/> Saatlik hava</h2>
  <button aria-pressed={mock} onClick={()=>{simulate(!mock);play(false);seek(0);fail("");set(null)}}>{mock?"Sağlayıcıya dön":"Hava provası"}</button></div>
@@ -45,9 +37,10 @@ function Weather({field}){
  <div><small>Rüzgârın geldiği yön</small><strong>{point.from!=null&&<ArrowDown style={{transform:"rotate("+point.from+"deg)"}}/>} {n(point.from)}°</strong>{n(point.speed)} km/sa</div>
  <div><small>Sıcaklık</small><strong>{n(point.temp)} °C</strong></div>
  <div><small>Bağıl nem</small><strong>%{n(point.humidity)}</strong></div></div>
+ <div className="la-weather-vector"><PhotorealTerrainStage geometry={field.geometry} wind={point} label="Rüzgârın üç boyutlu arazi görünümü"/><span>{mock?"Prova · ":""}Rüzgâr akış yönü · {n(point.speed)} km/sa</span></div>
  <div className="hw-bars" aria-label="Saatlik rüzgâr hızı">{rows.map((r,j)=><i key={j} style={{height:r.speed==null?1:Math.min(100,2+2*r.speed),background:j===i?"#ce671c":r.speed==null?"#dadede":"#368e90"}}/>)}</div>
- <input aria-label="Tahmin saati" type="range" value={i} onChange={e=>{play(false);seek(+e.target.value)}} min="0" max="72"/>
- <div className="hw-row"><button aria-label={playing?"Duraklat":"Oynat"} onClick={()=>{if(i===72)seek(0);play(!playing)}}>{playing?<Pause/>:<Play/>}</button>{[0,24,48,72].map(h=><button key={h} onClick={()=>{play(false);seek(h)}}>{h} sa</button>)}</div>
+ <input aria-label="Tahmin saati" type="range" value={i} onChange={e=>{play(false);seek(+e.target.value)}} min="0" max={last}/>
+ <div className="hw-row"><button aria-label={playing?"Duraklat":"Oynat"} onClick={()=>{if(i>=last)seek(0);play(!playing)}}>{playing?<Pause/>:<Play/>}</button>{[0,24,48,72].filter(h=>h<=last).map(h=><button key={h} onClick={()=>{play(false);seek(h)}}>{h} sa</button>)}</div>
  <p>Ok hava akışını gösterir. Boş saatlerde ölçüm veya tahmin yoktur.</p></>}
  </section>
 }
@@ -79,7 +72,9 @@ function Reports({field,onNavigate}){
  {data.sample&&<div className="hw-preview hw-row"><strong>{sample?"PROVA · Temsili sayaçlar ve bildirimler. Hiçbir kayıt paylaşılmaz.":"Örnek işletme · Bölgesel paylaşım kapalı"}</strong>
  <button onClick={()=>previewMode(!preview)}>{sample?"Önizlemeyi kapat":"Örnek raporu göster"}</button></div>}
  <div className="hw-grid">
- <section className="hw-map"><small>{data.sample?"ÖRNEK PARSEL":"PARSEL SINIRI"}</small><h2>{field.name}</h2><Parcel geometry={field.geometry}/><small>Yalnızca seçili parsel · Kuzey yukarıda</small></section>
+ <section className="hw-map"><small>{data.sample?"ÖRNEK PARSEL":"PARSEL SINIRI"}</small><h2>{field.name}</h2><PhotorealTerrainStage geometry={field.geometry}
+   markers={data.history.filter(row=>Array.isArray(row.point)).map(row=>({key:row.evidence,point:row.point,label:names[row.category],color:"#f3b864"}))}/>
+ {data.history.length>0&&!data.history.some(row=>Array.isArray(row.point))&&<small>Saha kayıtlarında nokta koordinatı bulunmuyor.</small>}</section>
  <section className="hw-panel"><h2><ClipboardCheck/> Yerel saha gözlemleri</h2>
  <p>{sample?"Örnek rapor · 20 saha kontrolü":recent?date(recent.at)+" · "+names[recent.category]:"Henüz belgeye dayalı gözlem yok."}</p>
  {counts.map(([label,num])=><div className="hw-count" key={label}><span>{label}</span><progress value={num} max={sample?20:data.history.length||1}/><b>{num}</b></div>)}
@@ -112,7 +107,7 @@ export default function HealthWatch({fields,location,onNavigate}){
  const [weather,show]=useState(false);
  return <div className="health-watch">
  <div className="hw-row"><div><small>TARLALAR　 /　 BİTKİ SAĞLIĞI</small><h1>Salgın ve Zararlı Radarı</h1></div>
- <select aria-label="Parsel" value={field?.id??""} onChange={e=>onNavigate("health-watch",e.target.value)}>{list.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
+ </div>
  <div className="hw-actions"><button aria-pressed={!weather} onClick={()=>show(false)}><Radar/> Gözlemler</button><button aria-pressed={weather} onClick={()=>show(true)}><CloudSun/> Hava takibi</button></div>
  <small>Gözlem ve takip ekranı · Yayılım tahmini veya kimyasal uygulama önerisi üretmez.</small>
  {!field?<p>Önce sınırı kayıtlı bir parsel seçin.</p>:weather?<Weather key={field.id} field={field}/>:<Reports key={field.id} {...{field,onNavigate}}/>}

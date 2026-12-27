@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, CalendarDays, CheckCircle2, Droplets, Plus, RefreshCw, Sprout, Wallet, X } from "lucide-react";
 import { getLocale } from "../../i18n/locale";
@@ -48,7 +49,7 @@ export default function SeasonTwinDesk({field,fields,page,initial,canWrite,onNav
   const t=(a,b)=>tr?a:b;
   const word=key=>words[key]?.[tr?0:1]??key;
   const fmt = value => value == null ? "—" : new Intl.NumberFormat(tr?"tr-TR":"en-GB",{maximumFractionDigits:2}).format(value);
-  const cash = (value,currency="TRY") => value == null ? "—" : new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"currency",currency}).format(value/100);
+  const cash = (value,currency="TRY") => value == null ? "—" : currencyFormatter(tr?"tr-TR":"en-GB", {currency}).format(value/100);
   const start = field.sowingDate || today();
   const [input,setInput]=useState(()=>({title:t("Sezon planı","Season plan"),sowing:start,through:shift(start,260),openingMinor:null,
     dailyWaterM3:null,dailyWorkMinutes:null,budgetMinor:null,waterRun:null,discovery:null,

@@ -1,3 +1,4 @@
+import ParcelMap from "../fields/ParcelMap";
 import { Monitor, Navigation } from "lucide-react";
 import { translate } from "../../i18n/locale";
 import { PageHeading } from "../../components/ui/WorkspaceUI";
@@ -8,7 +9,11 @@ export default function DesktopGroundControl({ field, onNavigate }) {
   const desktop = isAgroMaxDesktop();
   return <div className="flight-planner">
     <PageHeading title={translate("Drone Kontrol")} description={translate("Görev planlama, telemetri, video ve uçuş kayıtları.")}/>
-    <section className="flight-desktop-app" aria-label={translate("QGroundControl çalışma alanı")}>
+    <div className="flight-tactical-workspace">
+      <section aria-label={translate("Parsel haritası")}>
+        {field?.geometry?<ParcelMap fields={[field]} activeFieldId={field.id} height="min(60vh, 480px)" compact/>:<p>{translate("Parsel seçilmedi")}</p>}
+      </section>
+      <section className="flight-desktop-app" aria-label={translate("QGroundControl çalışma alanı")}>
       <Monitor aria-hidden="true" size={26}/>
       <div>
         <strong>{field?.name || translate("Parsel seçilmedi")}</strong>
@@ -18,5 +23,6 @@ export default function DesktopGroundControl({ field, onNavigate }) {
       {desktop && <a className="flight-desktop-launch" href={desktopGroundControlUrl}><Navigation size={16}/>{translate("Drone Kontrol’ü aç")}</a>}
       <button className="secondary" onClick={() => onNavigate("flight", field?.id)}>{translate("Parselin uçuş planlarını aç")}</button>
     </section>
+    </div>
   </div>;
 }

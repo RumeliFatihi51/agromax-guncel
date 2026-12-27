@@ -8,7 +8,7 @@ html.agromax-ui .living-shell.studio-page-satellite {
 }
 html.agromax-ui .living-shell.studio-page-satellite .studio-main,
 html.agromax-ui .living-shell.studio-page-satellite .studio-content {
-  background: #eee8f2;
+  background: var(--os27-surface-alt, #eee8f2);
 }
 html.agromax-ui .living-shell.studio-page-satellite .workspace-scene > .workspace-scene-art { display: none; }
 html.agromax-ui .living-shell.studio-page-satellite .studio-content {
@@ -27,10 +27,10 @@ html.agromax-ui .living-shell .satellite-desk :is(h1, h2, h3) {
   gap: 16px; padding: 0 0 22px; border-bottom: 1px solid var(--sat-line); margin-bottom: 22px;
 }
 html.agromax-ui .living-shell .satellite-desk-heading h1 { font-size: clamp(32px, 3.9vw, 58px); font-weight: 800; margin: 0 0 8px; }
-.satellite-desk-heading p { margin: 0; color: #514359; font-size: clamp(15px, 1.5vw, 20px); }
+.satellite-desk-heading p { margin: 0; color: var(--os27-ink, #514359); font-size: clamp(15px, 1.5vw, 20px); }
 .satellite-desk-heading label { width: min(100%, 310px); }
 html.agromax-ui .living-shell .satellite-desk select {
-  background: #f5f0f7; color: #30223a; border: 1px solid #b8a6c6; border-radius: 8px;
+  background: var(--os27-surface-alt, #f5f0f7); color: var(--os27-ink, #30223a); border: 1px solid var(--os27-line, #b8a6c6); border-radius: 8px;
   width: 100%; min-width: 0; min-height: 44px;
 }
 html.agromax-ui .living-shell .satellite-desk :is(button, select, input, summary, a, [role="button"]):focus-visible {
@@ -47,8 +47,8 @@ html.agromax-ui .living-shell .satellite-desk .spatial-workbench {
 }
 .satellite-desk .spatial-workbench-header > div:first-child { display: none; }
 .satellite-desk .spatial-control-deck { order: 2; }
-.satellite-desk .spatial-view-toggle { background: #e0d4e8; }
-.satellite-desk .spatial-view-toggle button { color: #3b2848; min-height: 36px; }
+.satellite-desk .spatial-view-toggle { background: var(--os27-blue-soft, #e0d4e8); }
+.satellite-desk .spatial-view-toggle button { color: var(--os27-ink, #3b2848); min-height: 36px; }
 .satellite-desk .spatial-view-toggle button[aria-pressed="true"] { background: #463050; }
 html.agromax-ui .living-shell .satellite-desk .spatial-control-deck {
   background: #2b2134; color: #f5edf9; border: 0; border-radius: 12px 12px 0 0;
@@ -68,10 +68,10 @@ html.agromax-ui .living-shell .satellite-desk .spatial-control-deck select {
 .satellite-viewer .spatial-stage:fullscreen { height: 100%; }
 .satellite-viewer .spatial-fallback > p { color: #f3e8f8; font-size: 12px; }
 html.agromax-ui .living-shell .satellite-desk .spatial-readout {
-  background: transparent; border: 0; padding: 20px 0 0; display: flex; align-content: start; gap: 12px; color: #4e3d59;
+  background: transparent; border: 0; padding: 20px 0 0; display: flex; align-content: start; gap: 12px; color: var(--os27-ink, #4e3d59);
 }
 .satellite-viewer .spatial-readout > div:first-child { flex-basis: 100%; border-left: 4px solid #8951ae; padding-left: 15px; min-width: 0; }
-.satellite-viewer .spatial-readout strong { display: block; font-size: clamp(18px, 1.8vw, 26px); color: #30223a; margin-block: 8px; line-height: 1.2; }
+.satellite-viewer .spatial-readout strong { display: block; font-size: clamp(18px, 1.8vw, 26px); color: var(--os27-ink, #30223a); margin-block: 8px; line-height: 1.2; }
 .satellite-viewer .spatial-readout p { font-size: 12px; line-height: 1.65; }
 .satellite-viewer .spatial-legend { flex: 1; width: 100%; }
 .satellite-desk .spatial-status { order: 5; background: #e7ddeb; color: #573b62; border-radius: 8px; padding: 10px 14px; margin: 6px 0; }
@@ -95,7 +95,7 @@ html.agromax-ui .living-shell .satellite-section-heading h2 { font-size: clamp(2
 .satellite-chart-cursor { stroke: #9e79b7; stroke-dasharray: 3 3; }
 .satellite-series [role="button"] { cursor: pointer; }
 .satellite-series [role="button"]:hover circle:last-child { stroke: #402249; stroke-width: 3px; }
-.satellite-series .satellite-caption { font-size: 11px; color: #71617e; font-weight: 400; overflow-wrap: anywhere; }
+.satellite-series .satellite-caption { font-size: 11px; color: var(--os27-muted, #71617e); font-weight: 400; overflow-wrap: anywhere; }
 .satellite-area-widget { background: #2b2134; color: #ede2f4; padding: clamp(18px, 2vw, 27px); border-radius: 16px; min-width: 0; }
 html.agromax-ui .living-shell .satellite-area-widget h3 { font-size: clamp(17px, 1.6vw, 22px); color: #f4ebfa; font-weight: 700; margin: 0 0 15px; }
 .satellite-arcs { display: flex; gap: 12px; align-items: center; }
@@ -112,33 +112,33 @@ html.agromax-ui .living-shell .satellite-observation-register h3 { font-weight: 
 .satellite-table-scroll { overflow: auto; border-radius: 8px 8px 0 0; }
 html.agromax-ui .living-shell .satellite-desk table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: 13px; background: transparent; }
 html.agromax-ui .living-shell .satellite-desk thead th { background: #34283d; color: #f6effa; font-weight: 600; padding: 12px 15px; border: 0; text-align: left; }
-html.agromax-ui .living-shell .satellite-desk tbody :is(td, th) { background: transparent; color: #35273f; padding: 9px 15px; border: 0; border-bottom: 1px solid #cbbcd8; }
-html.agromax-ui .living-shell .satellite-desk tr[data-selected="true"] { background: #dcd0e8; }
-html.agromax-ui .living-shell .satellite-desk td button { color: #3a2548; border: 0; background: #dfd0e9; border-radius: 20px; padding: 7px 12px; min-height: 36px; font-weight: 700; white-space: nowrap; }
+html.agromax-ui .living-shell .satellite-desk tbody :is(td, th) { background: transparent; color: var(--os27-ink, #35273f); padding: 9px 15px; border: 0; border-bottom: 1px solid var(--os27-line, #cbbcd8); }
+html.agromax-ui .living-shell .satellite-desk tr[data-selected="true"] { background: var(--os27-blue-soft, #dcd0e8); }
+html.agromax-ui .living-shell .satellite-desk td button { color: var(--os27-ink, #3a2548); border: 0; background: var(--os27-blue-soft, #dfd0e9); border-radius: 20px; padding: 7px 12px; min-height: 36px; font-weight: 700; white-space: nowrap; }
 .satellite-empty { padding: 45px 0; color: var(--sat-muted); }
 .satellite-sourcebook { padding-top: 38px; }
 .satellite-sourcebook-list { border-top: 1px solid var(--sat-line); }
 .satellite-sourcebook article { border-bottom: 1px solid var(--sat-line); }
 html.agromax-ui .living-shell .satellite-sourcebook-row {
   width: 100%; display: grid; grid-template-columns: 110px minmax(130px, .9fr) minmax(0, 2fr) minmax(100px, .65fr) 18px;
-  align-items: center; gap: 16px; padding: 18px 0; border: 0; background: transparent; color: #392b43; text-align: left;
+  align-items: center; gap: 16px; padding: 18px 0; border: 0; background: transparent; color: var(--os27-ink, #392b43); text-align: left;
 }
-.satellite-sourcebook-row:hover { background: #e2d7ea !important; }
+.satellite-sourcebook-row:hover { background: var(--os27-blue-soft, #e2d7ea) !important; }
 .satellite-sourcebook-row > strong { font-size: 16px; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.satellite-source-art { display: grid; place-items: center; height: 60px; border-radius: 10px; background: #cec8b1; color: #39483b; }
-[data-kind="radar"] .satellite-source-art { background: #d2ccd6; color: #4c3e58; }
+.satellite-source-art { display: grid; place-items: center; height: 60px; border-radius: 10px; background: #cec8b1; color: var(--os27-ink, #39483b); }
+[data-kind="radar"] .satellite-source-art { background: var(--os27-blue-soft, #d2ccd6); color: var(--os27-ink, #4c3e58); }
 [data-kind="thermal"] .satellite-source-art { background: #dfc6c2; color: #754540; }
-[data-kind="water"] .satellite-source-art { background: #ccd8e4; color: #3c536f; }
-.satellite-source-detail { font-size: 12px; line-height: 1.65; color: #695775; }
-.satellite-source-state { font-size: 11px; color: #74617e; }
+[data-kind="water"] .satellite-source-art { background: var(--os27-blue-soft, #ccd8e4); color: var(--os27-muted, #3c536f); }
+.satellite-source-detail { font-size: 12px; line-height: 1.65; color: var(--os27-muted, #695775); }
+.satellite-source-state { font-size: 11px; color: var(--os27-muted, #74617e); }
 .satellite-source-state[data-state="configured"] { color: #2e6343; }
 .satellite-source-state[data-state="unconfigured"] { color: #82522e; }
 .satellite-sourcebook-row[aria-expanded="true"] > svg { transform: rotate(180deg); }
-.satellite-source-expanded { padding: 0 0 20px 126px; font-size: 13px; color: #574261; }
+.satellite-source-expanded { padding: 0 0 20px 126px; font-size: 13px; color: var(--os27-muted, #574261); }
 .satellite-source-expanded[hidden] { display: none; }
 .satellite-source-expanded > div { display: flex; flex-wrap: wrap; gap: 18px; }
-html.agromax-ui .living-shell .satellite-source-expanded :is(button, a) { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; color: #714c8c; background: transparent; border: 0; font-weight: 700; }
-.satellite-nasa-section { margin-top: 28px; padding: 20px; background: #f7f1fa; border-radius: 15px; }
+html.agromax-ui .living-shell .satellite-source-expanded :is(button, a) { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; color: var(--os27-muted, #714c8c); background: transparent; border: 0; font-weight: 700; }
+.satellite-nasa-section { margin-top: 28px; padding: 20px; background: var(--os27-surface, #f7f1fa); border-radius: 15px; }
 @media (max-width: 850px) {
   .satellite-viewer { grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 16px; }
   .satellite-chart-spread { grid-template-columns: minmax(0, 1fr); }

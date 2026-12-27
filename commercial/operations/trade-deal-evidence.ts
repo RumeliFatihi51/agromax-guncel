@@ -1,3 +1,5 @@
+import {storeDocument,documentBytes} from "./trade-document-storage";
+import {queueOcr} from "./moderation-v2";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 import type {SqlClient} from "../db/store";
@@ -23,8 +25,10 @@ export async function saveDealFile(tx:SqlClient,org:string,scope:{room?:string;d
   const result=(await tx.query("select count(*)::int as n from trade.trade_documents where org_id=$1 and (room=$2 or deal=$3)",
     [org,scope.room??null,scope.deal??null])).rows[0];
   if(Number(result?.n)>=40)throw issue("Dosya kotasına ulaşıldı.",429);
-  await tx.query("insert into trade.trade_documents(id,org_id,room,deal,kind,media,digest,encoded) values($1,$2,$3,$4,$5,$6,$7,$8)",
-    [id,org,scope.room??null,scope.deal??null,x.kind,x.media,digest,x.encoded]);
+  const stored=await storeDocument(org,digest,bytes,x.media);
+  await tx.query("insert into trade.trade_documents(id,org_id,room,deal,kind,media,digest,encoded,object_key,object_backend) values($1,$2,$3,$4,$5,$6,$7,'',$8,$9)",
+    [id,org,scope.room??null,scope.deal??null,x.kind,x.media,digest,stored.key,stored.backend]);
+  await queueOcr(tx,org,{document:id,digest,media:x.media,bytes:bytes.length});
   return {id,digest,kind:x.kind};
 }
 export async function ownFiles(tx:SqlClient,org:string,scope:{room?:string;deal?:string},ids:string[]){
@@ -35,11 +39,10 @@ export async function ownFiles(tx:SqlClient,org:string,scope:{room?:string;deal?
   return result;
 }
 export async function deliverFile(tx:SqlClient,file:string,scope:{room?:string;deal?:string}){
-  const [r]=(await tx.query("select media,encoded,digest from trade.trade_documents where id=$1 and (room=$2 or deal=$3)",
+  const [r]=(await tx.query("select media,encoded,digest,org_id,object_key,object_backend from trade.trade_documents where id=$1 and (room=$2 or deal=$3)",
     [tradeId.parse(file),scope.room??null,scope.deal??null])).rows;
   if(!r)throw missing();
-  const bytes=Buffer.from(String(r.encoded),"base64");
-  if(createHash("sha256").update(bytes).digest("hex")!==r.digest)throw issue("Belge özeti doğrulanamadı.",409);
+  const bytes=await documentBytes(r);
   const ext=r.media==="application/pdf"?"pdf":r.media==="image/png"?"png":"jpg";
   return new Response(Buffer.from(bytes),{headers:{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="agromax-'+file+"."+ext+'"',
     "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"sandbox"}});

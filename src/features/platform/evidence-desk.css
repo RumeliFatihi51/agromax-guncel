@@ -20,10 +20,10 @@ html.agromax-ui .living-shell.cinematic-shell.season-top-shell.studio-page-evide
   gap: 8px;
   min-height: 43px;
   padding: 7px 14px;
-  border: 1px solid #b9d3df;
+  border: 1px solid var(--os27-line, #b9d3df);
   border-radius: 9px;
   color: var(--ink);
-  background: #f5fbfe;
+  background: var(--os27-surface, #f5fbfe);
   cursor: pointer;
   font: 740 12px/1.4 Manrope, sans-serif;
 }
@@ -48,18 +48,18 @@ html.agromax-ui .living-shell.cinematic-shell.season-top-shell.studio-page-evide
 .evidence-hero p { color: #d9e9ed; margin: 0; max-width: 47ch; }
 .evidence-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .evidence-hero-actions button { border-color: #9ec3ce80; background: #143d49; color: white; }
-.evidence-hero-actions .evidence-primary { background: #f5d28a; color: #2c321f; border-color: #f5d28a; }
+.evidence-hero-actions .evidence-primary { background: #f5d28a; color: var(--os27-ink, #2c321f); border-color: #f5d28a; }
 .evidence-toolbar {
   display: flex; justify-content: space-between; flex-wrap: wrap; gap: 13px;
-  padding: 13px clamp(12px,2vw,24px); background: #d8ebf4; border: 1px solid #c6dfe9; border-top: 0;
+  padding: 13px clamp(12px,2vw,24px); background: var(--os27-blue-soft, #d8ebf4); border: 1px solid var(--os27-line, #c6dfe9); border-top: 0;
 }
 .evidence-toolbar label { display: flex; gap: 8px; align-items: center; min-width: 0; }
-.evidence-desk select { max-width: 100%; min-height: 40px; color: var(--ink); background: #fcfdfb; border: 1px solid #bed8e1; border-radius: 8px; padding: 7px 27px 7px 10px; }
+.evidence-desk select { max-width: 100%; min-height: 40px; color: var(--ink); background: var(--os27-surface, #fcfdfb); border: 1px solid var(--os27-line, #bed8e1); border-radius: 8px; padding: 7px 27px 7px 10px; }
 .evidence-toolbar select { max-width: min(65vw, 295px); }
-.evidence-tabs { display: flex; gap: 4px; padding: 3px; background: #ebf7fb; border-radius: 10px; max-width: 100%; overflow: auto; }
+.evidence-tabs { display: flex; gap: 4px; padding: 3px; background: var(--os27-surface-alt, #ebf7fb); border-radius: 10px; max-width: 100%; overflow: auto; }
 .evidence-tabs button { flex: none; border: 0; min-height: 39px; background: transparent; white-space: nowrap; }
 .evidence-tabs button[aria-pressed=true] { color: #fff; background: #075461; }
-.evidence-layout { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.85fr); align-items: start; gap: 16px; background: #eef7fb; padding: clamp(12px,2vw,25px); border-radius: 0 0 17px 17px; }
+.evidence-layout { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.85fr); align-items: start; gap: 16px; background: var(--os27-surface-alt, #eef7fb); padding: clamp(12px,2vw,25px); border-radius: 0 0 17px 17px; }
 .evidence-map,.evidence-analysis { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 6px 22px #1642580a; }
 .evidence-map { overflow: hidden; }
 .evidence-map-body { padding: 18px; }
@@ -96,8 +96,8 @@ html.agromax-ui .living-shell.cinematic-shell.season-top-shell.studio-page-evide
 .evidence-desk .evidence-values :is(td,th) { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: end; }
 .evidence-desk .evidence-values :is(td,th):first-child { text-align: start; }
 .evidence-desk .evidence-values th { color: var(--ink); }
-.evidence-desk .evidence-values thead th { background: #d8ecf6; }
-.evidence-values tr:nth-child(even) { background: #edf6f9; }
+.evidence-desk .evidence-values thead th { background: var(--os27-blue-soft, #d8ecf6); }
+.evidence-values tr:nth-child(even) { background: var(--os27-surface-alt, #edf6f9); }
 .evidence-sources dl { margin-top: 16px; }
 .evidence-sources dl > div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .evidence-sources dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
@@ -117,4 +117,4 @@ html.agromax-ui .living-shell.cinematic-shell.season-top-shell.studio-page-evide
 .studio-shell .workspace-scene[data-scene="evidence"] .evidence-desk .evidence-change-plot li { border-color: #dce9ee; }
 .studio-shell .workspace-scene[data-scene="evidence"] .evidence-desk .evidence-delta i[data-direction=positive] { background: #08796b; }
 .studio-shell .workspace-scene[data-scene="evidence"] .evidence-desk .evidence-delta i[data-direction=negative] { background: #ae522d; }
-.evidence-desk .parcel-map button:not([aria-pressed=true]) { color: #254451; }
+.evidence-desk .parcel-map button:not([aria-pressed=true]) { color: var(--os27-ink, #254451); }

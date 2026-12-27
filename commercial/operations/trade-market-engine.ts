@@ -10,8 +10,15 @@ export const marketLotQuery=`select l.*,a.state as admission_state from trade.ma
 export const marketOfferQuery=`select o.*,a.state as admission_state,d.state as decision_state from trade.market_offers o
  join trade.admissions a on a.id=o.admission join trade.decisions d on d.id=o.decision`;
 export const ms=(x:unknown)=>new Date(x instanceof Date?x.getTime():String(x)).getTime();
-export async function marketScope(tx:SqlClient,write=false){
-  if(write)await tx.query("select id from trade.admission_gate where id=1 for update");
+export async function lockTradeResources(tx:SqlClient,keys:string[]){
+  for(const key of [...new Set(keys)].sort()){
+    await tx.query("select set_config('agromax.operation_lock',$1,true)",[key]);
+    await tx.query("insert into trade.operation_locks(key) values($1) on conflict do nothing",[key]);
+    await tx.query("select key from trade.operation_locks where key=$1 for update",[key]);
+  }
+}
+export async function marketScope(tx:SqlClient,write=false,lots:string[]=[]){
+  await tx.query("select set_config('agromax.market_lots',$1,true)",[lots.join(",")]);
   await reader(tx);
   await tx.query("select set_config('agromax.market_read','yes',true),set_config('agromax.market_write',$1,true)",[write?"yes":"no"]);
 }
@@ -38,7 +45,7 @@ export async function canPair(tx:SqlClient,lot:LotRecord,org:string,actor:string
     !(await userBlocked(tx,org,actor,lot.org_id,lot.actor))&&!(await userBlocked(tx,lot.org_id,lot.actor,org,actor));
 }
 export async function published(tx:SqlClient,lot:LotRecord){
-  if(lot.admission_state!=="ready"||!await readTrade(tx,lot.org_id).then(p=>p?.verified)||await blocked(tx,lot.org_id,lot.org_id))return false;
+  if(lot.availability_paused||lot.admission_state!=="ready"||!await readTrade(tx,lot.org_id).then(p=>p?.verified)||await blocked(tx,lot.org_id,lot.org_id))return false;
   if(lot.data.decision&&!(await tx.query("select 1 from trade.decisions where id=$1 and state='approved'",[lot.data.decision])).rows.length)return false;
   const x=lot.data.source;
   if(x){
@@ -173,7 +180,11 @@ export async function sweepTradeMarket(store:Store){
         where o.lot=l.id and o.state='queued' and d.state='approved' and a.state='ready'
           and ((l.mode in ('auction','spot','pool','forward') and l.ends>$1 and o.data->>'mode' in ('bid','buy')) or k.state='queued' and v.state='approved')))
       order by l.ends,l.id limit 32`,[now])).rows as unknown as LotRecord[];
-    for(const lot of items)await progressMarketLot(tx,lot,now);
+    for(const candidate of [...items].sort((a,b)=>a.id.localeCompare(b.id))){
+      await lockTradeResources(tx,["lot:"+candidate.id]);
+      const lot=await marketLot(tx,candidate.id);
+      if(lot)await progressMarketLot(tx,lot,now);
+    }
     return items.length;
   });
 }

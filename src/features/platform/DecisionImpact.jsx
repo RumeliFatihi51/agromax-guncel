@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, GitBranch, ChevronDown } from "lucide-react";
 import { api } from "../../api";
@@ -28,12 +29,11 @@ const outcomeReasons = {
 function formattedValue(value, unit, tr, signed = false) {
   if (value == null) return "—";
   const locale = tr ? "tr-TR" : "en-GB";
+  if (unit === "try_minor") return currencyFormatter(locale,{currency:"TRY",...(signed&&{signDisplay:"exceptZero"})}).format(value/100);
   const format = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
     ...(signed && { signDisplay: "exceptZero" }),
-    ...(unit === "try_minor" && { style: "currency", currency: "TRY" }),
   });
-  if (unit === "try_minor") return format.format(value / 100);
   return format.format(value) + " " + ({ minutes: tr ? "dk" : "min", m3: "m³", mm: "mm", kg: "kg" })[unit];
 }
 

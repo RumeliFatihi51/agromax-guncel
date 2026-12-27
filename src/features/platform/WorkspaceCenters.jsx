@@ -55,7 +55,7 @@ export default function WorkspaceCenters({page,location,fields,workspace,user,of
   return <div className="work-center" data-work-center={page}>
     <header className="work-center-header">
       <div><h1>{say(definition[1],definition[2])}</h1><p>{say(...descriptions[page])}</p></div>
-      {page!=="access" && <label>{say("Çalışma alanı parseli","Workspace parcel")}
+      {!["access","vision","application-center"].includes(page) && <label>{say("Çalışma alanı parseli","Workspace parcel")}
         <select value={field?.id??""} onChange={event=>onNavigate(page,event.target.value,keepView.has(page)?{view:section}:{})}>
           {!field&&<option value="">{say("Parsel seç","Select a parcel")}</option>}
           {scopedFields.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
@@ -71,7 +71,7 @@ export default function WorkspaceCenters({page,location,fields,workspace,user,of
           {page==="application-center"&&<>{tab("plans","Bölgesel reçete","Zone prescriptions")}{tab("operations","Saha operasyonları","Field operations")}</>}
           <button type="button" className="secondary" onClick={()=>onNavigate("assistant",field.id,{view:"assessment"})}>{say("Filiz’in değerlendirmesi","Filiz assessment")}</button>
         </div>
-        {page==="vision"&&<VisionDesk {...{field,fields,canWrite}} standalone/>}
+        {page==="vision"&&<VisionDesk {...{field,fields,canWrite}} standalone initialImageId={location.analysis} initialTask={location.metric}/>}
         {page==="sensors"&&<SensorDesk fieldId={field.id} canWrite={["owner","manager"].includes(workspace.role)} standalone/>}
         {page==="calibration"&&<LearningPanel fieldId={field.id} geometry={field.geometry} {...{canWrite,onNavigate,onFilizVisual}}
           cropSelection={location} standalone/>}

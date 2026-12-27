@@ -1,3 +1,7 @@
+import {documentBytes,documentStorageStatus} from "./trade-document-storage";
+import {lockTradeResources} from "./trade-market-engine";
+import {createHash} from "node:crypto";
+import {dealScope} from "./trade-benchmarks";
 import {learn,status} from "./active-risk";
 import {z} from "zod";
 import type {WorkspaceRequest} from "../core/api";
@@ -9,6 +13,7 @@ import {otp,issue,missing,send,readTrade,reader,lockOrg,audit,auditView,roles,bl
 import {getPassport,passportPayload,recordBadgeVersion,visiblePassport} from "./trade-passport";
 import {tradeId,sectors,staff,regions,checkKinds,money,currency,commodity,intent,screenInput,
   tradeScore} from "./trade-policy";
+import {orgKeys,orgSample} from "../lifecycle/scope";
 import {screenTrade} from "./trade-screen";
 
 const route=/^\/api\/v1\/trade(?:\/([a-z-]+)(?:\/([a-f0-9]{32}))?)?$/;
@@ -31,9 +36,9 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
   const get=method==="GET";
   if(context.actor.guest||context.actor.authentication==="legacy-session")throw missing();
   requirePermission(context,"read");
-  const readPaths=["active","passport","audit","moderation"];
+  const readPaths=["active","passport","audit","moderation","appeals"];
   const writePaths=["profile","verification","factor","roles","passport","grant","revoke","nda",
-    "decision","review","delivery","screen","report","block","user-block","moderation"];
+    "decision","review","delivery","screen","report","block","user-block","moderation","appeals"];
   if(get?op&&!readPaths.includes(op):method!=="POST"||!op||!writePaths.includes(op))
     throw issue("Ticaret işlemi desteklenmiyor.",405);
   const org=context.organization.id,actor=context.actor.id,reviewer=isReviewer(actor);
@@ -43,8 +48,8 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
   const response=await scoped(options.store,org,async tx=>{
     if(!get){
       if(context.role==="viewer"&&!reviewer)throw unauthorized();
-      if(["screen","moderation","report","user-block","grant","nda","decision","review","delivery"].includes(op!))
-        await tx.query("select id from trade.admission_gate where id=1 for update");
+      if(["screen","moderation","appeals","report","user-block","grant","nda","decision","review","delivery"].includes(op!))
+        await lockTradeResources(tx,["org:"+org,...(op==="moderation"?["moderation:decisions"]:[])]);
       await lockOrg(tx,org);
     }
     if(get&&op==="active"&&id){
@@ -81,6 +86,7 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
         where m.organization_id=$1 order by u.name limit 200`,[org])).rows:[];
       const flags=(await tx.query(`select id,kind,commodity,price,currency,state,flags,at from trade.admissions
         where org_id=$1 and ($2 or actor=$3) order by at desc limit 100`,[org,manager,actor])).rows;
+      const appeals=(await tx.query("select id,admission_id,state,reason,resolution from trade.moderation_appeals where org_id=$1 and ($2 or actor_id=$3) order by created_at desc limit 100",[org,manager,actor])).rows;
       const reports=(await tx.query("select id,target,reason,state,at from trade.reports where org_id=$1 and ($2 or actor=$3) order by at desc limit 100",[org,manager,actor])).rows;
       const blocks=manager?(await tx.query("select peer from trade.blocks where org_id=$1",[org])).rows:[];
       const userBlocks=(await tx.query("select admission from trade.user_blocks where org_id=$1 and actor=$2 order by admission",[org,actor])).rows;
@@ -95,7 +101,7 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
       const scored=profile?.verified?(await tx.query(`select o.data from trade.outcomes o join trade.decisions d on (d.org_id,d.id)=(o.org_id,o.decision)
         where o.org_id=$1 or d.data->>'peer'=$1`,[org])).rows:[];
       const cleared=profile?.verified?await settlementOutcomes(tx,org):[];
-      return send({org,actor,profile,checks,passports,grants,invites,members,assigned,decisions,flags,reports,blocks,userBlocks,
+      return send({documentStorage:documentStorageStatus(),org,actor,profile,checks,passports,grants,invites,members,assigned,decisions,flags,reports,appeals,blocks,userBlocks,
         canManage:manager,owner,reviewer,factorEnabled:!!factor?.enabled,brokerAvailable:!!broker,
         emailVerified:context.actor.emailVerified,trust:profile?.verified?tradeScore([...scored.map(r=>outcome.parse(r.data)),...cleared]):null});
     }
@@ -114,12 +120,50 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
     }
     if(get&&op==="moderation"&&!id){
       if(!reviewer||!context.actor.emailVerified)throw unauthorized();
+      if(url.searchParams.has("ocr")){
+        const key=digest.parse(url.searchParams.get("ocr")),subject=tradeId.parse(url.searchParams.get("org"));
+        if(subject===org)throw unauthorized();
+        await tx.query("select set_config('agromax.terra_org',$1,true)",[subject]);
+        try{
+          const item=(await tx.query("select encoded,document_id,source_digest,media_kind from trade.ocr_reviews where org_id=$1 and id=$2",[subject,key])).rows[0];
+          if(!item)throw missing();
+          await dealScope(tx);
+          const document=item.document_id?(await tx.query("select encoded,digest,org_id,object_key,object_backend from trade.trade_documents where org_id=$1 and id=$2",[subject,item.document_id])).rows[0]:null;
+          const bytes=item.encoded?Buffer.from(String(item.encoded),"base64"):document?await documentBytes(document):Buffer.alloc(0);
+          if(!bytes.length||createHash("sha256").update(bytes).digest("hex")!==item.source_digest)throw issue("İncelenecek dosya bulunamadı veya özeti uyuşmuyor.",409);
+          const ext=item.media_kind==="application/pdf"?"pdf":item.media_kind==="image/png"?"png":"jpg";
+          return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="agromax-review.'+ext+'"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+        }finally{await tx.query("select set_config('agromax.terra_org',$1,true)",[org]);}
+      }
       await reader(tx);
       const queue=(await tx.query(`select id,org_id as org,kind,commodity,price,currency,state,flags,at,assessment from trade.admissions
         where state='review' and org_id<>$1 order by at limit 100`,[org])).rows;
       const reports=(await tx.query(`select r.id,r.org_id as org,r.target,r.reason,r.at from trade.reports r join trade.admissions a on a.id=r.target
         where r.state='open' and r.org_id<>$1 and a.org_id<>$1 order by r.at limit 100`,[org])).rows;
-      return send({queue,reports,learning:await status(tx)});
+      await dealScope(tx);
+      const subjects=(await tx.query("select id as org_id from organizations where id<>$1 order by id limit 200",[org])).rows;
+      const appeals:unknown[]=[],ocr:unknown[]=[];
+      for(const subject of subjects){
+       await tx.query("select set_config('agromax.terra_org',$1,true)",[subject.org_id]);
+       try{
+        appeals.push(...(await tx.query("select id,org_id as org,admission_id,reason,state,created_at from trade.moderation_appeals where org_id=$1 and state='open' order by created_at limit 100",[subject.org_id])).rows);
+        ocr.push(...(await tx.query("select id,org_id as org,admission_id,document_id,source_digest,media_kind,byte_count,state,evidence from trade.ocr_reviews where org_id=$1 and state='ocr_pending' order by created_at limit 100",[subject.org_id])).rows);
+       }finally{await tx.query("select set_config('agromax.terra_org',$1,true)",[org]);}
+      }
+      return send({queue,reports,appeals:appeals.slice(0,100),ocr:ocr.slice(0,100),learning:await status(tx)});
+    }
+    if(op==="appeals"){
+      if(get&&!id)return send({rows:(await tx.query("select id,admission_id,reason,state,created_at,resolution from trade.moderation_appeals where org_id=$1 and ($2 or actor_id=$3) order by created_at desc limit 100",[org,manager,actor])).rows});
+      if(!id||get)throw missing();
+      const input=z.object({reason:z.string().trim().min(10).max(1500)}).strict().parse(body);
+      const [admission]=await tx.query("select id from trade.admissions where org_id=$1 and id=$2 and ($3 or actor=$4) and state in ('review','rejected')",[org,id,manager,actor]).then(r=>r.rows);
+      if(!admission)throw missing();
+      const key=uid(),hash=fingerprint({org,id,actor,reason:input.reason});
+      const prior=(await tx.query("select id,state from trade.moderation_appeals where org_id=$1 and admission_id=$2 and (digest=$3 or state='open') order by created_at desc limit 1",[org,id,hash])).rows[0];
+      if(prior)return send({id:prior.id,state:prior.state,replayed:true});
+      await tx.query("insert into trade.moderation_appeals(org_id,id,admission_id,actor_id,reason,digest,state) values($1,$2,$3,$4,$5,$6,'open')",[org,key,id,actor,input.reason,hash]);
+      await audit(tx,org,actor,"moderation_appeal_opened",{admission:id,appeal:key,digest:hash});
+      return send({id:key,state:"open"},201);
     }
     if(get)throw missing();
     if(op==="profile"&&!id){
@@ -359,7 +403,9 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
       }
       const x=z.discriminatedUnion("action",[
         z.object({action:z.literal("reference"),commodity,currency,amount:money,source:z.string().trim().min(6).max(140),code:otp}).strict(),
-        z.object({action:z.literal("admission"),id:tradeId,state:z.enum(["ready","rejected","suspend","blacklist"]),code:otp}).strict(),
+        z.object({action:z.literal("admission"),id:tradeId,state:z.enum(["ready","review","rejected","suspend","blacklist"]),code:otp}).strict(),
+        z.object({action:z.literal("appeal"),id:tradeId,org:tradeId,state:z.enum(["granted","denied"]),reason:z.string().trim().min(10).max(1500),code:otp}).strict(),
+        z.object({action:z.literal("ocr"),id:digest,org:tradeId,state:z.enum(["reviewed_clear","reviewed_flagged"]),reason:z.string().trim().min(10).max(1500),code:otp}).strict(),
         z.object({action:z.literal("report"),id:tradeId,org:tradeId,state:z.enum(["upheld","dismissed"]),code:otp}).strict(),
         z.object({action:z.literal("blacklist"),org:tradeId,blocked:z.boolean(),reason,code:otp}).strict(),
         z.object({action:z.literal("outcome"),id:tradeId,code:otp}).strict(),
@@ -379,15 +425,29 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
         change=()=>x.blocked?
           tx.query("insert into trade.blacklist(org_id,reason,actor) values($1,$2,$3) on conflict(org_id) do update set reason=$2,actor=$3",[subject,x.reason,actor]):
           tx.query("delete from trade.blacklist where org_id=$1",[subject]);
+      }else if(x.action==="appeal"||x.action==="ocr"){
+        subject=x.org;details={id:x.id,state:x.state,reason:x.reason};
+        change=async()=>{
+          if(x.action==="appeal"){
+            const row=(await tx.query("update trade.moderation_appeals set state=$3,resolution=$4::jsonb,resolved_at=clock_timestamp() where org_id=$1 and id=$2 and state='open' returning admission_id",[subject,x.id,x.state,JSON.stringify({actor,reason:x.reason})])).rows[0];
+            if(!row)throw missing();
+            // A successful appeal reopens the admission for human publication, without overriding other gates.
+            if(x.state==="granted")await tx.query("update trade.admissions set state='review',verdict=null where org_id=$1 and id=$2",[subject,row.admission_id]);
+          }else{
+            const row=(await tx.query("update trade.ocr_reviews set state=$3,reviewed_by=$4,reviewed_at=clock_timestamp(),evidence=evidence||jsonb_build_object('manualReason',$5::text) where org_id=$1 and id=$2 and state='ocr_pending' returning admission_id",[subject,x.id,x.state,actor,x.reason])).rows[0];
+            if(!row)throw missing();
+            if(row.admission_id&&x.state==="reviewed_flagged")await tx.query("update trade.admissions set state='review' where org_id=$1 and id=$2 and state='ready'",[subject,row.admission_id]);
+          }
+        };
       }else if(x.action==="admission"){
         const [row]=(await tx.query("select org_id from trade.admissions where id=$1 and state='review'",[x.id])).rows;
         if(!row)throw missing();
         subject=String(row.org_id);
         details={id:x.id,state:x.state};
         change=async()=>{
-          await tx.query(`update trade.admissions set state=$3,verdict=($3='rejected'),
+          await tx.query(`update trade.admissions set state=$3,verdict=case when $3='review' then null else ($3='rejected') end,
             assessment=case when $4 then coalesce(assessment,'{}'::jsonb)||jsonb_build_object('restrictedUntil',now()+interval '24 hours') else assessment end
-            where org_id=$1 and id=$2`,[subject,x.id,x.state==="ready"?"ready":"rejected",x.state==="suspend"]);
+            where org_id=$1 and id=$2`,[subject,x.id,x.state==="ready"?"ready":x.state==="review"?"review":"rejected",x.state==="suspend"]);
           if(x.state==="blacklist")await tx.query("insert into trade.blacklist(org_id,reason,actor) values($1,$2,$3) on conflict do nothing",[subject,"İnceleme "+x.id,actor]);
         };
       }else if(x.action==="report"){
@@ -421,7 +481,14 @@ export async function tradeRoutes({path,method,context,options,body,url}:Workspa
       if(!await strong(x.code))return factorFailed();
       await tx.query("select set_config('agromax.terra_org',$1,true)",[subject]);
       await change();
-      if(x.action==="admission")await learn(tx,"train");
+      if(x.action==="admission"&&x.state!=="review"){
+        const row=(await tx.query("select assessment,flags from trade.admissions where org_id=$1 and id=$2",[subject,x.id])).rows[0];
+        const keys=orgKeys(subject),suggestion=fingerprint({admission:x.id,assessment:row?.assessment,flags:row?.flags}),sample=await orgSample(tx,subject);
+        const decision=x.state==="ready"?"accepted":"rejected",evidence={severity:(row?.assessment as any)?.score??0,missing:0,sourceDigest:suggestion,reference:false};
+        const result=fingerprint({keys,actor,suggestion,decision});
+        await tx.query("insert into field_learning.ml_feedback_events(org_id,scope_id,geometry,module,digest,actor_id,suggestion_digest,decision,delta,evidence,sample,scope_kind) values($1,$2,$3,'trade',$4,$5,$6,$7,'{}'::jsonb,$8::jsonb,$9,'organization') on conflict do nothing",[...keys,result,actor,suggestion,decision,JSON.stringify(evidence),sample]);
+        await learn(tx,"train");
+      }
       await audit(tx,subject,actor,"moderation_"+x.action,details);
       if(subject!==org){
         await tx.query("select set_config('agromax.terra_org',$1,true)",[org]);

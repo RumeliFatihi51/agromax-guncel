@@ -1,3 +1,4 @@
+import {fingerprint} from "../terra-brain/kernel";
 import { and, eq, desc, isNull, gte, count, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ownField } from "../records/service";
@@ -232,7 +233,7 @@ export async function answerHelp(db: CommercialDb, ctx: Context, input: unknown,
     consent: z.literal(true), conversation, farmWide: z.boolean().optional(),
   }).strict().parse(input);
   requirePermission(ctx, "read");
-  if (!model) throw new DomainError("MODEL_UNAVAILABLE", "Filiz şu anda kullanılamıyor.", 503);
+
   await db.transaction(async tx => {
     await tx.select({ id: organizations.id }).from(organizations)
       .where(eq(organizations.id, ctx.organization.id)).for("update");
@@ -249,9 +250,7 @@ export async function answerHelp(db: CommercialDb, ctx: Context, input: unknown,
     const org = ctx.organization.id;
     const daily = await scoped(store, org, tx => readDailyDecisions(tx, org, ctx.actor.id,
       ctx.actor.authentication === "legacy-session", new Date().toISOString().slice(0, 10), true));
-    if (!daily.priorities.length)
-      return { introduction: data.locale === "tr" ? "İşletme genelinde güncel ve kaynakları doğrulanmış bir tarla kararı bulunamadı."
-        : "No current decision with verifiable sources is available for the farm.", facts };
+
     for (const row of daily.priorities) {
       const review = row.review as DecisionReview;
       facts.push({
@@ -262,6 +261,28 @@ export async function answerHelp(db: CommercialDb, ctx: Context, input: unknown,
       });
     }
   }
+  if(data.farmWide&&store){
+    const org=ctx.organization.id,manager=["owner","manager"].includes(ctx.role);
+    const rows=await scoped(store,org,async tx=>(await tx.query(`select a.*,f.body from field_learning.ai_insights a join farm_records f
+      on f.user_id=a.org_id and f.id=a.field_id where a.org_id=$1 and f.kind='field'
+      and exists(select 1 from field_learning.active_watch w where w.org_id=a.org_id and w.field_id=a.field_id and w.geometry=a.geometry and w.checked_at>now()-interval '2 minutes') order by a.severity desc,a.module limit 80`,[org])).rows);
+    for(const row of rows){
+      if(!manager&&["trade","origins","clearing","macro"].includes(String(row.module)))continue;
+      const field=JSON.parse(String(row.body));
+      if(field.deletedAt||geometryHash(field.geometry)!==row.geometry)continue;
+      facts.push({id:"insight-"+row.field_id+"-"+row.module,source:"ai-insights:"+row.source_digest,kind:String(row.confidence),
+        observedAt:new Date(String(row.updated_at)).toISOString(),geometryVersion:String(row.geometry),
+        text:field.name+" · "+row.summary+" "+JSON.stringify(row.metrics)});
+    }
+  }
+  if(data.farmWide&&store&&["owner","manager"].includes(ctx.role)){
+    const org=ctx.organization.id;
+    const rows=await scoped(store,org,async tx=>(await tx.query("select distinct on(module) module,result,created_at from field_learning.module_ai_cache where org_id=$1 and scope_kind='organization' order by module,created_at desc",[org])).rows);
+    for(const row of rows){const result=row.result as any;const {digest,...rest}=result;if(fingerprint(rest)!==digest)continue;
+      facts.unshift({id:"lifecycle-org-"+row.module,source:"lifecycle:"+digest,kind:"calculated",observedAt:new Date(String(row.created_at)).toISOString(),text:"İşletme kapsamı · "+row.module+" · Arşiv çıkarımı · "+JSON.stringify({reasoningChain:result.reasoningChain,forwardImpacts:result.forwardImpacts,band:result.band,models:result.models,missingData:result.missingData})});
+    }
+  }
+  if(!model)return {introduction:data.locale==="tr"?(facts.length?"İşletmenin güncel kayıt ve hesapları.":"Kayıt dayanağı bulunamadı. Bir parsel seçerek inceleyebilirsiniz."):(facts.length?"Current farm records and calculations.":"No record evidence is available. Select a parcel to review."),facts:facts.slice(0,20)};
   if (data.farmWide && !facts.length)
     return { introduction: data.locale === "tr" ? "İşletme kapsamındaki Tarla Zekâsı kaydı bu çalışma alanında okunamıyor."
       : "Farm-wide field intelligence records are unavailable in this workspace.", facts };
@@ -299,12 +320,13 @@ export async function answerQuestion(
     .parse(input);
   identifier.parse(key);
   requirePermission(ctx, "read");
-  if (!model)
-    throw new DomainError(
-      "MODEL_UNAVAILABLE",
-      "Filiz'in dil modeli henüz etkinleştirilmedi. Kayıt rehberini kullanabilirsiniz.",
-      503,
-    );
+  const answerModel:ModelAdapter=model??(async ({facts,question,locale})=>{
+    const words=question.toLocaleLowerCase(locale).split(/[^\p{L}\p{N}]+/u).filter(word=>word.length>=3);
+    const ranked=facts.map((fact,index)=>({fact,index,score:words.filter(word=>(fact.id+" "+fact.text).toLocaleLowerCase(locale).includes(word)).length}))
+      .sort((a,b)=>b.score-a.score||a.index-b.index);
+    return {model:"deterministic-records-v1",selection:{topic:"records",factIds:ranked.slice(0,8).map(row=>row.fact.id),suggestedAction:"none",
+      reply:locale==="tr"?"Kayıtlı ölçüm ve hesaplardan sorunuzla ilgili dayanaklar aşağıda. Araştırma ve prova sonuçlarını uygulama onayı olarak kullanmayın.":"Relevant saved measurements and calculations are listed below. Research and rehearsal results require approval before use."}};
+  });
   const facts = await fieldFacts(db, ctx, data.fieldId, data.locale, store),
     id = uid();
   const field = await ownField(db, ctx, data.fieldId);
@@ -320,7 +342,7 @@ export async function answerQuestion(
   if (selectionContext || store) {
     const brief = await inspectContext(db, ctx, data.fieldId, selectionContext ?? { screen: "assistant" }, data.locale, store, parcelForecast);
     const contextual = brief.findings.flatMap(finding => finding.fact &&
-      (selectionContext || finding.fact.id === "shared-field-decision") ? [finding.fact] : []);
+      (selectionContext || finding.fact.id === "shared-field-decision" || finding.fact.id.startsWith("module-") || finding.fact.id.startsWith("insight-") || finding.fact.id.startsWith("lifecycle-")) ? [finding.fact] : []);
     if (contextual.some(fact => fact.id === "shared-field-decision")) {
       const fallback = facts.findIndex(fact => fact.id.startsWith("model-"));
       if (fallback >= 0) facts.splice(fallback, 1);
@@ -384,7 +406,7 @@ export async function answerQuestion(
         );
       return existing;
     }
-    const reservation = enforceQuota
+    const reservation = model && enforceQuota
       ? await reserveUsage(
           tx as unknown as CommercialDb,
           ctx.organization.id,
@@ -425,7 +447,7 @@ export async function answerQuestion(
       409,
     );
   try {
-    const response = await model({
+    const response = await answerModel({
       question: data.question,
       facts,
       locale: data.locale,

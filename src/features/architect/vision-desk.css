@@ -1,9 +1,9 @@
 .vision-desk {
   margin-block: 22px;
-  border: 1px solid #ccd9d1;
+  border: 1px solid var(--os27-line, #ccd9d1);
   border-radius: 20px;
-  background: #f3f7f4;
-  color: #203c31;
+  background: var(--os27-surface, #f3f7f4);
+  color: var(--os27-ink, #203c31);
 }
 .vision-heading {
   display: flex;
@@ -33,10 +33,10 @@
 .vision-controls input[type=checkbox] { inline-size: auto; }
 .vision-map { min-height: 320px; height: clamp(320px, 50vh, 550px); overflow: hidden; border-radius: 14px; }
 .vision-map > * { height: 100%; }
-.vision-training { border-top: 1px solid #ccd9d1; padding-block: 12px; }
+.vision-training { border-top: 1px solid var(--os27-line, #ccd9d1); padding-block: 12px; }
 .vision-training summary { cursor: pointer; font-weight: 700; }
-.vision-evidence { border: 1px solid #ccd9d1; border-radius: 12px; padding: 10px 14px; margin-block: 12px; }
+.vision-evidence { border: 1px solid var(--os27-line, #ccd9d1); border-radius: 12px; padding: 10px 14px; margin-block: 12px; }
 .vision-evidence summary { cursor: pointer; font-weight: 700; }
 .vision-evidence a { color: inherit; text-decoration: underline; }
 .vision-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-block: 6px; }
-.vision-model { padding-block: 8px; border-top: 1px solid #ccd9d1; margin-block-start: 10px; }
+.vision-model { padding-block: 8px; border-top: 1px solid var(--os27-line, #ccd9d1); margin-block-start: 10px; }

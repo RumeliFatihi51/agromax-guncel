@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ClipboardCheck, Download, GitCompare, Layers3, Waves } from "lucide-react";
 import { api } from "../../api";
@@ -9,7 +10,7 @@ const root = "v1/collaboration";
 const t = (tr, en) => getLocale() === "tr" ? tr : en;
 const num = (value, digits = 2) => typeof value === "number" && Number.isFinite(value)
   ? new Intl.NumberFormat(getLocale(), { maximumFractionDigits: digits }).format(value) : "—";
-const money = value => value == null ? "—" : new Intl.NumberFormat(getLocale(), { style: "currency", currency: "TRY" }).format(value / 100);
+const money = value => value == null ? "—" : currencyFormatter(getLocale(), { currency: "TRY" }).format(value / 100);
 const textDate = value => value ? new Date(value).toLocaleDateString(getLocale(), { timeZone: "Europe/Istanbul" }) : "—";
 const labels = () => ({ reviewed: t("Doğrulama tamamlandı", "Checks completed"),
   needs_data: t("Girdi bekleniyor", "Evidence needed"), needs_review: t("Saha incelemesi gerekli", "Field review needed"),

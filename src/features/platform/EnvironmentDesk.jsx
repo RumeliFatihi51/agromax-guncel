@@ -1,3 +1,5 @@
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
+import {Donut,usePlaybackKeys} from "../../components/ui/BodyVisuals";
 
 import {useEffect,useState} from "react";
 import {Activity,CloudHail,Database,Download,Layers3,Snowflake,Wind} from "lucide-react";
@@ -23,21 +25,12 @@ const saveJson=(value,filename)=>{
   const a=document.createElement("a");a.href=object;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(object),1000);
 };
 
-function CellMap({surface,cell,setCell,draw,description,outline}){
+function CellMap({geometry,surface,cell,setCell,description,outline,onInspect,layers,coldCells,markers,describeCell}){
   if(!surface)return <p className="environment-empty">{t("Harita hücreleri için önce 4D Fizik İkizi’nde yüzeyi kaydet.","Save a surface in the 4D Physics Twin to map cells.")}</p>;
-  const {cols,rows,cells}=surface;
   return <div className="environment-map">
-    <svg viewBox={`0 0 ${cols} ${rows}`} role="group" aria-label={description}>
-      {cells.map((item,i)=>item?<rect key={i} x={i%cols+.035} y={Math.floor(i/cols)+.035} width=".93" height=".93" rx=".12"
-        fill={draw(i)} stroke={i===cell?"#fff":"none"} strokeWidth=".09"
-        tabIndex={i===cell?0:-1} role="button" aria-label={t("Hücre","Cell")+" "+(i+1)}
-        onClick={()=>setCell(i)} onKeyDown={event=>{
-          const move={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[event.key];
-          if(move===undefined)return;event.preventDefault();
-          if(cells[i+move]){setCell(i+move);event.currentTarget.parentElement.querySelectorAll("rect")[cells.slice(0,i+move+1).filter(Boolean).length-1]?.focus();}
-        }}/>:null)}
-    </svg>
-    <div className="environment-map-caption"><span>{outline}</span><span>↑ {t("Kuzey","North")}</span></div>
+    <PhotorealTerrainStage {...{geometry,surface,layers,coldCells,markers,describeCell}} label={description}
+      selected={cell} onSelect={setCell} onInspect={value=>onInspect?.(value>=0?value:null)}/>
+    <div className="environment-map-caption"><span>{outline}</span></div>
   </div>;
 }
 
@@ -66,12 +59,17 @@ function ClimateResult({data,field,onNavigate}){
     return ()=>clearInterval(timer);
   },[playing,result.frames.length]);
   const frame=result.frames[step],value=frame?.values[cell],location=result.cells[cell];
-  const frost=result.frost,draw=i=>{
-    const value=frame?.values[i];
-    if(scheme==="basin")return (result.cells[i]?.basin??0)>.25?"#9c83c7":"#446873";
-    if(!value)return "#597177";
-    return value.risk==="high"?"#e1a34c":value.risk==="watch"?"#89b9e2":"#3d817d";
-  };
+  const frost=result.frost;
+  const temperatures=frame?.values.map(row=>row?.temp??null)??[];
+  const measured=temperatures.filter(Number.isFinite);
+  const threshold=record.manifest.input.threshold;
+  const coldCells=temperatures.flatMap((temperature,i)=>Number.isFinite(temperature)&&temperature<=threshold?[i]:[])
+    .sort((a,b)=>(result.cells[b]?.basin??0)-(result.cells[a]?.basin??0)||temperatures[a]-temperatures[b]);
+  const climateLayer=scheme==="basin"?
+    {values:result.cells.map(row=>row?.basin??null),min:0,max:Math.max(.25,...result.cells.map(row=>row?.basin??0)),colors:["#417681","#a99bd8"],contours:true}:
+    {values:temperatures,min:Math.min(threshold-2,...measured),max:Math.max(threshold+3,...measured),colors:["#6aaeee","#d1e9dc","#e78b42"],contours:true};
+  const station=record.manifest.input.station;
+  const markers=Array.isArray(station?.point)?[{key:"station",point:station.point,label:station.source,kind:"sensor"}]:[];
   const temp=result.frames.map(row=>row.values[cell]?.temp??null);
   const dew=result.frames.map(row=>row.values[cell]?.dew??null);
   const wet=result.frames.map(row=>row.values[cell]?.wetness==null?null:row.values[cell].wetness*100);
@@ -98,8 +96,11 @@ function ClimateResult({data,field,onNavigate}){
             <option value="risk">{t("Don riski","Frost risk")}</option><option value="basin">{t("Soğuk hava çukuru","Cold-air basin")}</option>
           </select>
         </div>
-        <CellMap {...{surface,cell,setCell,draw}} description={t("Mikro-iklim hücre haritası","Microclimate grid map")} outline={scheme==="basin"?
-          t("Mor · potansiyel çukur","Purple · potential basin"):t("Amber · eşik altı · Mavi · izle · Gri · veri yok","Amber · below threshold · Blue · watch · Gray · no data")}/>
+        <CellMap geometry={record.manifest.shape??field.geometry} {...{surface,cell,setCell,markers,coldCells}}
+          layers={[climateLayer]} describeCell={i=>t("Hücre","Cell")+" "+(i+1)+" · "+f(temperatures[i])+" °C"}
+          description={t("Mikro-iklim hücre haritası","Microclimate terrain map")}
+          outline={scheme==="basin"?t("Mor · potansiyel çukur","Purple · potential basin"):
+            t("Mavi · daha soğuk · kehribar · daha sıcak","Blue · colder · amber · warmer")}/>
         <div className="environment-time">
           <button type="button" onClick={()=>setPlaying(v=>!v)}>{playing?t("Duraklat","Pause"):t("Oynat","Play")}</button>
           <label>{time(frame?.at)}<input type="range" min="0" max={result.frames.length-1} value={step}
@@ -146,18 +147,29 @@ function ClimateResult({data,field,onNavigate}){
 function CubeResult({data,field,onNavigate}){
   const {record,result}=data,surface=record.manifest.surface;
   const [step,setStep]=useState(result.days.length-1),[cell,setCell]=useState(()=>surface?.cells.findIndex(Boolean)??-1);
-  const [channel,setChannel]=useState("soilVwc"),[mode,setMode]=useState("coverage");
+  const [channel,setChannel]=useState("soilVwc"),[mode,setMode]=useState("coverage"),[hover,setHover]=useState(null),[stack,setStack]=useState(false);
+  usePlaybackKeys({seek:setStep,current:step,max:result.days.length-1});
   const layers=result.layers.filter(item=>item.channel===channel);
   const parcel=layers.find(item=>item.cell===null)?.daily[step];
   const cellResults=new Map(layers.filter(item=>item.cell!==null).map(item=>[item.cell,item.daily[step]]));
   const maxSigma=Math.max(.001,...Array.from(cellResults.values(),value=>value?.sigma??0));
   const selected=cellResults.get(cell);
+  const inspected=hover==null?null:cellResults.get(hover);
   const unit=channels[channel]?.[2]??"";
-  const availability=i=>{const value=cellResults.get(i);
-    if(value?.value==null)return "#49606a";
-    if(mode==="uncertainty")return "hsl("+Math.round(178-145*(value.sigma??0)/maxSigma)+" 54% 56%)";
-    return value.status==="carried"?"#d3a66d":"#72c5aa";
-  };
+  const metrics=surface?.cells.map((_,i)=>{
+    const value=cellResults.get(i);
+    if(value?.value==null)return null;
+    return mode==="uncertainty"?value.sigma:mode==="moisture"?value.value:value.status==="carried"?.25:1;
+  })??[];
+  const finite=metrics.filter(Number.isFinite);
+  const primary={values:metrics,min:mode==="moisture"?Math.min(...finite):0,
+    max:mode==="uncertainty"?maxSigma:mode==="moisture"?Math.max(...finite):1,
+    colors:mode==="uncertainty"?["#66c4d7","#f1c071"]:mode==="moisture"?["#e5b775","#68acd5"]:["#dcaa72","#78dbb7"]};
+  const stackColors={optical:"#79dcb2",sar:"#88b2eb",drone:"#cf9af0",sensor:"#f1bf76"};
+  const upper=stack?Object.entries(stackColors).map(([source,color],index)=>({
+    values:surface?.cells.map((_,i)=>cellResults.get(i)?.sources.find(row=>row.source===source)?.weight??null)??[],
+    min:0,max:1,colors:["#cfd7cc",color],offset:.06+index*.09,opacity:.37,
+  })):[];
   return <>
     <div className="environment-flags">
       <span>{record.manifest.synthetic?t("Örnek parsel","Example parcel"):t("Parsel kanıtı","Parcel evidence")}</span>
@@ -169,11 +181,22 @@ function CubeResult({data,field,onNavigate}){
       <section className="environment-card environment-map-card">
         <div className="environment-card-head"><h2>{t("Kaynak kapsaması","Source coverage")}</h2>
           <select value={mode} aria-label={t("Harita görünümü","Map view")} onChange={e=>setMode(e.target.value)}>
-            <option value="coverage">{t("Kapsama","Coverage")}</option><option value="uncertainty">{t("Belirsizlik","Uncertainty")}</option>
+            <option value="coverage">{t("Kapsama","Coverage")}</option><option value="moisture">{t("Seçili ölçüm","Selected measurement")}</option><option value="uncertainty">{t("Belirsizlik","Uncertainty")}</option>
           </select>
         </div>
-        <CellMap {...{surface,cell,setCell}} draw={availability} description={t("Küp hücre kapsaması","Cube cell coverage")}
-          outline={mode==="uncertainty"?t("Turkuaz düşük · kehribar yüksek σ · gri yetersiz","Teal low · amber high σ · gray insufficient"):t("Yeşil · gözlem · Kehribar · geçmişten · Gri · veri yetersiz","Green · observed · Amber · carried · Gray · insufficient")}/>
+        <button type="button" aria-pressed={stack} onClick={()=>setStack(value=>!value)}>
+          {stack?t("3D katmanları kapat","Close 3D layers"):t("Katmanları Aç (3D Yığın)","Open layers (3D stack)")}
+        </button>
+        {stack&&<ul className="cube-layer-key">{Object.entries(stackColors).map(([key,color],i)=><li key={key}>
+          <i style={{background:color}}/>{name(key)}{upper[i]?.values.some(Number.isFinite)?"":" · "+t("konumsal veri yok","no spatial data")}
+        </li>)}</ul>}
+        <CellMap geometry={record.manifest.shape??field.geometry} {...{surface,cell,setCell}} onInspect={setHover}
+          layers={[primary,...upper]} description={t("Küp hücre kapsaması","Cube cell coverage")}
+          describeCell={i=>t("Hücre","Cell")+" "+(i+1)+" · "+f(cellResults.get(i)?.value,3)+" "+unit}
+          outline={mode==="moisture"?layerName(channel)+" · "+unit:mode==="uncertainty"?
+            t("Turkuaz düşük · kehribar yüksek σ","Teal low · amber high σ"):
+            t("Yeşil · gözlem · Kehribar · geçmişten","Green · observed · Amber · carried")}/>
+        {hover!==null&&<div className="la-cell-lens">Hücre {hover+1} · {result.days[step]} · {inspected?.value==null?"Veri yetersiz":f(inspected.value,3)+" "+unit} · {(inspected?.sources??[]).map(row=>name(row.source)+" %"+f(row.weight*100)).join(" / ")}</div>}
         <div className="environment-time"><label>{result.days[step]}<input type="range" min="0" max={result.days.length-1} value={step}
           onChange={e=>setStep(Number(e.target.value))} aria-label={t("Günlük zaman çizelgesi","Daily timeline")}/></label></div>
         <p>{t("Parsel ortalaması ve konumsuz sensörler hücrelere kopyalanmaz.","Parcel means and sensors without coordinates are not copied across cells.")}</p>
@@ -192,6 +215,7 @@ function CubeResult({data,field,onNavigate}){
         </dl>
         {(parcel?.status==="carried"||selected?.status==="carried")&&<p>{t("Geçmişten taşınan durum. Ölçüm yaşı arttıkça belirsizlik büyür.","Carried state. Uncertainty grows as observations age.")}</p>}
         <h3>{t("Kullanılan kaynak ağırlıkları","Source weights")}</h3>
+        <Donut label={t("Kaynak ağırlıkları","Source weights")} items={((selected?.sources.length?selected:parcel)?.sources??[]).map(row=>({label:name(row.source),value:row.weight}))}/>
         <ul className="environment-weights">{(selected?.sources.length?selected:parcel)?.sources.map(row=><li key={row.source}>
           <span>{name(row.source)}</span><meter min="0" max="1" value={row.weight}/><strong>{f(row.weight*100)}%</strong>
         </li>)??null}</ul>
@@ -261,9 +285,10 @@ function RunDesk({page,field,onNavigate}){
   useEffect(()=>{
     let active=true;
     api(root+"/"+kind).then(async value=>{
-      if(!active)return;setMeta(value);
+      if(!active)return;
       const prior=value.archive.find(row=>row.geometry===value.geometry);
       if(prior){const saved=await api(root+"/"+kind+"/"+prior.id);if(active)setResult(saved);}
+      if(active)setMeta(value);
     }).catch(e=>{if(active)setError(e.message)});
     return ()=>{active=false;};
   },[root,kind]);
@@ -272,7 +297,9 @@ function RunDesk({page,field,onNavigate}){
     try{setResult(await fn());await refresh();}catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <>
-    <form className="environment-card environment-controls" onSubmit={e=>{
+    {result&&(climate?<ClimateResult key={result.record.id} data={result} {...{field,onNavigate}}/>:
+      <CubeResult key={result.record.id} data={result} {...{field,onNavigate}}/>)}
+    <form className="environment-card environment-controls" aria-busy={!meta&&!error||busy} onSubmit={e=>{
       e.preventDefault();const f=new FormData(e.currentTarget);
       if(!meta?.canRun)return;
       run(()=>api(root+"/"+kind,climate?{geometry:meta.geometry,hours:Number(f.get("hours")),threshold:Number(f.get("threshold")),
@@ -310,8 +337,7 @@ function RunDesk({page,field,onNavigate}){
     {notice&&<p role="status">{notice}</p>}
     {!climate&&meta?.canRun&&!meta.sample&&<ImportSource root={root} geometry={meta.geometry}
       onImported={()=>setNotice(t("Gözlem kaydedildi. Küpü yeniden çalıştırarak dahil et.","Observation saved. Rebuild the cube to include it."))}/>}
-    {result&&(climate?<ClimateResult key={result.record.id} data={result} {...{field,onNavigate}}/>:
-      <CubeResult key={result.record.id} data={result} {...{field,onNavigate}}/>)}
+
   </>;
 }
 export default function EnvironmentDesk({page,location,fields,onNavigate}){
@@ -323,8 +349,6 @@ export default function EnvironmentDesk({page,location,fields,onNavigate}){
         <p>{climate?t("Soğuk hava birikimini, sıcaklığı ve saha kontrolünü aynı parselde izle.","Follow cold-air pooling, temperature and field checks on the same parcel."):
           t("Uydu, radar, İHA ve saha ölçümlerini zaman ve kapsama bilgisiyle incele.","Review optical, radar, UAV and field measurements with dates and coverage.")}</p></div>
       <div className="environment-entry">
-        <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={e=>onNavigate(page,e.target.value)}>
-          {!field&&<option value="">{t("Parsel seç","Select parcel")}</option>}{parcels.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
         <button type="button" disabled={!field} onClick={()=>onNavigate(climate?"data-cube":"microclimate",field?.id)}>
           {climate?<Database size={18}/>:<CloudHail size={18}/>} {climate?t("Veri küpünü aç","Open data cube"):t("Mikro-iklimi aç","Open microclimate")}</button>
       </div>

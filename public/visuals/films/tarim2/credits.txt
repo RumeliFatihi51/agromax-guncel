@@ -18,3 +18,7 @@ Uyarlama: AgroMax tanıtım kurgusundan kısa, sessiz ve yeniden kadrajlanmış 
 
 Bu sahneler editoryal görsellerdir. Parsel sınırları, gerçek gözlem ve raster
 sonuçları kendi çalışma alanlarındaki veri bileşenlerinde gösterilir.
+
+2027 Katman B çalışma alanı motifleri (visuals/atmospheres) AgroMax için
+hazırlanan statik SVG çizimleridir. Kapsama, ölçüm, risk veya tahmin verisi
+göstermezler; yalnızca çalışma alanının görsel kimliğini oluştururlar.

@@ -14,8 +14,9 @@ export const assetInput=z.object({
   waterTank:quantity, liquidTank:quantity, waterFlow:quantity, liquidFlow:quantity,
   energyUnit:z.enum(["kWh","L"]), energyCapacity:rate, reserve:quantity, drainPerHour:rate,
   areaPerHour:rate, transit:time.max(180), service:time.min(1).max(360),
-  maxWind:wind,maxRain:rain, enabled:z.boolean(), fields:z.array(fid).max(30),
+  maxWind:wind,maxRain:rain, enabled:z.boolean(), availability:z.enum(["available","maintenance","fault"]).optional(), fields:z.array(fid).max(30),
 }).strict().superRefine((a,ctx)=>{
+  if(a.enabled&&a.availability&&a.availability!=="available")ctx.addIssue({code:"custom",path:["enabled"],message:"Bakım/arızalı araç etkin olamaz."});
   if(a.reserve>=a.energyCapacity || (a.kind==="pivot"&&(a.fields.length!==1||a.transit!==0)))
     ctx.addIssue({code:"custom",path:["reserve"],message:"Enerji rezervi kapasitenin altında olmalı. Pivot için tek parsel ve sıfır transfer gerekli."});
   if(new Set(a.fields).size!==a.fields.length)ctx.addIssue({code:"custom",path:["fields"],message:"Aynı parsel tekrarlanamaz."});

@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown, Download, GitBranch } from "lucide-react";
 import { api } from "../../api";
@@ -31,7 +32,7 @@ const date = (value,tr) => new Intl.DateTimeFormat(tr?"tr-TR":"en-GB",{
   dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Istanbul",
 }).format(new Date(value));
 const money = (value,tr,currency="TRY") => value == null ? "—" :
-  new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"currency",currency}).format(value/100);
+  currencyFormatter(tr?"tr-TR":"en-GB", {currency}).format(value/100);
 
 function download(result) {
   const { enabled:_,...snapshot } = result;

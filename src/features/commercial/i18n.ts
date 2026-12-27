@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 export type Locale = "tr" | "en";
 export function choose(locale: Locale, tr: string, en: string) {
   return locale === "tr" ? tr : en;
@@ -31,8 +32,7 @@ export function displayMoney(
   currency: string,
   locale: Locale,
 ) {
-  return new Intl.NumberFormat(locale === "tr" ? "tr-TR" : "en-GB", {
-    style: "currency",
+  return currencyFormatter(locale === "tr" ? "tr-TR" : "en-GB", {
     currency,
   }).format(amountMinor / 100);
 }

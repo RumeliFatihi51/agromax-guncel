@@ -1,0 +1,53 @@
+.la-spark,.la-waterfall,.la-donut{margin:0;min-width:0}
+.la-spark svg,.la-waterfall svg{display:block;width:100%;height:auto;max-height:240px}
+.la-spark figcaption{font-size:.75rem;color:#48625c}
+.la-waterfall{padding:14px;border:1px solid #dce8e2;border-radius:14px;background:#f9fcfa}
+.la-waterfall figcaption{font-weight:700;margin-bottom:8px}
+.la-waterfall text{font-size:10px;fill:#294c44}
+.la-donut{display:grid;grid-template-columns:minmax(90px,150px) 1fr;align-items:center;gap:12px;padding:12px;background:#f4faf7;border-radius:14px}
+.la-donut svg{width:100%;max-width:150px}.la-donut figcaption{display:grid;gap:6px}
+.la-donut figcaption div{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:.81rem}
+.la-donut figcaption i{width:9px;height:9px;border-radius:50%}
+.la-donut-total{font-size:28px;font-weight:750;fill:#12464b}.la-donut-caption{font-size:10px;fill:#48625c}
+.la-empty{padding:14px;border:1px dashed #aac8bb;border-radius:12px;background:repeating-linear-gradient(135deg,#f7faf8,#f7faf8 10px,#f3f8f5 10px,#f3f8f5 11px)}
+.la-priority{display:grid;gap:10px;margin:16px 0;padding:18px;background:#fff;border:1px solid #dce8e2;border-radius:16px}
+.la-priority label{display:grid;gap:4px}.la-priority meter{width:100%;height:12px;accent-color:#16816d}
+.la-zen-exit{position:fixed;right:20px;top:12px;z-index:150;background:#12464b;color:#fff;border:0;border-radius:24px;padding:9px 14px;box-shadow:0 4px 18px #0003}
+.agromax-2027[data-zen=true] .studio-topbar,.agromax-2027[data-zen=true] .agromax-subnav-bar{display:none!important}
+.agromax-directory-panel .agromax-directory-item[data-active=true]{outline:2px solid #16816d;background:#e7f4ee}
+.agromax-directory-backdrop:has(.la-command-palette){backdrop-filter:blur(12px)}
+.la-command-palette{box-shadow:0 24px 80px #102d28a0!important}
+.la-soil-scene{display:grid;grid-template-columns:minmax(135px,240px) minmax(0,1fr);gap:20px;align-items:start}
+.la-soil-profile{margin:0;padding:14px;background:#f5f1e9;border-radius:14px;color:#514033}.la-soil-profile svg{width:100%;max-height:300px}.la-soil-profile text{font-size:11px;fill:#514033}
+.la-soil-profile figcaption{font-size:.8rem;line-height:1.45}
+.la-chart-readout{display:flex;gap:8px;flex-wrap:wrap;font-size:.79rem;color:#335c50}
+.la-chart-readout span{padding:4px 8px;background:#edf6f1;border-radius:8px}
+.la-wind-line{stroke-dasharray:9 9;animation:la-wind 1.4s linear infinite}
+@keyframes la-wind{to{stroke-dashoffset:-36}}
+@media(prefers-reduced-motion:reduce){.la-wind-line{animation:none}}
+@media(max-width:600px){.la-soil-scene,.la-donut{grid-template-columns:1fr}.la-soil-profile svg,.la-donut svg{max-height:160px}.la-zen-exit{right:8px;top:8px}}
+.la-stage-button{display:grid;gap:4px;text-align:left;width:100%;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
+.la-stage-button:disabled{cursor:default}
+.la-weather-vector{background:linear-gradient(150deg,#123c42,#285d58);border-radius:16px;overflow:hidden;display:grid;text-align:center;color:white;margin:12px 0}
+.la-weather-vector svg{width:100%;height:auto;max-height:270px}.la-weather-vector span{padding:8px 14px;font-size:.85rem;color:white}
+.la-raster-tools{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:12px 0}.la-raster-tools label{display:grid;gap:4px;min-width:130px;flex:1}
+.la-raster-comparison{pointer-events:none}.la-filmstrip{display:flex;gap:8px;overflow-x:auto;padding:8px 0;scroll-snap-type:x proximity}
+.la-filmstrip button{display:grid;gap:5px;flex:0 0 auto;scroll-snap-align:start;border:1px solid #d3e4dc;background:#fff;border-radius:10px;padding:10px 12px;color:#12464b}.la-filmstrip button[aria-pressed=true]{border-color:#13745e;background:#e4f3e9}.la-filmstrip small{font-size:.72rem;color:#506a62}
+.la-kpi-progress{display:grid;gap:4px}.la-kpi-progress meter{width:100%;height:10px}.la-kpi-progress small{font-size:.75rem}
+.la-hist-readout{display:grid;gap:6px;margin:12px 0}
+.la-passport-card{background:linear-gradient(130deg,#fff,#edf6f0);border:1px solid #c3d9ce;border-radius:18px;padding:18px;box-shadow:0 14px 32px #163d2c12;overflow-wrap:anywhere}.la-passport-card img{display:block;margin:16px auto;background:#fff;padding:12px;border-radius:10px;max-width:100%}.la-passport-badges{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.la-passport-badges span{background:#dcefe4;color:#125c40;padding:6px 9px;border-radius:20px;font-size:.8rem}
+.agromax-2027 .la-reason-chain{padding:0;list-style:none;display:grid;gap:12px}.la-reason-chain li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;align-items:start;padding:9px;border:1px solid #dbe9e2;background:#f9fcfa;border-radius:12px}.la-chain-node{width:28px;height:28px;display:grid;place-items:center;background:#12464b;color:#fff;border-radius:50%;font-weight:700}.la-reason-chain li:not(:last-child)::after{content:"";position:absolute;bottom:-13px;left:23px;height:13px;border-left:2px solid #9abdb0}
+.la-vision-review,.la-vision-curtain{display:grid;gap:10px;margin:12px 0}.la-vision-review{background:#f1f8f5;border:1px solid #cee2d6;border-radius:14px;padding:15px}.la-vision-curtain canvas{width:100%;height:auto;max-height:600px;object-fit:contain;cursor:ew-resize;touch-action:none;background:#173b35;border-radius:10px}.la-vision-curtain label,.la-vision-review label{display:grid;gap:5px}
+.la-water-ledger{padding:16px;border:1px solid #caddd4;border-radius:14px;display:grid;gap:8px;margin:12px 0}.la-water-ledger label{display:grid;gap:5px}.la-water-ledger meter{width:100%}
+.la-gauge{margin:0;text-align:center;max-width:140px;min-width:70px}.la-gauge svg{width:100%;height:auto;display:block}.la-gauge text{font-size:15px;fill:#12464b;font-weight:750}.la-gauge figcaption{font-size:.71rem;color:#48625c}
+.la-filiz-flow{padding:16px;border:1px solid #cfe0d7;border-radius:18px;background:#f7fbf8;margin:12px 0;min-width:0}.la-filiz-flow header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.la-filiz-flow header label{display:grid;gap:5px}.la-filiz-flow ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:10px;padding:0;margin:12px 0}.la-filiz-flow li{position:relative;display:flex}.la-filiz-flow li:not(:last-child)::after{content:"→";position:absolute;right:-10px;top:18px;color:#16816d;font-weight:bold;z-index:1}.la-filiz-flow button{border:1px solid #cce2d6;background:#fff;border-radius:11px;padding:10px;display:grid;gap:8px;align-content:start;text-align:left;max-width:100%;color:#153f34;overflow-wrap:anywhere}.la-filiz-flow button b{background:#12464b;color:white;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}.la-filiz-flow button small{color:#53716a;font-size:.72rem}.la-filiz-impacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.la-weather-combined{background:#fff;border:1px solid #d6e6de;border-radius:16px;padding:16px;margin:16px 0;min-width:0}.la-weather-combined figcaption{font-weight:700}.la-weather-combined svg{width:100%;height:auto}.la-weather-combined label{display:grid;gap:6px;color:#315b50}
+@media(max-width:700px){.la-filiz-flow ol{grid-template-columns:repeat(2,minmax(0,1fr))}.la-filiz-flow li:nth-child(2)::after{display:none}}
+.la-cell-lens{margin:10px 0;padding:10px 14px;background:#e5f2eb;border:1px solid #c7ded0;border-radius:10px;font-size:.82rem;color:#12464b}
+.la-week{margin:14px 0;background:#fff;border:1px solid #dce7df;padding:15px;border-radius:14px}.la-week>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.la-week button{display:grid;gap:5px;align-content:start;background:#edf6f1;border:1px solid #d4e6db;border-radius:10px;padding:8px;color:#12464b;min-width:0;text-align:left}.la-week button[aria-pressed=true]{border-color:#16816d;outline:1px solid #16816d}.la-week button meter{width:100%}.la-week button span{font-size:.73rem}
+.la-notification-day h3{margin:12px 0 6px;padding:7px 12px;border-left:3px solid #16816d;font-size:.9rem;color:#355b51}
+.la-plant-preview{position:relative;overflow:hidden}.la-plant-preview[data-scanning=true]::after{content:"";position:absolute;pointer-events:none;left:0;right:0;height:2px;top:0;background:#baf4b2;box-shadow:0 0 14px #8ef0b2;animation:la-scan 2s ease-in-out infinite}
+@keyframes la-scan{50%{transform:translateY(180px)}100%{transform:translateY(0)}}
+.la-sync-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.la-sync-stages>div{display:grid;gap:6px;background:#eff7f2;border:1px solid #c9dfd1;border-radius:12px;padding:12px;overflow-wrap:anywhere}.la-sync-stages span{font-size:.8rem;color:#41665a}
+@media(max-width:600px){.la-week>div{grid-template-columns:repeat(4,minmax(0,1fr))}.la-sync-stages{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.la-plant-preview[data-scanning=true]::after{animation:none}}

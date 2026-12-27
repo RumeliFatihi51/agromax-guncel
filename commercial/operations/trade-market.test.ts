@@ -11,11 +11,12 @@ import {geometryHash} from "../../server/analysis-jobs.js";
 import {errorResponse} from "../core/errors";
 import type {WorkspaceRequest} from "../core/api";
 import {tradeDealRoutes} from "./trade-deals-api";
+import {documentBytes} from "./trade-document-storage";
 import {priceReport} from "./trade-benchmarks";
 import {tradeRoutes} from "./trade-api";
 import {tradeMarketRoutes} from "./trade-market-api";
 import {clearingRoutes} from "./clearing-api";
-import {sweepTradeMarket} from "./trade-market-engine";
+import {sweepTradeMarket,lockTradeResources} from "./trade-market-engine";
 import {computeReport,method,type Manifest} from "./roi-mrv/model";
 import {catalog} from "./trade-catalog";
 import {distribute,extendedEnd,marketDay,priceAdjustment,quoteRanking} from "./trade-market-model";
@@ -233,6 +234,11 @@ test("market decisions, concurrent bids, sealed offers, deliveries and 4.3 capac
     const room=(await ok(buyer,deals+"/open-room/"+escrow.id,{})).id;
     const pdf=Buffer.from("%PDF-1.7\n%%EOF").toString("base64");
     const scale=await ok(buyer,deals+"/room-file/"+room,{kind:"scale",media:"application/pdf",encoded:pdf});
+    const persisted=(await store.raw.query("select * from trade.trade_documents where id=$1",[scale.id])).rows[0]!;
+    assert.equal(persisted.encoded,"");
+    assert.equal(persisted.object_backend,"local");
+    assert.equal((await documentBytes(persisted)).toString("base64"),pdf);
+    await assert.rejects(documentBytes({...persisted,object_key:"../other"}),/yolu/);
     const warning=await ok(buyer,deals+"/message/"+room,{token:uid(),text:"https://example.invalid",documents:[scale.id]});
     assert.deepEqual(warning.flags,["external_link"]);
     assert.equal((await ask(rival,deals+"/rooms/"+room)).code,404);
@@ -370,6 +376,42 @@ test("market decisions, concurrent bids, sealed offers, deliveries and 4.3 capac
     assert.equal(final.state.frozen,0);
     assert.equal(final.status,"closed");
     assert.equal((await ask(seller,deals+"/review-deal/"+award.id,{score:5,comment:"Kabul kaydı yok."})).code,403);
+    // Direct database role acceptance: setting the old flags cannot expose other parties.
+    if(url){
+      const role="trade_phase4_"+uid();
+      await store.raw.query("create role "+role+" nologin");
+      try{
+        await store.raw.query("grant usage on schema trade to "+role);
+        await store.raw.query("grant select,update on all tables in schema trade to "+role);
+        await store.raw.query("grant select on memberships,organizations to "+role);
+        for(const who of [seller,buyer,rival]){
+          await scoped(store,who.org,async tx=>{
+            await tx.query("set local role "+role);
+            await tx.query("select set_config('agromax.market_read','yes',true),set_config('agromax.market_write','yes',true),set_config('agromax.deal_read','yes',true),set_config('agromax.deal_write','yes',true),set_config('agromax.trade_reader','yes',true)");
+            const expected=who===rival?0:1;
+            assert.equal((await tx.query("select id from trade.market_contracts where id=$1",[contract.id])).rows.length,expected);
+            assert.equal((await tx.query("select id from trade.settlements where id=$1",[contract.id])).rows.length,expected);
+            assert.equal((await tx.query("select id from trade.deal_rooms where id=$1",[room])).rows.length,expected);
+            const docs=await tx.query("select id from trade.trade_documents where deal=$1",[contract.id]);
+            assert.equal(docs.rows.length>0,expected===1);
+            assert.equal((await tx.query("select id from trade.deal_messages where room=$1",[room])).rows.length>0,expected===1);
+            if(who===rival)assert.equal((await tx.query("update trade.settlements set updated_at=now() where id=$1 returning id",[contract.id])).rows.length,0);
+          });
+        }
+        // Two transactions touching different resources do not wait behind the old global row.
+        let release!:()=>void, acquired!:()=>void;
+        const held=new Promise<void>(done=>acquired=done), gate=new Promise<void>(done=>release=done);
+        const first=store.transaction(async tx=>{await lockTradeResources(tx,["test:one"]);acquired();await gate;});
+        await held;
+        try{
+          await store.transaction(async tx=>{await tx.query("set local lock_timeout='500ms'");await lockTradeResources(tx,["test:two"]);});
+          await assert.rejects(store.transaction(async tx=>{await tx.query("set local lock_timeout='150ms'");await lockTradeResources(tx,["test:one"]);}),/lock timeout|canceling statement/);
+        }finally{release();await first;}
+      }finally{
+        await store.raw.query("drop owned by "+role);
+        await store.raw.query("drop role "+role);
+      }
+    }
     const scope=(await store.raw.query("select body from farm_records where id=$1",[seller.field])).rows[0];
     assert.equal(geometryHash(JSON.parse(String(scope?.body)).geometry),geometryHash(geometry));
     assert.equal(typeof fingerprint({market:5}).slice(0,16),"string");

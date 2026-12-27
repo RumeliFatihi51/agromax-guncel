@@ -130,7 +130,7 @@ html.agromax-ui .agromax-renewed .terra-hero :is(h1,p) { color: #fff9e9; }
 .terra-table:focus-visible { outline: 2px solid var(--terra-accent); outline-offset: 2px; }
 
 .terra-provenance { color: var(--terra-text-muted); font-size: .875rem; margin: 0; }
-.terra-advice { background: #eaf1e3; color: #203d2c; border-left: 4px solid #60834c; padding: 16px 20px; border-radius: 8px; margin: 12px 0 18px; }
+.terra-advice { background: var(--os27-surface-alt, #eaf1e3); color: var(--os27-ink, #203d2c); border-left: 4px solid #60834c; padding: 16px 20px; border-radius: 8px; margin: 12px 0 18px; }
 .terra-advice h3 { margin: 4px 0; }
 .terra-advice p { margin: 6px 0 0; }
 .terra-experiment-form { display: grid; gap: 12px; margin-top: 14px; }

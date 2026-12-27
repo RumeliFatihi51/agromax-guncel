@@ -1,3 +1,4 @@
+import {readInsights} from "./insight-read";
 import {optimizeSolar} from "../../shared/solar";
 import {canReadDesktopDemoArchive} from "../desktop-demo-archive.js";
 import type { WorkspaceRequest } from "../core/api";
@@ -6,6 +7,7 @@ import { DomainError } from "../core/errors";
 import { requirePermission, uid } from "../organizations/service";
 import { fingerprint } from "../terra-brain/kernel";
 import { scoped, verifyScope } from "../terra-brain/service";
+import {fieldRisk} from "./field-risk";
 import { fieldScope, fieldZones, mapSummary } from "../field-learning/zone-twin/zones";
 import { databaseNow } from "../field-learning/zone-twin/receipts";
 import { readFieldEvidence } from "../field-data/evidence";
@@ -136,7 +138,7 @@ export async function applicationRoutes({path,method,context,options,body,url}:W
         const result=await tx.query("select * from field_learning.application_plans where org_id=$1 and field_id=$2 and id=$3",[...params,requested]);
         if(result.rows[0])rows.push(result.rows[0] as unknown as ApplicationRow);
       }
-      return reply({today,geometry:scope.fieldRevision,zones,rows:rows.map(row=>({...row,current:active(row),
+      return reply({riskReview:await fieldRisk(tx,[owner.org,owner.field,scope.fieldRevision],!!parcel.demo),advisories:await readInsights(tx,owner.org,owner.field,scope.fieldRevision,["vision","soil-twin","growth-twin","physics-twin"]),today,geometry:scope.fieldRevision,zones,rows:rows.map(row=>({...row,current:active(row),
         issues:row.state==="draft"?applicationIssues(row.plan,today):[]})),waterByZone:summary.reports,suggestions,
         evidence:{revision:evidence.revision,water:evidence.water,summary:evidence.summary,next:evidence.next.text},labs,notes,
         canApprove:["owner","manager"].includes(context.role)});

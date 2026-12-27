@@ -1,10 +1,14 @@
 import { translate } from "../../i18n/locale.js";
 import { useEffect, useState } from "react";
-import { Bell, CheckCheck, ArrowUpRight, RefreshCw } from "lucide-react";
+import { Satellite, CircleAlert, Leaf, ClipboardCheck, Bell, CheckCheck, ArrowUpRight, RefreshCw } from "lucide-react";
 import { api } from "../../api";
 import { PageHeading, EmptyState } from "../../components/ui/WorkspaceUI";
 import { timestamp } from "../history/format";
 import "../history/records.css";
+
+const eventLabels={analysis_completed:"Uydu analizi tamamlandı",analysis_failed:"Analiz hatası",analysis_started:"Analiz başlatıldı",filiz_field:"Filiz saha uyarısı",crop_chain:"Tarla kararı",decision_memory:"Karar hafızası",water_pilot:"Su dengesi",resource_check:"Kaynak kontrolü"};
+const eventLabel=type=>translate(eventLabels[type]??"Sistem olayı");
+const EventIcon=({type})=>{const Icon=type?.includes("failed")?CircleAlert:type?.startsWith("analysis_")?Satellite:type==="filiz_field"||type==="crop_chain"?Leaf:type?.includes("decision")?ClipboardCheck:Bell;return <Icon size={19}/>;};
 
 export default function Notifications({ onJob, onChanged }) {
   const [items, setItems] = useState(null),
@@ -43,6 +47,8 @@ export default function Notifications({ onJob, onChanged }) {
   }
   const unread = (items || []).filter((i) => !i.readAt),
     shown = (items || []).filter((i) => !unreadOnly || !i.readAt);
+  const ordered=shown.slice().sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
+  const day=value=>new Date(value).toLocaleDateString("tr-TR",{year:"numeric",month:"long",day:"numeric"});
   return (
     <div className="records-workspace">
       <PageHeading
@@ -73,7 +79,7 @@ export default function Notifications({ onJob, onChanged }) {
               onChange={(e) => setUnreadOnly(e.target.checked)}
             />{translate("Yalnızca okunmamışlar")}</label>
           {items && <div className="notification-progress">
-            <span>{unread.length}{translate("okunmamış ·")}{items.length}{translate("alınan olay")}</span>
+            <span>{unread.length} {translate("okunmamış ·")} {items.length} {translate("alınan olay")}</span>
             {items.length > 0 && <progress max={items.length} value={items.length - unread.length} aria-label={translate("Okunan bildirim oranı")} />}
           </div>}
         </div>
@@ -81,19 +87,19 @@ export default function Notifications({ onJob, onChanged }) {
           <div className="records-loading" role="status">{translate("Bildirimler yükleniyor…")}</div>
         ) : shown.length ? (
           <div className="notification-list">
-            {shown.map((n) => (
-              <article
+            {ordered.map((n,i) => (
+              <div className="la-notification-day" key={n.id}>{(!i||day(ordered[i-1].createdAt)!==day(n.createdAt))&&<h3>{day(n.createdAt)}</h3>}<article
                 key={n.id}
                 className={n.readAt ? "is-read" : "is-unread"}
               >
                 <span className="notification-event-icon">
-                  <Bell size={18} />
+                  <EventIcon type={n.type}/>
                 </span>
                 <div>
                   <strong>{n.title}</strong>
                   <p>{n.message}</p>
                   <small>
-                    {timestamp(n.createdAt)} · {n.type}
+                    {timestamp(n.createdAt)} · {eventLabel(n.type)}
                   </small>
                   <div className="notification-actions">
                     {!n.readAt && (
@@ -117,7 +123,7 @@ export default function Notifications({ onJob, onChanged }) {
                   </div>
                 </div>
                 <i aria-label={n.readAt ? "Okundu" : translate("Okunmadı")} />
-              </article>
+              </article></div>
             ))}
           </div>
         ) : (

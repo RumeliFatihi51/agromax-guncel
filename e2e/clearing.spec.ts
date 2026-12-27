@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import {expect,test} from "@playwright/test";
 import {seedSeasonFinance} from "./season-finance-fixture";
 
@@ -20,9 +21,10 @@ test("regional exchange reserves and approves capacity with anonymous counterpar
     const supply=await supplier.post(api+"/entries",{data:{...sold,side:"offer",resource:"isolated-storage-"+type,field:(type==="silo"?"b":"a").repeat(32)}});
     expect(supply.status(),await supply.text()).toBe(201);
     await page.goto("/#tasks?field="+field);
+    await revealWorkspaceNavigation(page,"section");
     await page.getByRole("navigation",{name:"Bölüm sekmeleri"}).getByRole("button",{name:"Kaynak Takas"}).click();
     await expect(page.getByRole("heading",{name:"Bölgesel Kaynak Takas",exact:true})).toBeVisible();
-    await expect(page.locator(".clearing-hero p")).toHaveCSS("color","rgb(228, 245, 238)");
+    await expect(page.locator(".clearing-hero p")).toHaveCSS("color","rgb(91, 113, 109)");
     const consent=page.getByRole("button",{name:"Bölgesel paylaşımı aç"});
     if((await(await page.request.get(api)).json()).share.allowed===false){
       await page.getByRole("checkbox",{name:/anonim kapasite paylaşımına/}).check();

@@ -1,3 +1,4 @@
+import FilizEvidenceFlow from "../assistant/FilizEvidenceFlow";
 import Panorama from "../cinema/Panorama";
 import SpatialEntry from "../spatial/SpatialEntry";
 import useWorkspaceSync from "../../sync/useWorkspaceSync";
@@ -40,6 +41,7 @@ export default function FilizWorkspace({
   onResearch,
   onNavigate,
   onCropField,
+  priorityAction,
 }: {
   fields: Field[];
   initialFieldId?: string;
@@ -50,6 +52,7 @@ export default function FilizWorkspace({
   onConfirmed: () => void;
   onResearch?: (fieldId: string) => void;
   onNavigate?: (page: string, fieldId: string, selection?: Record<string, string>) => void;
+  priorityAction?: import("react").ReactNode;
   onCropField?: (fieldId: string) => void;
 }) {
   const [fieldId, setFieldId] = useState(fields.find((field) => field.id === initialFieldId)?.id || fields[0]?.id || ""),
@@ -248,10 +251,10 @@ export default function FilizWorkspace({
               "Review your field records, ask questions and prepare your next step.")}</p>
           </div>
         </div>
-        <span className="filiz-stage-status" data-ready={!!status?.modelAvailable}>
+        <div className="filiz-stage-actions">{priorityAction}<span className="filiz-stage-status" data-ready={!!status?.modelAvailable}>
           {status?.modelAvailable ? t("Dil modeli hazır", "Language model available") :
             status || modelError ? t("Kayıt rehberi açık", "Record guide available") : t("Bağlantı kontrol ediliyor", "Checking connection")}
-        </span>
+        </span></div>
       </header>
       {error && (
         <p className="error" role="alert">
@@ -285,8 +288,6 @@ export default function FilizWorkspace({
               metric:activeEntry?.context?.pixelMetric,date:activeEntry?.context?.pixelDay,point:activeEntry?.context?.pixelPoint}}
             view={activeEntry?.context?.discovery ? "findings" : activeEntry?.context?.twinRun ? "scenario" : "relief"}/>
           </div>
-          {fieldId && <FieldDataGuidance key={workspace.id+"/"+fieldId+"/"+locale} fieldId={fieldId} locale={locale} canWrite={canWrite}
-            onOpen={onNavigate ? page=>onNavigate(page,fieldId) : undefined}/>}
           {activeEntry?.context?.physics && <PhysicsFinding key={activeEntry.context.physics.id+":"+activeEntry.context.physics.cell}
             point={activeEntry.context.physics} {...{fieldId,locale}} back={onNavigate
               ?()=>onNavigate("physics-twin",fieldId,{analysis:activeEntry.context?.physics?.id??""}):undefined}/>}
@@ -370,8 +371,11 @@ export default function FilizWorkspace({
               {facts.slice(0, 4).map(fact => <article key={fact.id}><p>{fact.text}</p><small>{fact.source}</small></article>)}
             </section>}
           </div>}
+          {fieldId && <FieldDataGuidance key={workspace.id+"/"+fieldId+"/"+locale} fieldId={fieldId} locale={locale} canWrite={canWrite}
+            onOpen={onNavigate ? page=>onNavigate(page,fieldId) : undefined}/>}
         </section>
         <div className="filiz-record-rail" role="complementary" aria-label={t("Kaynaklar ve işlemler", "Sources and actions")}>
+          {fieldId && <FilizEvidenceFlow fieldId={fieldId} onNavigate={onNavigate}/>}
         <details className="business-settings-section filiz-source-drawer" ref={sources}>
           <summary>
             <div className="filiz-section-heading"><Layers3 size={19} aria-hidden="true" /><h2>{t("Parselin kayıt rehberi", "Parcel record guide")}</h2></div>

@@ -12,6 +12,7 @@ import {buildSurface} from "../terrain/physics-surface";
 import type {Surface} from "../terrain/physics-model";
 import {assimilate,dewPoint,microclimate,type Observation,type Weather} from "./model";
 import {environmentRoutes} from "./api";
+import {frostScout} from "../operations/automation";
 import {frostPriorities} from "./store";
 
 const start="2026-01-04T01:00:00.000Z";
@@ -133,6 +134,23 @@ test("geometry-scoped HTTP runs are replayable, reject other tenants, and keep f
     assert.equal(live.data.result.firstHail,null);
     const priorities=await store.transaction(tx=>frostPriorities(tx,[{farm:owner.org,field:owner.field,geometry}],new Date()));
     assert.equal(priorities.get(owner.field),"frost");
+    await scoped(store,owner.org,async tx=>{
+      const asset=uid(),station=uid(),point:[number,number]=[27.2015,41.0015];
+      const vehicle={name:"Explicit fixture scout",kind:"survey_drone",waterTank:0,liquidTank:0,waterFlow:0,liquidFlow:0,energyUnit:"kWh",energyCapacity:5,reserve:1,drainPerHour:1,areaPerHour:3,transit:1,service:5,maxWind:10,maxRain:0,enabled:true,fields:[owner.field]};
+      await tx.query("insert into field_learning.fleet_assets(org_id,id,data) values($1,$2,$3::jsonb)",[owner.org,asset,JSON.stringify(vehicle)]);
+      const config={name:"Explicit fixture dock",position:point,assets:[asset],lid:"closed",wind:2,windLimit:10,rainLock:false,temperature:5,humidity:80,battery:80,reserve:20,capacityWh:5000,solarW:100,idleW:20,chargerW:200,maintenance:false,backhaul:true,network:"mesh",nodes:[{id:"dock",name:"Dock",point,kind:"station",battery:100,online:true},{id:"gate",name:"Gate",point,kind:"gateway",battery:100,online:true}],links:[{from:"dock",to:"gate",rssi:-70,snr:10,loss:0,latencyMs:10}]};
+      await tx.query("insert into field_learning.field_stations(org_id,field_id,id,actor_id,geometry,config) values($1,$2,$3,$4,$5,$6::jsonb)",[owner.org,owner.field,station,owner.actor.id,geometry,JSON.stringify({...config,battery:10})]);
+      const keys:[string,string,string]=[owner.org,owner.field,geometry];
+      assert.equal((await frostScout(tx,keys,owner.actor.id,false))[0]?.state,"deferred");
+      await tx.query("update field_learning.field_stations set config=$4::jsonb,version=version+1 where org_id=$1 and field_id=$2 and id=$3",[owner.org,owner.field,station,JSON.stringify(config)]);
+      assert.equal((await frostScout(tx,keys,owner.actor.id,false))[0]?.state,"draft");
+      assert.equal((await frostScout(tx,keys,owner.actor.id,false))[0]?.state,"draft");
+      const records=(await tx.query("select state,proposal_id from field_learning.automation_actions where org_id=$1 and field_id=$2 and kind='frost_scout'",[owner.org,owner.field])).rows;
+      assert.equal(records.length,1);assert.ok(records[0]?.proposal_id);
+      await tx.query("update field_learning.field_stations set config=$4::jsonb,version=version+1 where org_id=$1 and field_id=$2 and id=$3",[owner.org,owner.field,station,JSON.stringify({...config,wind:20})]);
+      assert.equal((await frostScout(tx,keys,owner.actor.id,false))[0]?.state,"expired");
+      assert.equal((await tx.query("select state from assistant_proposals where id=$1",[records[0]!.proposal_id])).rows[0]?.state,"rejected");
+    });
     await store.db.insert(memberships).values({id:uid(),organizationId:owner.org,userId:other.actor.id,role:"viewer"});
     assert.equal((await ask(other,"climate",{geometry,hours:3})).status,404);
   }finally{await store.close();}

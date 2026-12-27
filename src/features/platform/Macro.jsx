@@ -7,6 +7,18 @@ const fmt=x=>x.toLocaleString("tr-TR",{maximumFractionDigits:1});
 const day=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10);
 const defaults={source:"live",reserve:30000000,quota:30000000,rain:0,dam:0,heat:0};
 const root="v1/macro";
+function VolumeInput({value,onChange,label}){
+ const [editing,setEditing]=useState(false),[draft,setDraft]=useState("");
+ const numberFormat=new Intl.NumberFormat("tr-TR",{maximumFractionDigits:3});
+ function parse(text){return Number(text.trim().replaceAll(".","").replace(",","."));}
+ return <label className="mc-volume">{label}<span className="mc-volume-control"><input inputMode="decimal" type="text" required value={editing?draft:value===""?"":numberFormat.format(value)}
+   onFocus={()=>{setDraft(value===""?"":numberFormat.format(value));setEditing(true)}}
+   onChange={event=>{const next=event.target.value;setDraft(next);const parsed=parse(next);
+     const valid=next.trim()!==""&&/^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?$/.test(next)&&Number.isFinite(parsed)&&parsed>=0&&parsed<=1e12;
+     event.target.setCustomValidity(valid?"":"0–1 trilyon m³ arasında bir değer girin.");
+     if(valid)onChange(parsed);else if(!next.trim())onChange("");
+   }} onBlur={event=>{if(event.target.validity.valid)setEditing(false)}}/><b>m³</b></span></label>;
+}
 function download(blob,name){
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
@@ -40,7 +52,7 @@ function Results({report}){
  <div className="mc-scale"><i style={{left:x.p10/max*100+"%",width:(x.p90-x.p10)/max*100+"%"}}/><em style={{left:x.p50/max*100+"%"}}/></div></div>)}</article>
  <div className="mc-line"><h2>Risk dağılımı</h2><div>{[["basins","Havza"],["provinces","İl"],["national","Ülke"]].map(([k,t])=><button key={k} aria-pressed={group===k} onClick={()=>select(k)}>{t}</button>)}</div></div>
  <div className="mc-cards">{(group==="national"?[r.country]:r[group]).map(x=><article key={x.name} className="mc-box"><b>{x.name}</b><p>{fmt(x.p50)} ton · kayıp %{fmt(x.loss)}</p>
- <strong className={x.shock>30?"mc-warn":""}>Arz şoku %{fmt(x.shock)}</strong><p>Su açığı {fmt(x.gap)} m³</p></article>)}</div></>
+ <strong className={x.shock>30?"mc-warn":""}>Arz şoku %{fmt(x.shock)}</strong><meter min="0" max="100" value={x.shock} aria-label={x.name+" arz şoku"}/><p>Su açığı {fmt(x.gap)} m³</p></article>)}</div></>
 }
 export default function Macro({fields}){
  const [meta,setMeta]=useState(),[q,set]=useState(defaults),[report,show]=useState(),[error,fail]=useState(""),[busy,lock]=useState(false);
@@ -66,8 +78,9 @@ export default function Macro({fields}){
  <p className={q.source==="live"?"mc-tag":"mc-tag mc-warn"}>{q.source==="live"?"Türkiye · Yalnızca katılımcılar · Ulusal istatistik değildir":"PROVA · Sentetik veriler · Gerçek havuza eklenmez"}　/　Hasada 30–60 gün</p>
  <div className="mc-layout"><form className="mc-box" onSubmit={e=>{e.preventDefault();run(q)}}><h2>Kuraklık senaryosu</h2>
  <p>Referans girdileri · Bakanlık veya canlı baraj verisi bağlı değil.</p>
- <fieldset disabled={busy}>{[["reserve","Kullanılabilir rezerv · m³"],["quota","Dönem kotası · m³"],["rain","Yağış azalması · %",100],["dam","Rezerv azalması · %",100],["heat","Sıcak hava artışı · °C",10]].map(([key,label,max])=><label key={key}>{label} {max&&<b>{q[key]}</b>}
- <input type={max?"range":"number"} min="0" max={max||1e12} step="any" value={q[key]} required onChange={e=>{show(null);set({...q,[key]:e.target.value===""?"":+e.target.value})}}/></label>)}
+ <fieldset disabled={busy}><div className="mc-volume-pair">{[["reserve","Kullanılabilir rezerv"],["quota","Dönem kotası"]].map(([key,label])=><VolumeInput key={key} value={q[key]} label={label} onChange={value=>{show(null);set({...q,[key]:value})}}/>)}</div>
+ <div className="mc-scenario-sliders">{[["rain","Yağış azalması · %",100],["dam","Rezerv azalması · %",100],["heat","Sıcak hava artışı · °C",10]].map(([key,label,max])=><label key={key}><span>{label}<b>{fmt(q[key])}</b></span>
+ <input type="range" min="0" max={max} step="any" value={q[key]} required onChange={e=>{show(null);set({...q,[key]:+e.target.value})}}/></label>)}</div>
  <button type="button" onClick={()=>{set({...q,rain:30,dam:20,heat:6});show(null)}}>−%30 yağış · −%20 rezerv · +6°C</button>
  <button className="mc-go">Senaryoyu çalıştır</button></fieldset></form>
  <section>{error&&<p role="alert">{error}</p>}{busy?<p>Toplulaştırılıyor…</p>:report?<><Results report={report}/>

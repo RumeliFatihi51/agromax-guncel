@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import { useEffect,useState } from "react";
 import { api,apiBinary } from "../../api";
@@ -34,15 +35,22 @@ function Chart({result,money}){
   const [index,setIndex]=useState(result.robust??result.strategies[0].index);
   const row=result.strategies.find(strategy=>strategy.index===index)??result.strategies[0];
   const peak=Math.max(...row.histogram,1);
+  const [bin,setBin]=useState(0);
+  const currentBin=result.bins[Math.min(bin,result.bins.length-1)];
   return <section className="season-sheet" aria-label={t("Kâr ve zarar dağılımı","Profit and loss distribution")}>
     <header className="season-sheet-title"><h2>{t("Kâr ve zarar dağılımı","Profit and loss distribution")}</h2>
       <label>{t("Grafikteki strateji","Chart strategy")}<select value={row.index} onChange={event=>setIndex(Number(event.target.value))}>
         {result.strategies.map(item=><option key={item.index} value={item.index}>{item.name}</option>)}</select></label></header>
     <dl className="season-quantiles">{[["p10",t("Düşük","Low")],["p50",t("Ortanca","Median")],["p90",t("Yüksek","High")]].map(([code,label])=>
       <div key={code}><dt>{code.toUpperCase()} · {label}</dt><dd>{money(row[code])}</dd></div>)}</dl>
-    <div className="season-hist" aria-hidden="true" style={{"--season-bins":result.bins.length}}>{row.histogram.map((count,i)=>
-      <div key={i} title={money(result.bins[i].fromMinor)+" · "+count} style={{height:100*count/peak+"%"}}/>)}</div>
+    <div className="os27-quantile-range" role="img" aria-label={t("Kâr aralığı","Profit range")+" · P10 "+money(row.p10)+" · P50 "+money(row.p50)+" · P90 "+money(row.p90)}>
+      <div className="os27-quantile-track"><i style={{left:100*(row.p50-row.p10)/Math.max(1,row.p90-row.p10)+"%"}}/></div>
+      <div><span>P10 · {money(row.p10)}</span><span>P50 · {money(row.p50)}</span><span>P90 · {money(row.p90)}</span></div>
+    </div>
+    <div className="season-hist" aria-label="Senaryo dağılım grafiği" style={{"--season-bins":result.bins.length}}>{row.histogram.map((count,i)=>
+      <div key={i} onPointerEnter={()=>setBin(i)} title={money(result.bins[i].fromMinor)+" · "+count} style={{height:100*count/peak+"%",outline:i===bin?"2px solid #12464b":undefined}}/>)}</div>
     <div className="season-axis"><span>{money(result.bins[0].fromMinor)}</span><span>{money(result.bins.at(-1).throughMinor)}</span></div>
+    <label className="la-hist-readout">Dağılım aralığını incele<input type="range" aria-label="Kâr dağılım aralığı" min="0" max={result.bins.length-1} value={Math.min(bin,result.bins.length-1)} onChange={e=>setBin(+e.target.value)}/><strong>{money(currentBin.fromMinor)} – {money(currentBin.throughMinor)} · {row.histogram[bin]??0} senaryo</strong></label>
     <details><summary>{t("Dağılım tablosu","Distribution table")}</summary><table><thead><tr>
       <th>{t("Aralık başlangıcı","Bin start")}</th><th>{t("Bir sonraki sınır","Next edge")}</th><th>{t("Senaryo","Scenarios")}</th>
       </tr></thead><tbody>{row.histogram.map((count,i)=><tr key={i}><td>{money(result.bins[i].fromMinor)}</td>
@@ -52,10 +60,11 @@ function Chart({result,money}){
 
 function Result({record,pending,save,verified,open,archive}){
   const {manifest:m,result:r}=record;
-  const money=n=>new Intl.NumberFormat(getLocale(),{style:"currency",currency:m.roi.currency,maximumFractionDigits:2}).format(n/100);
+  const money=n=>currencyFormatter(getLocale(), {currency:m.roi.currency,maximumFractionDigits:2}).format(n/100);
   const best=r.strategies.find(item=>item.index===r.robust);
   return <>
     <Chart key={record.id} {...{result:r,money}}/>
+    {r.riskReview&&<section className="season-sheet"><h2>Saha kanıtına bağlı risk incelemesi</h2>{r.riskReview.signals.map(s=><p key={s.metric}>{s.metric} · {s.value} {s.unit} · {s.note}</p>)}{r.riskReview.unknown.map(s=><p key={s}>Eksik: {s}</p>)}{r.riskReview.strategies.map(s=><p key={s.index}>{r.strategies[s.index]?.name} · Simülasyon {s.originalScore} / kanıt inceleme puanı {s.reviewScore}</p>)}</section>}
     <section className="season-sheet"><h2>{t("Stratejilerin dayanıklılığı","Strategy resilience")}</h2>
       <p><strong>{best?best.name:t("Kısıtları yeterince sık sağlayan strateji yok","No strategy consistently meets the constraints")}</strong>
         {" · "}{t("En kötü %10 ortalama kârına göre sıralandı.","Ranked by average profit in the worst 10%.")}</p>
@@ -112,7 +121,15 @@ function SeasonField({field,onNavigate}){
   const [error,setError]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    api(root,undefined,"GET",{signal:controller.signal}).then(value=>{if(!controller.signal.aborted)setData(value);})
+    api(root,undefined,"GET",{signal:controller.signal}).then(async value=>{
+      if(controller.signal.aborted)return;
+      setData(value);
+      const latest=value.archive.find(row=>row.geometry===value.geometry);
+      if(latest){
+        const response=await api(root+"/"+latest.id,undefined,"GET",{signal:controller.signal});
+        if(!controller.signal.aborted)setRecord(response.record);
+      }
+    })
       .catch(cause=>{if(!controller.signal.aborted)setError(cause.message);});
     return ()=>controller.abort();
   },[root]);
@@ -156,6 +173,7 @@ function SeasonField({field,onNavigate}){
   return <>
     {error&&<p role="alert" className="season-sheet">{error}</p>}
     {!data&&!error&&<p role="status">{t("Sezon kaynakları yükleniyor…","Loading season sources…")}</p>}
+    {record&&<Result {...{record,pending,save,verified,open}} archive={data?.archive??[]}/>}
     {data&&<section className="season-sheet"><header className="season-sheet-title"><h2>{t("Senaryo parametreleri","Scenario parameters")}</h2>
       {!!data.archive.length&&!record&&<label>{t("Kayıtlı çalışma","Saved run")}<select value="" onChange={event=>open(event.target.value)}>
         <option value="">{t("Çalışma seç","Select run")}</option>{data.archive.map(row=><option key={row.id} value={row.id}>
@@ -198,7 +216,6 @@ function SeasonField({field,onNavigate}){
         <button className="primary" disabled={pending}>{pending?t("Çalışıyor…","Running…"):t("Sezonu simüle et","Simulate season")}</button>
       </form>}
     </section>}
-    {record&&<Result {...{record,pending,save,verified,open}} archive={data?.archive??[]}/>}
   </>;
 }
 export default function SeasonFinance({fields,location,onNavigate}){
@@ -207,8 +224,6 @@ export default function SeasonFinance({fields,location,onNavigate}){
   return <div className="season-finance">
     <header className="season-finance-hero"><div><h1>{t("Sezon Simülatörü ve Finans Kanıt Merkezi","Season Simulator and Finance Evidence Center")}</h1>
       <p>{t("Aynı hava ve piyasa koşullarında sulama takvimlerini karşılaştır.","Compare irrigation schedules under the same weather and market draws.")}</p></div>
-      <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={event=>onNavigate("season-finance",event.target.value)}>
-        {!field&&<option value="">{t("Parsel seç","Select parcel")}</option>}{options.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     </header>
     {field?<SeasonField key={field.id} {...{field,onNavigate}}/>:<p>{t("Sınırı kayıtlı bir parsel gerekli.","A parcel with a saved boundary is required.")}</p>}
   </div>;

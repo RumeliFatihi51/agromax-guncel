@@ -134,9 +134,9 @@
   min-height: 42px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: #fffcf4;
+  background: var(--os27-surface, #fffcf4);
   padding: 7px 9px;
-  color: #223b31;
+  color: var(--os27-ink, #223b31);
 }
 .architect input[type="range"],
 .architect input[type="checkbox"] {
@@ -178,7 +178,7 @@
 }
 .architect .architect-signature {
   border-color: #9da78b;
-  background: #e5ebd9;
+  background: var(--os27-teal-soft, #e5ebd9);
 }
 .architect-desk {
   display: grid;

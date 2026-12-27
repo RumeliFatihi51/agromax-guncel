@@ -1,10 +1,11 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { CalendarDays, Droplet, Search } from "lucide-react";
 import { api } from "../../api";
 import IrrigationFollowUp from "./IrrigationFollowUp";
 
 const format = new Intl.NumberFormat("tr-TR",{ maximumFractionDigits:1 });
-const asCurrency = new Intl.NumberFormat("tr-TR",{ style:"currency", currency:"TRY" });
+const asCurrency = currencyFormatter("tr-TR", { currency:"TRY" });
 const shortDate = new Intl.DateTimeFormat("tr-TR",{ day:"numeric", month:"short", weekday:"short", timeZone:"UTC" });
 const title = { nominal:"Arşivdeki hava", dry:"Daha kuru koşul", wet:"Daha yağışlı koşul" };
 const objectiveNames = { robust:"Stres günleri en az", water:"Hedefi en az suyla karşılayan", drainage:"Hedefi en az drenajla karşılayan" };

@@ -19,6 +19,9 @@ export function sceneDay(day) {
 export default function SatelliteScene({ field, analysis, archiveId, dates, day, onDay, layer, onLayer, layers, compact = true }) {
   const [request, setRequest] = useState(null);
   const [rendered, setRendered] = useState(null);
+  const [compare,setCompare]=useState(false),[position,setPosition]=useState(50),[secondDate,setSecondDate]=useState(""),[secondLayer,setSecondLayer]=useState(""),[second,setSecond]=useState(null),[compareError,setCompareError]=useState("");
+  const alternateDate=secondDate&&dates.includes(secondDate)?secondDate:dates.find(value=>value!==day)??day;
+  const alternateLayer=secondLayer&&layers.some(item=>item.id===secondLayer)?secondLayer:layer;
   const [retry, setRetry] = useState(0);
   const hasGeometry = Boolean(field.geometry);
   const analysisId = archiveId || analysis?.historyId;
@@ -51,6 +54,16 @@ export default function SatelliteScene({ field, analysis, archiveId, dates, day,
     if (rendered) URL.revokeObjectURL(rendered.image.url);
   }, [rendered]);
 
+  useEffect(()=>{
+    if(!compare||!alternateDate||!hasGeometry)return;
+    const controller=new AbortController();let url;
+    setSecond(null);setCompareError("");
+    fetchAnalysisImage(field.id,{date:alternateDate,layer:alternateLayer,analysisId,signal:controller.signal}).then(result=>{
+      url=result.url;if(controller.signal.aborted){URL.revokeObjectURL(url);return;}setSecond(result);
+    }).catch(error=>{if(!controller.signal.aborted)setCompareError(error.message);});
+    return ()=>{controller.abort();if(url)URL.revokeObjectURL(url);};
+  },[compare,alternateDate,alternateLayer,field.id,analysisId,hasGeometry]);
+  const aligned=compare&&second&&image&&second.bounds.length===image.bounds.length&&second.bounds.every((v,i)=>Math.abs(v-image.bounds[i])<1e-8);
   const legend = image?.legend;
   const coverage = image?.totalPixels > 0 ? 100 * image.validPixels / image.totalPixels : null;
 
@@ -69,7 +82,7 @@ export default function SatelliteScene({ field, analysis, archiveId, dates, day,
         </label>
       </header>
       {hasGeometry ? (
-        <ParcelMap key={field.id} geometry={field.geometry} image={image}
+        <ParcelMap pinNorth key={field.id} geometry={field.geometry} image={image} comparisonImage={aligned?second:null} comparisonPosition={position}
           height="clamp(285px, 45vh, 480px)" animateImagery compact={compact} />
       ) : <div className="empty">{translate("Bu kayıtta haritada gösterilecek parsel sınırı yok.")}</div>}
       <div className="satellite-scene-meta" aria-live="polite">
@@ -91,6 +104,11 @@ export default function SatelliteScene({ field, analysis, archiveId, dates, day,
           <button className="text-button" onClick={() => setRetry((value) => value + 1)}>{translate("Katmanı yeniden dene")}</button>
         </div>}
       </div>
+      {dates.length>0&&hasGeometry&&<div className="la-raster-tools"><button className="secondary" type="button" aria-pressed={compare} onClick={()=>setCompare(v=>!v)}>Görüntü perdesi</button>{compare&&<><label>Sol katman<select value={alternateLayer} onChange={e=>setSecondLayer(e.target.value)}>{layers.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label><label>Sol tarih<select value={alternateDate} onChange={e=>setSecondDate(e.target.value)}>{dates.map(value=><option key={value}>{value}</option>)}</select></label>{aligned?<label>Perde · %{position}<input type="range" min="0" max="100" aria-label="Görüntü karşılaştırma perdesi" value={position} onChange={e=>setPosition(+e.target.value)}/></label>:<p role="status">{compareError||(!second||!image?"İkinci görüntü hazırlanıyor…":"Görseller aynı coğrafi sınırda değil. Perde uygulanamadı.")}</p>}</>}</div>}
+      {dates.length>0&&<div className="la-filmstrip" aria-label="Uydu çekimleri">{dates.map(value=>{
+        const scene=analysis?.scenes?.find(item=>item.properties?.datetime?.slice(0,10)===value);const cloud=scene?.properties?.["eo:cloud_cover"];
+        return <button type="button" aria-pressed={value===day} key={value} onClick={()=>onDay(value)}>{sceneDay(value)}<small>{Number.isFinite(cloud)?"Bulut %"+cloud.toLocaleString("tr-TR",{maximumFractionDigits:1}):"Bulut bilgisi yok"}</small></button>;
+      })}</div>}
       {dates.length > 0 && <div className="satellite-scene-dates">
         <label><span>{translate("Çekim tarihi")}</span>
           <select value={day || ""} onChange={(event) => onDay(event.target.value)}>

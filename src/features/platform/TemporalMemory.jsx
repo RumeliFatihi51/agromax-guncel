@@ -1,3 +1,4 @@
+import {usePlaybackKeys} from "../../components/ui/BodyVisuals";
 import Panorama from "../cinema/Panorama";
 import SpatialEntry from "../spatial/SpatialEntry";
 import { useEffect, useMemo, useState } from "react";
@@ -102,6 +103,10 @@ function SeasonMemory({ job, comparable, geometryHash, records, initialSelection
   const [metric, setMetric] = useState(available.some(item => item.id === "NDVI") ? "NDVI" : available[0]?.id);
   const [mode, setMode] = useState("curtain"), [curtain, setCurtain] = useState(50);
   const [viewport, setViewport] = useState(null), [day, setDay] = useState(end);
+  const [running,play]=useState(false);
+  const sceneIndex=Math.max(0,seasonDates.indexOf(day));
+  useEffect(()=>{if(!running||!seasonDates.length)return;if(sceneIndex>=seasonDates.length-1){play(false);return;}const timer=setTimeout(()=>{const next=seasonDates[sceneIndex+1];setDay(next);setPair(current=>({...current,to:next}));},1000);return()=>clearTimeout(timer);},[running,sceneIndex,year]);
+  usePlaybackKeys({enabled:seasonDates.length>0,current:sceneIndex,max:seasonDates.length-1,seek:i=>{play(false);setDay(seasonDates[i]);setPair(current=>({...current,to:seasonDates[i]}));},toggle:()=>{if(sceneIndex===seasonDates.length-1){setDay(seasonDates[0]);setPair(current=>({...current,to:seasonDates[0]}));}play(v=>!v)}});
   const [imageAttempt, setImageAttempt] = useState(0);
   const [weather, setWeather] = useState(null), [weatherBusy, setWeatherBusy] = useState(false), [weatherError, setWeatherError] = useState("");
   const [irrigation, setIrrigation] = useState({ records: [] }), [focusEvent, setFocusEvent] = useState(null);
@@ -175,6 +180,7 @@ function SeasonMemory({ job, comparable, geometryHash, records, initialSelection
     {comparable && start && end && <SpatialEntry field={field} view="timeline" onNavigate={onNavigate}
       selection={{analysis:job.id, priorAnalysis:start!==end?job.id:undefined, metric:layer==="RGB"?(metric||"NDVI"):layer,
         date:end, earlier:start!==end?start:undefined}}/>}
+    {seasonDates.length>0&&<div className="la-filmstrip"><button type="button" onClick={()=>{if(sceneIndex===seasonDates.length-1)selectDay(seasonDates[0]);play(v=>!v)}}>{running?"Duraklat":"Oynat"} · Space</button>{seasonDates.map(value=>{const cloud=analysis.scenes?.find(row=>row.properties?.datetime?.slice(0,10)===value)?.properties?.["eo:cloud_cover"];return <button key={value} type="button" aria-pressed={day===value} onClick={()=>{play(false);selectDay(value)}}>{dateLabel(value)}<small>{Number.isFinite(cloud)?"Bulut %"+fmt(cloud,1):"Bulut bilgisi yok"}</small>{Number.isFinite(cloud)&&<meter min="0" max="100" value={cloud}/>}</button>})}</div>}
     <div className="memory-opening">
       <section className="memory-comparison" aria-label="Tarihli görüntü karşılaştırması">
         <header><div className="memory-modes">{[["curtain","Perde"],["split","Yan yana"],["difference","Fark"]].map(([id, label]) =>

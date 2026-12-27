@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useMemo, useState } from "react";
 import { metricFrame } from "../../../shared/spatial";
 import GeospatialMap from "./GeospatialMap";
@@ -20,7 +21,7 @@ export default function ScenarioTerrain({field,run,initialPlan}) {
   const drone=useDroneTerrain(field.id,run.manifest.geometry,frame,!!run.manifest.geometry,true,false);
   const terrainDefinition=useDroneTerrainSource(frame,drone.dtm,useTerrainSample(frame,!!drone.dtm));
   const number=new Intl.NumberFormat(tr?"tr-TR":"en-GB",{maximumFractionDigits:1});
-  const money=new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"currency",currency:"TRY"});
+  const money=currencyFormatter(tr?"tr-TR":"en-GB", {currency:"TRY"});
   const labels={baseline:text("Referans","Reference"),none:text("Sulamasız","Rainfed"),manual:text("Özel plan","Custom plan"),split:text("Bölünmüş plan","Split plan")};
   function title(key) {return key.startsWith("day-") ? dates[Number(key.slice(4))] : labels[key]||key;}
   useEffect(()=>{

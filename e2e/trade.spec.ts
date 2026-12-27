@@ -12,6 +12,7 @@ test("the B2B workspace opens from navigation and persists verification and safe
   await page.goto("/#tasks");
   const group=page.getByRole("navigation",{name:"Bölüm sekmeleri"});
   await expect(group.getByRole("button",{name:"B2B Ticaret",exact:true})).toHaveCount(0);
+  if(key==="mobile")await page.locator(".agromax-primary-menu").click();
   await page.getByRole("button",{name:"B2B Ticaret Merkezi",exact:true}).first().click();
   await expect(page.getByRole("heading",{name:"B2B Ticaret Merkezi",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Mağazam & Güven",exact:true}).click();

@@ -12,8 +12,9 @@ export async function dealScope(tx:SqlClient,write=false){
 
 export async function settlementOutcomes(tx:SqlClient,org:string){
   await dealScope(tx);
-  return (await tx.query(`select on_time as "onTime",deviation::float8 as "deviationPct",disputed from trade.settlement_samples
-    where $1 in (seller,buyer) order by closed_at desc limit 500`,[org])).rows as {onTime:boolean;deviationPct:number;disputed:boolean}[];
+  await tx.query("select set_config('agromax.trade_score_org',$1,true)",[org]);
+  try{return (await tx.query(`select on_time as "onTime",deviation::float8 as "deviationPct",disputed from trade.settlement_samples
+    where $1 in (seller,buyer) order by closed_at desc limit 500`,[org])).rows as {onTime:boolean;deviationPct:number;disputed:boolean}[];}finally{await tx.query("select set_config('agromax.trade_score_org','',true)");}
 }
 
 const group=z.object({product:z.string().min(3).max(80),region:z.enum(regions),grade}).strict();
@@ -86,6 +87,7 @@ export async function benchmarks(tx:SqlClient,w:WorkspaceRequest,op:string,today
   }
   if(w.method!=="GET"||!("days" in input))throw missing();
   const {days}=input;
+  await tx.query("select set_config('agromax.benchmark_product',$1,true),set_config('agromax.benchmark_region',$2,true),set_config('agromax.benchmark_grade',$3,true)",filter);
   const rows=(await tx.query(`select seller,buyer,price::float8 as price,badge from trade.settlement_samples
     where (product,region,grade)=($1,$2,$3) and not disputed
     and closed_at < ($4::date::timestamp at time zone 'Europe/Istanbul')

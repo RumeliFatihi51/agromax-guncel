@@ -1,0 +1,655 @@
+/* Katman B · page-local atmosphere. The pictures and technical motifs are editorial
+   artwork, independent of measured layers. Every control stays in its original DOM. */
+html.agromax-ui :where(.agromax-2027:not(.studio-page-drone-control)) #main-content {
+  --world-paper: #f3f6f4;
+  --world-light: #e9f1eb;
+  --world-edge: #d4e2db;
+  --world-ink: #173c33;
+  --world-accent: #477e6d;
+  --world-art: none;
+  --world-art-width: 310px;
+  --world-title-radius: 16px;
+  --world-title-pad: clamp(15px, 1.65vw, 25px);
+  --world-title-coat: linear-gradient(90deg, var(--world-light) 0%, var(--world-light) 44%, transparent 85%);
+  --world-fade: radial-gradient(ellipse at 97% 0%, var(--world-light), transparent 52%);
+  --bg: var(--world-paper);
+  --surface-alt: color-mix(in srgb, var(--world-light) 32%, white);
+  --line: var(--world-edge);
+  --os27-shadow: 0 2px 4px #162e2210, 0 14px 38px -24px #233d3229;
+  background-color: var(--world-paper);
+  background-image: var(--world-fade);
+  background-repeat: no-repeat;
+  min-block-size: calc(100vh - 104px);
+}
+
+/* Home: dusk landscape, a calm dashboard of real priorities and the field atlas. */
+html.agromax-ui .studio-page-overview #main-content {
+  --world-paper: #edf2ee; --world-light: #dce9df; --world-edge: #d0ded5;
+  --world-ink: #163d32; --world-accent: #4c7a5e;
+  --world-art: url("/visuals/films/tarim2/dawn.webp"); --world-art-width: 58%;
+}
+html.agromax-ui .studio-page-active-ai #main-content {
+  --world-paper: #edf5f3; --world-light: #ddeee8; --world-edge: #cfe1dc;
+  --world-ink: #184d43; --world-accent: #558c7c;
+  --world-art: url("/visuals/atmospheres/pulse.svg"); --world-art-width: 420px;
+}
+/* Survey, playbook, orbital observation, sky, region and surveillance. */
+html.agromax-ui .studio-page-fields #main-content {
+  --world-paper: #edf1eb; --world-light: #e4ebd9; --world-edge: #cfd8c7;
+  --world-ink: #34482d; --world-accent: #748e5c;
+  --world-art: url("/visuals/films/tarim2/atlas.webp"); --world-art-width: 46%;
+}
+html.agromax-ui .studio-page-field-insights #main-content {
+  --world-paper: #f4f1e9; --world-light: #eae7d8; --world-edge: #ded8c8;
+  --world-ink: #3c4937; --world-accent: #847b59;
+  --world-art: url("/visuals/atmospheres/notebook.svg"); --world-art-width: 335px;
+}
+html.agromax-ui .studio-page-satellite #main-content {
+  --world-paper: #ecf0f6; --world-light: #dde5f2; --world-edge: #d0d8e5;
+  --world-ink: #283f63; --world-accent: #6b84ad;
+  --world-art: url("/visuals/films/tarim2/orbit.webp"); --world-art-width: 42%;
+}
+html.agromax-ui .studio-page-weather #main-content {
+  --world-paper: #eaf3f8; --world-light: #dcebf3; --world-edge: #ccdfe9;
+  --world-ink: #244b69; --world-accent: #688faf;
+  --world-art: url("/visuals/weather-horizon-v2.png"); --world-art-width: 48%;
+}
+html.agromax-ui .studio-page-regional-intelligence #main-content {
+  --world-paper: #edf3ec; --world-light: #dee9db; --world-edge: #d1dfcc;
+  --world-ink: #3a5b3d; --world-accent: #73936d;
+  --world-art: url("/visuals/atmospheres/network.svg"); --world-art-width: 450px;
+}
+html.agromax-ui .studio-page-health-watch #main-content {
+  --world-paper: #edf3f0; --world-light: #dfece5; --world-edge: #c9dcd2;
+  --world-ink: #315c43; --world-accent: #618f72;
+  --world-art: url("/visuals/atmospheres/radar.svg"); --world-art-width: 370px;
+}
+html.agromax-ui .studio-page-macro #main-content {
+  --world-paper: #eef1f3; --world-light: #e2e9ed; --world-edge: #d2dce3;
+  --world-ink: #2b4d61; --world-accent: #748fa0;
+  --world-art: url("/visuals/atmospheres/basin.svg"); --world-art-width: 405px;
+}
+html.agromax-ui .studio-page-history #main-content {
+  --world-paper: #f5f1ea; --world-light: #eee7db; --world-edge: #ddd2c0;
+  --world-ink: #5a4a38; --world-accent: #998466;
+  --world-art: url("/visuals/atmospheres/archive.svg"); --world-art-width: 330px;
+}
+html.agromax-ui .studio-page-temporal #main-content {
+  --world-paper: #f1f2e9; --world-light: #e8eadb; --world-edge: #d9ddc8;
+  --world-ink: #4f5b3a; --world-accent: #858b5d;
+  --world-art: url("/visuals/atmospheres/timeline.svg"); --world-art-width: 450px;
+}
+html.agromax-ui .studio-page-reports #main-content {
+  --world-paper: #f3f1ed; --world-light: #efeadf; --world-edge: #ddd7c9;
+  --world-ink: #55483a; --world-accent: #9a845d;
+  --world-art: url("/visuals/atmospheres/folio.svg"); --world-art-width: 320px;
+}
+/* Architect: precision studio, optical lab, calibration bench and evidence archive. */
+html.agromax-ui :is(.studio-page-field-studio,.studio-page-architect) #main-content {
+  --world-paper: #e8eeeb; --world-light: #d8e5dd; --world-edge: #c8d8d0;
+  --world-ink: #163e33; --world-accent: #6d9c7e;
+  --world-art: url("/visuals/films/tarim2/relief.webp"); --world-art-width: 40%;
+}
+html.agromax-ui .studio-page-vision #main-content {
+  --world-paper: #eef1f6; --world-light: #dfe6ee; --world-edge: #ccd7e3;
+  --world-ink: #374e70; --world-accent: #7f96ba;
+  --world-art: url("/visuals/atmospheres/optic.svg"); --world-art-width: 360px;
+}
+html.agromax-ui .studio-page-calibration #main-content {
+  --world-paper: #edf2f3; --world-light: #dce8ea; --world-edge: #cddde0;
+  --world-ink: #345761; --world-accent: #7299a1;
+  --world-art: url("/visuals/atmospheres/calibration.svg"); --world-art-width: 410px;
+}
+html.agromax-ui .studio-page-earth-network #main-content {
+  --world-paper: #eaf1ec; --world-light: #d8e6db; --world-edge: #ccdad1;
+  --world-ink: #2b5145; --world-accent: #638a76;
+  --world-art: url("/visuals/films/tarim2/terraces.webp"); --world-art-width: 49%;
+}
+html.agromax-ui .studio-page-terra-brain #main-content {
+  --world-paper: #edf0e9; --world-light: #dfe5d6; --world-edge: #d3dbca;
+  --world-ink: #45593c; --world-accent: #849875;
+  --world-art: url("/visuals/atmospheres/soil.svg"); --world-art-width: 400px;
+}
+html.agromax-ui .studio-page-intelligence #main-content {
+  --world-paper: #eaf1f0; --world-light: #d9ebe6; --world-edge: #c9dcd6;
+  --world-ink: #245949; --world-accent: #638d80;
+  --world-art: url("/visuals/films/tarim2/spectrum.webp"); --world-art-width: 45%;
+}
+html.agromax-ui .studio-page-evidence #main-content {
+  --world-paper: #f3f0e9; --world-light: #e9e3d7; --world-edge: #d8cebd;
+  --world-ink: #504d3b; --world-accent: #988562;
+  --world-art: url("/visuals/films/tarim2/archive.webp"); --world-art-width: 46%;
+}
+html.agromax-ui .studio-page-contradictions #main-content {
+  --world-paper: #f3eeeb; --world-light: #eadfd8; --world-edge: #dccfc5;
+  --world-ink: #644a40; --world-accent: #9e8474;
+  --world-art: url("/visuals/atmospheres/alignment.svg"); --world-art-width: 330px;
+}
+html.agromax-ui .studio-page-investigation #main-content {
+  --world-paper: #f4f0e7; --world-light: #eee7d6; --world-edge: #ded3be;
+  --world-ink: #655036; --world-accent: #aa9068;
+  --world-art: url("/visuals/films/tarim2/notebook.webp"); --world-art-width: 40%;
+}
+/* Simulation studios. Physical surfaces and plots are always the real renderer. */
+html.agromax-ui .studio-page-physics-twin #main-content {
+  --world-paper: #e7eeeb; --world-light: #dae7e2; --world-edge: #cadbd5;
+  --world-ink: #234f46; --world-accent: #6c9b8b;
+  --world-art: url("/visuals/atmospheres/contour.svg"); --world-art-width: 410px;
+}
+html.agromax-ui .studio-page-twin #main-content {
+  --world-paper: #ecf2ea; --world-light: #dfe9d8; --world-edge: #d3dfcb;
+  --world-ink: #36583d; --world-accent: #7b9673;
+  --world-art: url("/visuals/atmospheres/layers.svg"); --world-art-width: 340px;
+}
+html.agromax-ui .studio-page-war-room #main-content {
+  --world-paper: #e9edf2; --world-light: #dbe4ed; --world-edge: #cbd6e1;
+  --world-ink: #263f5b; --world-accent: #7894b2;
+  --world-art: url("/visuals/atmospheres/branch.svg"); --world-art-width: 430px;
+}
+html.agromax-ui .studio-page-scenarios #main-content {
+  --world-paper: #eef3ee; --world-light: #e0ecdf; --world-edge: #d2e0d3;
+  --world-ink: #3c644e; --world-accent: #779b82;
+  --world-art: url("/visuals/atmospheres/branching.svg"); --world-art-width: 425px;
+}
+html.agromax-ui .studio-page-growth-twin #main-content {
+  --world-paper: #eff3e8; --world-light: #e5ecd7; --world-edge: #d9e1cd;
+  --world-ink: #42613b; --world-accent: #79975d;
+  --world-art: url("/visuals/films/tarim2/botanical.webp"); --world-art-width: 46%;
+}
+html.agromax-ui .studio-page-soil-twin #main-content {
+  --world-paper: #f2ece4; --world-light: #eadfce; --world-edge: #dfd0bd;
+  --world-ink: #654d37; --world-accent: #9b7a55;
+  --world-art: url("/visuals/atmospheres/soil.svg"); --world-art-width: 430px;
+}
+html.agromax-ui .studio-page-data-cube #main-content {
+  --world-paper: #eaf0f3; --world-light: #dce7ec; --world-edge: #ccdce4;
+  --world-ink: #345b6f; --world-accent: #6d95a3;
+  --world-art: url("/visuals/atmospheres/cube.svg"); --world-art-width: 360px;
+}
+html.agromax-ui .studio-page-microclimate #main-content {
+  --world-paper: #eaf2f8; --world-light: #dfebf4; --world-edge: #d2e1ed;
+  --world-ink: #426985; --world-accent: #799fb7;
+  --world-art: url("/visuals/atmospheres/frost.svg"); --world-art-width: 340px;
+}
+html.agromax-ui .studio-page-sensors #main-content {
+  --world-paper: #eaf2f0; --world-light: #dae9e6; --world-edge: #cedfda;
+  --world-ink: #2b5c57; --world-accent: #679a95;
+  --world-art: url("/visuals/atmospheres/signal.svg"); --world-art-width: 350px;
+}
+html.agromax-ui .studio-page-solar #main-content {
+  --world-paper: #f6f2e7; --world-light: #f2e6c8; --world-edge: #e4d9bd;
+  --world-ink: #6c552d; --world-accent: #a88645;
+  --world-art: url("/visuals/atmospheres/sun.svg"); --world-art-width: 385px;
+}
+/* Financial views are deliberately ordered like finance instruments and ledgers. */
+html.agromax-ui .studio-page-season-finance #main-content {
+  --world-paper: #eeedf3; --world-light: #e6e1ed; --world-edge: #d6cfe2;
+  --world-ink: #49415c; --world-accent: #8774a3;
+  --world-art: url("/visuals/atmospheres/measure.svg"); --world-art-width: 390px;
+}
+html.agromax-ui .studio-page-impact #main-content {
+  --world-paper: #edf3ed; --world-light: #dfeadd; --world-edge: #d1e0d1;
+  --world-ink: #335b40; --world-accent: #719b72;
+  --world-art: url("/visuals/atmospheres/ring.svg"); --world-art-width: 310px;
+}
+html.agromax-ui .studio-page-economics #main-content {
+  --world-paper: #f1f2e8; --world-light: #e8ebd9; --world-edge: #dcdfc8;
+  --world-ink: #535c32; --world-accent: #969c65;
+  --world-art: url("/visuals/films/tarim2/harvest.webp"); --world-art-width: 49%;
+}
+html.agromax-ui .studio-page-finance #main-content {
+  --world-paper: #f4f1ec; --world-light: #eee7db; --world-edge: #ded5c5;
+  --world-ink: #60503c; --world-accent: #a88e6d;
+  --world-art: url("/visuals/atmospheres/wallet.svg"); --world-art-width: 350px;
+}
+html.agromax-ui .studio-page-mrv #main-content {
+  --world-paper: #ebf3ee; --world-light: #dcece4; --world-edge: #c9e0d5;
+  --world-ink: #315e4f; --world-accent: #659981;
+  --world-art: url("/visuals/atmospheres/seal.svg"); --world-art-width: 320px;
+}
+/* Field service: route planning, work orders, fleet, links and logistics. */
+html.agromax-ui .studio-page-tasks #main-content {
+  --world-paper: #f2f3eb; --world-light: #e8ebd9; --world-edge: #d8ddc9;
+  --world-ink: #48593c; --world-accent: #81936d;
+  --world-art: url("/visuals/atmospheres/calendar.svg"); --world-art-width: 365px;
+}
+html.agromax-ui .studio-page-operations #main-content {
+  --world-paper: #f0f1e8; --world-light: #e5e9d8; --world-edge: #d8deca;
+  --world-ink: #4b5b36; --world-accent: #839365;
+  --world-art: url("/visuals/films/tarim2/seasons.webp"); --world-art-width: 52%;
+}
+html.agromax-ui .studio-page-prescriptions #main-content {
+  --world-paper: #eef1e9; --world-light: #e0e9d8; --world-edge: #d0ddc8;
+  --world-ink: #36543e; --world-accent: #739568;
+  --world-art: url("/visuals/atmospheres/zones.svg"); --world-art-width: 370px;
+}
+html.agromax-ui .studio-page-application-center #main-content {
+  --world-paper: #edf2ef; --world-light: #dfebe2; --world-edge: #d0ddd4;
+  --world-ink: #325849; --world-accent: #6a9480;
+  --world-art: url("/visuals/atmospheres/queue.svg"); --world-art-width: 330px;
+}
+html.agromax-ui .studio-page-fleet #main-content {
+  --world-paper: #e8eeef; --world-light: #dce7e9; --world-edge: #c8dade;
+  --world-ink: #294951; --world-accent: #638b96;
+  --world-art: url("/visuals/atmospheres/inventory.svg"); --world-art-width: 400px;
+}
+html.agromax-ui .studio-page-station-mesh #main-content {
+  --world-paper: #edf0f4; --world-light: #dfe6ef; --world-edge: #cfd9e4;
+  --world-ink: #3b526d; --world-accent: #7b91ad;
+  --world-art: url("/visuals/atmospheres/station.svg"); --world-art-width: 360px;
+}
+html.agromax-ui .studio-page-clearing #main-content {
+  --world-paper: #f3efe7; --world-light: #ecdfca; --world-edge: #dfd1bb;
+  --world-ink: #65513a; --world-accent: #a48660;
+  --world-art: url("/visuals/atmospheres/exchange.svg"); --world-art-width: 380px;
+}
+html.agromax-ui .studio-page-flight #main-content {
+  --world-paper: #eaf1f3; --world-light: #dceaf0; --world-edge: #cddde6;
+  --world-ink: #34576c; --world-accent: #7196ad;
+  --world-art: url("/visuals/atmospheres/route.svg"); --world-art-width: 375px;
+}
+html.agromax-ui .studio-page-live-scout #main-content {
+  --world-paper: #e8f0ec; --world-light: #d9e8e0; --world-edge: #c9dcd1;
+  --world-ink: #315c4b; --world-accent: #658a76;
+  --world-art: url("/visuals/atmospheres/radar.svg"); --world-art-width: 330px;
+}
+html.agromax-ui .studio-page-access #main-content {
+  --world-paper: #edf2f5; --world-light: #dfeaf0; --world-edge: #cfdce5;
+  --world-ink: #3e6176; --world-accent: #7b9bac;
+  --world-art: url("/visuals/atmospheres/device.svg"); --world-art-width: 340px;
+}
+html.agromax-ui .studio-page-cooperative #main-content {
+  --world-paper: #edf1ef; --world-light: #dfe8e3; --world-edge: #d1dcd6;
+  --world-ink: #345849; --world-accent: #739686;
+  --world-art: url("/visuals/atmospheres/mesh.svg"); --world-art-width: 405px;
+}
+html.agromax-ui .studio-page-drones #main-content {
+  --world-paper: #eff2f3; --world-light: #e3eaf0; --world-edge: #d5dfe5;
+  --world-ink: #406076; --world-accent: #809aad;
+  --world-art: url("/visuals/atmospheres/storage.svg"); --world-art-width: 340px;
+}
+/* Personal assistant, botany lab, verified provenance and the system settings. */
+html.agromax-ui .studio-page-assistant #main-content {
+  --world-paper: #edf3f1; --world-light: #dcece5; --world-edge: #cfe0d8;
+  --world-ink: #244f43; --world-accent: #72a28e;
+  --world-art: url("/visuals/atmospheres/bot.svg"); --world-art-width: 330px;
+}
+html.agromax-ui .studio-page-plant-studio #main-content {
+  --world-paper: #eff2e7; --world-light: #e6edd8; --world-edge: #d5e0c9;
+  --world-ink: #39563b; --world-accent: #779b65;
+  --world-art: url("/visuals/films/tarim2/leaf.webp"); --world-art-width: 58%;
+}
+html.agromax-ui .studio-page-origins #main-content {
+  --world-paper: #edf3ed; --world-light: #e1ece2; --world-edge: #d2e1d4;
+  --world-ink: #315c46; --world-accent: #719780;
+  --world-art: url("/visuals/atmospheres/seal.svg"); --world-art-width: 320px;
+}
+html.agromax-ui .studio-page-platform #main-content {
+  --world-paper: #edf0ef; --world-light: #dfe8e4; --world-edge: #d0dcd6;
+  --world-ink: #2d4d43; --world-accent: #759587;
+  --world-art: url("/visuals/atmospheres/portal.svg"); --world-art-width: 360px;
+}
+html.agromax-ui .studio-page-settings #main-content {
+  --world-paper: #f0f2ed; --world-light: #e7ece3; --world-edge: #d8e0d4;
+  --world-ink: #435c48; --world-accent: #839987;
+  --world-art: url("/visuals/atmospheres/identity.svg"); --world-art-width: 360px;
+}
+html.agromax-ui .studio-page-integrations #main-content {
+  --world-paper: #edf1f5; --world-light: #dfe8f0; --world-edge: #d1dce7;
+  --world-ink: #465d78; --world-accent: #849ab3;
+  --world-art: url("/visuals/atmospheres/link.svg"); --world-art-width: 320px;
+}
+html.agromax-ui .studio-page-notifications #main-content {
+  --world-paper: #f6f2eb; --world-light: #efe5d7; --world-edge: #e3d8c8;
+  --world-ink: #614d37; --world-accent: #b09875;
+  --world-art: url("/visuals/atmospheres/notice.svg"); --world-art-width: 300px;
+}
+
+/* Title treatment is applied to existing working headers. Artwork fades under text and
+   controls and never overlays the hit area. Compact editorial titles use the actual h1. */
+html.agromax-ui .agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content :is(
+  .os27-overview-heading,.os27-active>.os27-heading,.parcel-detail-heading,.parcel-desk-toolbar,
+  .satellite-desk-heading,.forecast-heading,.regional-hero,.health-watch>.hw-row:first-child,
+  .mc>.mc-line:first-child,.history-desk-heading,.memory-heading,.workspace-heading,
+  .os27-studio-heading,.work-center-header,.physics-hero,.twin-workbench-hero,.wr>.wr-row:first-child,
+  .scn-hero,.ag-header,.environment-header,.sol>.sol-line:first-child,.season-finance-hero,.rm-hero,
+  .fleet-hero,.clearing-hero,.live-scout-hero,.coop-hero,.flight-planner>header,
+  .origins>header,.filiz-stage,.fw-page-heading,.plant-hero,.px-heading
+):has(h1) {
+  position:relative;
+  background-color:var(--world-light)!important;
+  background-image:var(--world-title-coat),var(--world-art)!important;
+  background-size:100% 100%,var(--world-art-width) auto!important;
+  background-position:center,right 12px center!important;
+  background-repeat:no-repeat!important;
+  border:1px solid var(--world-edge)!important;
+  border-radius:var(--world-title-radius)!important;
+  box-shadow:0 7px 24px -19px var(--world-ink)!important;
+  padding:var(--world-title-pad)!important;
+  min-height:84px!important;
+  text-align:start;
+  align-items:center;
+}
+html.agromax-ui .agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content :is(
+  .os27-overview-heading,.os27-active>.os27-heading,.parcel-detail-heading,.parcel-desk-toolbar,
+  .satellite-desk-heading,.forecast-heading,.regional-hero,.health-watch>.hw-row:first-child,
+  .mc>.mc-line:first-child,.history-desk-heading,.memory-heading,.workspace-heading,
+  .os27-studio-heading,.work-center-header,.physics-hero,.twin-workbench-hero,.wr>.wr-row:first-child,
+  .scn-hero,.ag-header,.environment-header,.sol>.sol-line:first-child,.season-finance-hero,.rm-hero,
+  .fleet-hero,.clearing-hero,.live-scout-hero,.coop-hero,.flight-planner>header,
+  .origins>header,.filiz-stage,.fw-page-heading,.plant-hero,.px-heading
+) h1 {
+  color:var(--world-ink)!important;
+  font-size:clamp(25px,2.6vw,37px)!important;
+  font-weight:720!important;
+  letter-spacing:-.045em!important;
+  text-shadow:none!important;
+}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(
+  .os27-overview-heading,.os27-active>.os27-heading,.workspace-heading,.work-center-header,.ag-header,.environment-header,
+  .physics-hero,.season-finance-hero,.fleet-hero,.coop-hero,.origins>header,.wr>.wr-row:first-child
+) :is(p,small,label) { color:var(--world-ink)!important; }
+
+/* Photographic titles keep the working copy on a paper veil. Only the right edge
+   shows the still. Local artwork never purports to be the selected parcel. */
+html.agromax-ui :is(.studio-page-overview,.studio-page-fields,.studio-page-weather,.studio-page-satellite,.studio-page-field-studio,.studio-page-growth-twin,.studio-page-investigation,.studio-page-intelligence) #main-content {
+  --world-title-coat:linear-gradient(90deg,var(--world-light) 0%,var(--world-light) 45%,color-mix(in srgb,var(--world-light) 93%,transparent) 65%,color-mix(in srgb,var(--world-light) 64%,transparent) 100%);
+  --world-title-radius:20px;
+}
+html.agromax-ui :is(.studio-page-fields,.studio-page-satellite,.studio-page-field-studio) #main-content {
+  --world-title-pad:clamp(12px,1.25vw,19px);
+}
+html.agromax-ui .agromax-renewed.agromax-2027:is(.studio-page-fields,.studio-page-weather,.studio-page-satellite,.studio-page-field-studio,.studio-page-growth-twin,.studio-page-investigation) #main-content :is(.parcel-detail-heading,.parcel-desk-toolbar,.forecast-heading,.satellite-desk-heading,.os27-studio-heading,.ag-header,.workspace-heading):has(h1) {
+  background-size:100% 100%,cover!important;
+  background-position:center,center!important;
+}
+
+/* Instrument consoles. Dark slate is limited to screen headers / real visualizations,
+   leaving input and form surfaces light. Color alone never encodes a state. */
+html.agromax-ui :is(.studio-page-physics-twin,.studio-page-war-room,.studio-page-vision,.studio-page-fleet) #main-content {
+  --world-title-coat:linear-gradient(90deg,#183d39 0%,#204640 50%,#234a43c9 100%);
+}
+html.agromax-ui .studio-page-war-room #main-content {
+  --world-title-coat:linear-gradient(90deg,#26394e 0%,#30465e 54%,#3a526db3 100%);
+}
+html.agromax-ui .studio-page-vision #main-content {
+  --world-title-coat:linear-gradient(90deg,#293e58 0%,#354d6b 55%,#3b527ac4 100%);
+}
+html.agromax-ui .studio-page-fleet #main-content {
+  --world-title-coat:linear-gradient(90deg,#283e43 0%,#355459 55%,#3b666bbf 100%);
+}
+html.agromax-ui .agromax-renewed.agromax-2027:is(.studio-page-physics-twin,.studio-page-war-room,.studio-page-vision,.studio-page-fleet) #main-content :is(.physics-hero,.wr>.wr-row:first-child,.work-center-header,.fleet-hero) {
+  color:#f4faf8!important;
+  border-color:#486965!important;
+  border-radius:12px!important;
+}
+html.agromax-ui .agromax-renewed.agromax-2027:is(.studio-page-physics-twin,.studio-page-war-room,.studio-page-vision,.studio-page-fleet) #main-content :is(.physics-hero,.wr>.wr-row:first-child,.work-center-header,.fleet-hero) :is(h1,p,small,label,span) {
+  color:#f2f7f7!important;
+}
+html.agromax-ui .agromax-2027:is(.studio-page-physics-twin,.studio-page-war-room,.studio-page-vision,.studio-page-fleet) #main-content :is(.physics-hero,.wr>.wr-row:first-child,.work-center-header,.fleet-hero) :is(select,input,option) {
+  color:#18322e!important;background:#fbfcfc!important;border-color:#9eb9b5!important;
+}
+
+/* Distinct compositions follow the content, instead of assigning every card the
+   same skin. Changes below are purely presentational and preserve DOM order. */
+html.agromax-ui .studio-page-overview #main-content .os27-overview-heading {
+  background-image:linear-gradient(90deg,#e4eee6 0%,#e4eee6 38%,#e4eee6cf 62%,#e4eee647 100%),url("/visuals/films/tarim2/dawn.webp")!important;
+  background-size:100% 100%,cover!important;background-position:center,center 50%!important;
+  min-height:116px!important;
+}
+html.agromax-ui .studio-page-overview #main-content .os27-kpis {
+  background:#fdfefb;gap:0;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:var(--os27-shadow);
+}
+html.agromax-ui .studio-page-overview #main-content .os27-kpis article {
+  border:0;border-radius:0;border-inline-end:1px solid var(--line);box-shadow:none;
+  padding:19px;
+}
+html.agromax-ui .studio-page-overview #main-content .os27-priorities {
+  border-radius:20px;box-shadow:0 17px 42px -31px #183b30; padding:18px;
+}
+html.agromax-ui .studio-page-overview #main-content .season-home-field {border-radius:20px;overflow:hidden}
+html.agromax-ui .studio-page-active-ai #main-content .os27-active-status {border-inline-start:4px solid var(--world-accent);background:#f9fdfb}
+html.agromax-ui .studio-page-active-ai #main-content .os27-active>.os27-heading>span {background:#f6fbf8;border:1px solid #c5dbd2;padding:8px 12px;border-radius:8px;color:#254a3f}
+html.agromax-ui .studio-page-active-ai #main-content .os27-active-row {box-shadow:none;border-radius:8px 14px 14px 8px;border-block-end:1px solid var(--world-edge)}
+html.agromax-ui .studio-page-active-ai #main-content .os27-kpis article {border-radius:10px 10px 18px 18px}
+
+html.agromax-ui .studio-page-fields #main-content .parcel-detail :is(.analysis-map-panel,.parcel-detail-side) {box-shadow:0 10px 32px -22px #314b38!important;border-radius:18px}
+html.agromax-ui .studio-page-fields #main-content .analysis-map-panel {overflow:hidden;border-color:#b8cdb8!important}
+html.agromax-ui .studio-page-fields #main-content .parcel-desk :is(.parcel-desk-rail,.parcel-desk-inspector) {background:#f7faf4;border-radius:20px}
+html.agromax-ui .studio-page-fields #main-content :is(.parcel-desk-map,.satellite-scene) .parcel-map {border-radius:12px}
+html.agromax-ui .studio-page-field-insights #main-content .farmer-guide {
+  background:linear-gradient(90deg,#fffcf4 0%,#fffdf8 65%,#f8f4e8)!important;
+  border-radius:20px 20px 12px 12px;box-shadow:0 14px 35px -22px #7666476b;padding:clamp(15px,2vw,26px);
+}
+html.agromax-ui .studio-page-field-insights #main-content .farmer-guide>header {
+  padding:8px 0 16px;border-bottom:1px solid var(--world-edge);
+}
+html.agromax-ui .studio-page-field-insights #main-content .fg-grid article {border-radius:4px 14px 14px 4px;border-inline-start:3px solid var(--world-accent);box-shadow:none}
+html.agromax-ui .studio-page-field-insights #main-content .os27-guide-charts section {border-radius:5px 5px 14px 14px;border-top:2px solid #a9aa90}
+html.agromax-ui .studio-page-field-insights #main-content .os27-kpis article {background:#fffcf7;border-color:#ded6c3}
+html.agromax-ui .studio-page-field-insights #main-content .analysis-story-brief {background:#f8f4e9;border-radius:0 18px 18px 0}
+html.agromax-ui .studio-page-satellite #main-content .satellite-desk-heading {border-inline-start:4px solid #6688a9!important}
+html.agromax-ui .agromax-2027.studio-page-satellite #main-content .spatial-view-toggle button[aria-pressed=true] {background:#463050;color:#fff!important}
+html.agromax-ui .studio-page-satellite #main-content :is(.satellite-section-heading,.satellite-source-block) {border-radius:6px 14px 14px 6px}
+html.agromax-ui .studio-page-weather #main-content .forecast-hero {
+  background:linear-gradient(165deg,#e3f0f8 5%,#bcd9ea 65%,#e9f1f7 100%)!important;
+  border-color:#b9d2e3!important;border-radius:24px!important;
+  box-shadow:0 20px 35px -29px #4779995c!important;
+}
+html.agromax-ui .studio-page-weather #main-content :is(.forecast-rhythm,.forecast-days,.forecast-hourly,.forecast-ribbon) {border-radius:20px;box-shadow:0 7px 25px -22px #39688a}
+html.agromax-ui .studio-page-weather #main-content .forecast-opening {align-items:stretch}
+html.agromax-ui .studio-page-regional-intelligence #main-content .regional-panel {
+  border-radius:6px 18px 18px 6px;border-inline-start:3px solid #a2b79a;
+}
+html.agromax-ui .studio-page-regional-intelligence #main-content .regional-panel:first-of-type {background:#f6faf4}
+html.agromax-ui .studio-page-health-watch #main-content .health-watch>.hw-row:first-child {border-top:3px solid #70927c!important;border-radius:4px 4px 16px 16px!important}
+html.agromax-ui .studio-page-health-watch #main-content .hw-panel {border-radius:15px 15px 7px 7px;border-top:2px solid #bfcec1}
+html.agromax-ui .agromax-2027.studio-page-health-watch #main-content .health-watch {background:transparent;padding:0}
+html.agromax-ui .studio-page-macro #main-content .mc-layout>form {border-radius:16px 5px 16px 16px;background:#e5edf0}
+html.agromax-ui .studio-page-macro #main-content .mc-box {border-radius:6px 18px 18px 6px}
+html.agromax-ui .studio-page-history #main-content .history-desk-heading {border-bottom:2px solid #c0b098!important;border-radius:12px 12px 5px 5px!important}
+html.agromax-ui .studio-page-history #main-content .history-ledger-heading {border-bottom:1px solid #ccbaa1;padding-bottom:12px}
+html.agromax-ui .studio-page-temporal #main-content .px-surface {border-inline-start:3px solid #b0b795;border-radius:5px 15px 15px 5px;box-shadow:none}
+html.agromax-ui .studio-page-temporal #main-content .workspace-heading {background-size:100% 100%,43% auto!important}
+html.agromax-ui .studio-page-reports #main-content :is(.workspace-heading,.business-settings-section,.business-register) {border-radius:6px 12px 12px 6px;border-inline-start:3px solid #c0ae90}
+html.agromax-ui .agromax-2027.studio-page-reports #main-content .report-create {padding:18px 20px;background:#fffcf6;border:1px solid var(--world-edge);border-inline-start:3px solid #c0ae90}
+
+html.agromax-ui :is(.studio-page-field-studio,.studio-page-architect) #main-content .field-studio {
+  border:1px solid #90ad9f;border-radius:16px;box-shadow:0 14px 42px -20px #18392e77;
+}
+html.agromax-ui :is(.studio-page-field-studio,.studio-page-architect) #main-content .field-studio-drawer {box-shadow:0 12px 36px #112d2950}
+html.agromax-ui .studio-page-vision #main-content .vision-desk {background:#f2f5fa;border:1px solid #cdd7e5;border-radius:12px;padding:clamp(9px,1.5vw,20px)}
+html.agromax-ui .studio-page-vision #main-content .work-center-body {border-color:#c8d5e2;background:#f8fafc;border-radius:12px}
+html.agromax-ui .studio-page-calibration #main-content .zone-desk {background:#f8fbfc;border:1px solid #c5d8df;border-radius:7px 16px 16px 7px;box-shadow:none;border-inline-start:3px solid #92b1b9}
+html.agromax-ui .studio-page-earth-network #main-content .earth-cover {
+  background-image:linear-gradient(90deg,#173d34f5,#254d3f8c),url("/visuals/films/tarim2/terraces.webp")!important;background-size:cover!important;border-radius:20px;
+}
+html.agromax-ui .studio-page-terra-brain #main-content .terra-hero {
+  background-image:linear-gradient(90deg,#344a34f0,#314935b5),url("/visuals/atmospheres/soil.svg")!important;
+  background-size:cover,47% auto!important;background-position:center,right center!important;background-repeat:no-repeat!important;
+  border-radius:12px 25px 25px 12px;
+}
+html.agromax-ui .studio-page-terra-brain #main-content .terra-surface {border-top:3px solid #a7af95;border-radius:0 0 17px 17px}
+html.agromax-ui .studio-page-intelligence #main-content .intel-stage-0 {border-radius:20px;background:linear-gradient(150deg,#dbece6,#eff7f3)!important}
+html.agromax-ui .studio-page-intelligence #main-content .intel-chapter {border-radius:16px;border-color:#c8dbd1}
+html.agromax-ui .studio-page-evidence #main-content .evidence-hero {
+  background-image:linear-gradient(90deg,#2e463de8,#544a359c),url("/visuals/films/tarim2/archive.webp")!important;background-size:cover!important;border-radius:20px;
+}
+html.agromax-ui .studio-page-contradictions #main-content .px-surface {border:1px solid #dccfc5;border-radius:6px 6px 18px 18px;box-shadow:none}
+html.agromax-ui .studio-page-investigation #main-content .px-surface {border-inline-start:3px solid #c4af8b;border-radius:4px 14px 14px 4px}
+
+html.agromax-ui .studio-page-physics-twin #main-content .physics-time {border-radius:12px;background:#f4faf7;border-top:2px solid #8ab1a0}
+html.agromax-ui .studio-page-physics-twin #main-content .physics-scene {border:1px solid #456b62;border-radius:12px;box-shadow:0 16px 30px -21px #112d2a66}
+html.agromax-ui .studio-page-physics-twin #main-content .physics-box {border-radius:8px 8px 15px 15px}
+html.agromax-ui .studio-page-twin #main-content .twin-workbench-hero {border-inline-start:5px solid #739875!important}
+html.agromax-ui .studio-page-war-room #main-content .wr-panel:first-of-type {border-top:3px solid #8aabd0;border-radius:6px 6px 16px 16px}
+html.agromax-ui .studio-page-war-room #main-content .wr-panel.wr-row {background:#f7f9fd;border:1px solid #c9d6e6;border-radius:12px}
+html.agromax-ui .studio-page-war-room #main-content .wr-pair article {border-radius:14px;box-shadow:0 12px 24px -18px #304e6d}
+html.agromax-ui .studio-page-scenarios #main-content .scn-hero {border-inline-start:4px solid #7eaa89!important}
+html.agromax-ui .studio-page-growth-twin #main-content .ag-metrics {background:#e9f0df;border-radius:18px;padding:10px;gap:8px}
+html.agromax-ui .studio-page-growth-twin #main-content .ag-metrics>div {border-radius:10px 10px 24px 10px;border-bottom:3px solid #9db88a}
+html.agromax-ui .studio-page-growth-twin #main-content .ag-card {border-radius:16px 16px 6px 6px}
+html.agromax-ui .studio-page-soil-twin #main-content .ag-header {border-bottom:4px solid #b29875!important;border-radius:17px 17px 7px 7px!important}
+html.agromax-ui .studio-page-soil-twin #main-content .ag-metrics>div {background:#fffbf4;border-color:#dbcbb4;border-radius:9px 9px 3px 3px;border-bottom:3px solid #b69b7c}
+html.agromax-ui .studio-page-soil-twin #main-content .ag-card {border-radius:5px 15px 15px 5px;border-inline-start:3px solid #bcaa90}
+html.agromax-ui .studio-page-data-cube #main-content .environment-card {background:#f8fcfd;border-radius:9px 9px 18px 18px;border-top:3px solid #9dbaca}
+html.agromax-ui .studio-page-data-cube #main-content .environment-map {border:1px solid #6a929f;border-radius:10px;overflow:hidden}
+html.agromax-ui .studio-page-microclimate #main-content .environment-card {border-radius:22px;background:#f9fcff}
+html.agromax-ui .studio-page-microclimate #main-content .environment-map {border-radius:18px;border:1px solid #8fb3c9}
+html.agromax-ui .studio-page-sensors #main-content .sensor-overview {border:1px solid #c2d9d4;background:linear-gradient(115deg,#f8fcfb,#e9f4f0);border-radius:8px 20px 20px 8px;padding:clamp(10px,1.5vw,20px)}
+html.agromax-ui .studio-page-solar #main-content .sol-gain {
+  background:linear-gradient(110deg,#f7e8bb,#f9f6e8 62%,#edf3e9);border-color:#e4d6ac;border-radius:17px 17px 9px 9px;
+}
+html.agromax-ui .studio-page-solar #main-content .sol-layout>article {border-radius:9px 20px 20px 9px;background:#fffdf5;border-inline-start:3px solid #d6be7d}
+html.agromax-ui .studio-page-solar #main-content .sol-layout>section>article {border-radius:12px;border-top:2px solid #d5c59c}
+
+html.agromax-ui .studio-page-season-finance #main-content .season-sheet {
+  border-radius:9px 9px 18px 18px;border-top:3px solid #a397b6;
+}
+html.agromax-ui .studio-page-season-finance #main-content .os27-quantile-range {background:linear-gradient(120deg,#f3eef9,#f5f6fa);border:1px solid #e1d9ea}
+html.agromax-ui .studio-page-season-finance #main-content :is(.season-finance-hero,.season-sheet) h2 {letter-spacing:-.035em}
+html.agromax-ui .studio-page-impact #main-content .work-center-body {background:#f8fcf8;border-radius:22px;border-color:#c5dbc7}
+html.agromax-ui .studio-page-impact #main-content .rm-hero {border-inline-start:4px solid #83a98a!important;border-radius:5px 18px 18px 5px!important}
+html.agromax-ui .studio-page-economics #main-content :is(.px-surface,.cost-breakdown) {border-radius:6px 16px 16px 6px;border-inline-start:2px solid #a8b399}
+html.agromax-ui .studio-page-finance #main-content :is(.business-register,.business-settings-section) {background:#fffdf8;border-radius:6px 16px 16px 6px;box-shadow:none;border-inline-start:3px solid #b7a68b}
+html.agromax-ui .studio-page-mrv #main-content .px-surface {border-radius:18px;border-top:3px solid #9cbfab}
+
+html.agromax-ui .studio-page-tasks #main-content .fw-page-heading {border-radius:8px 20px 20px 8px!important;border-inline-start:4px solid #a3b390!important}
+html.agromax-ui .studio-page-tasks #main-content :is(.fw-task-card,.task-list,.fw-card) {border-radius:9px 16px 16px 9px}
+html.agromax-ui .studio-page-operations #main-content .business-settings-section {border-radius:12px;border-block-start:2px solid #c3c9af}
+html.agromax-ui .studio-page-prescriptions #main-content .px-surface {border-radius:4px 16px 16px 4px;border-inline-start:3px solid #9bb495}
+html.agromax-ui .studio-page-application-center #main-content .work-center-header {border-inline-start:4px solid #94b2a0!important;border-radius:6px 18px 18px 6px!important}
+html.agromax-ui .studio-page-application-center #main-content .work-center-body {background:#f7faf7;border-radius:17px}
+html.agromax-ui .studio-page-application-center #main-content .application-desk {border-radius:8px 16px 16px 8px;border-inline-start:2px solid #b2c9b9}
+html.agromax-ui .studio-page-fleet #main-content .fleet-sheet {border-radius:8px;border-top:2px solid #aec4c9}
+html.agromax-ui .studio-page-station-mesh #main-content .mesh-topology {background:linear-gradient(145deg,#f9fbfe,#e7eef7);border:1px solid #c6d7e7;border-radius:18px}
+html.agromax-ui .studio-page-station-mesh #main-content .ag-metrics>div {border-radius:8px 8px 20px 20px;border-top:3px solid #afc3d8}
+html.agromax-ui .studio-page-clearing #main-content .clearing-sheet {background:#fffdf8;border-radius:12px 12px 4px 4px;border-bottom:2px solid #d1bda0}
+html.agromax-ui .studio-page-flight #main-content .flight-planner-map {border-radius:18px;border-color:#a7c5d8}
+html.agromax-ui .studio-page-flight #main-content .flight-planner-settings {border-radius:8px 18px 18px 8px;border-inline-start:3px solid #9fbace}
+html.agromax-ui .studio-page-live-scout #main-content .live-scout-panel {border:1px solid #bfdbce;border-radius:10px 20px 20px 10px}
+html.agromax-ui .studio-page-live-scout #main-content .live-scout-status {background:linear-gradient(105deg,#f7fcf9,#e8f2ed);border-inline-start:4px solid #8bb5a1}
+html.agromax-ui .studio-page-access #main-content .work-center-header {border-radius:20px 20px 7px 7px!important}
+html.agromax-ui .studio-page-access #main-content :is(.offline-tools,.offline-panel,.offline-package) {border-radius:18px;border-color:#c6dae5}
+html.agromax-ui .studio-page-cooperative #main-content .coop-panel {border-radius:10px 10px 20px 20px;border-top:2px solid #c1d1c8}
+html.agromax-ui .studio-page-cooperative #main-content .coop-panel-title {border-bottom:1px solid #d6e2da;padding-bottom:10px}
+html.agromax-ui .studio-page-drones #main-content .px-surface {background:#f9fbfc;border-radius:10px 20px 20px 10px;border-inline-start:2px solid #a4b8c9}
+
+html.agromax-ui .studio-page-assistant #main-content .filiz-stage {
+  border-radius:22px!important;
+  background-image:radial-gradient(circle at 85% 20%,#c9e2d7,transparent 33%),linear-gradient(100deg,#f5faf7 0%,#e9f4ee 70%,transparent),url("/visuals/atmospheres/bot.svg")!important;
+  background-size:100% 100%,100% 100%,250px auto!important;
+}
+html.agromax-ui .studio-page-assistant #main-content .filiz-ai-console .filiz-composer {border-radius:22px;box-shadow:0 12px 38px -23px #46695f55}
+html.agromax-ui .studio-page-assistant #main-content .filiz-ai-console :is(.filiz-source-drawer,.filiz-work-desk) {border-radius:20px;background:#f8fcfa}
+html.agromax-ui .studio-page-assistant #main-content .filiz-guide-view {background:linear-gradient(150deg,#f8fcfa,#eaf4ef);border-radius:20px}
+html.agromax-ui .agromax-renewed.agromax-2027.studio-page-plant-studio #main-content .plant-hero {
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0!important;
+  background:#e6edda!important;border-radius:22px!important;padding:0!important;
+  min-height:0!important;overflow:hidden!important;align-items:stretch!important;
+}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-hero-copy {grid-column:1;grid-row:1;padding:clamp(22px,3vw,42px)!important}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-film {grid-column:2;grid-row:1;min-height:235px;display:block!important}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-film::after {background:linear-gradient(0deg,#10201660,transparent 55%)}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-film-toggle {right:14px;bottom:14px;z-index:2}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-profile {border:1px solid #d1ddc2;border-radius:18px;background:#f9fbf4}
+html.agromax-ui .studio-page-origins #main-content .origins>header {border-radius:8px 26px 26px 8px!important;border-inline-start:4px solid #9bb9a4!important}
+html.agromax-ui .studio-page-origins #main-content .origins article {border-radius:8px 8px 24px 24px}
+html.agromax-ui .studio-page-platform #main-content .px-feature-card {border-radius:9px 17px 17px 9px;border-inline-start:3px solid #b4c8bc}
+html.agromax-ui .studio-page-platform #main-content .os27-platform-metrics article {border-top:3px solid #a7bdb2;border-radius:8px 8px 17px 17px}
+html.agromax-ui .agromax-renewed.agromax-2027.studio-page-platform #main-content .workspace-heading {justify-content:space-between!important;align-items:center!important;text-align:left!important}
+html.agromax-ui .agromax-renewed.agromax-2027.studio-page-platform #main-content .workspace-heading>div:first-child {margin:0!important;max-width:730px;text-align:left!important}
+html.agromax-ui .studio-page-settings #main-content :is(.business-settings-section,.business-register) {border-radius:18px;background:#fafcf8}
+html.agromax-ui .studio-page-integrations #main-content .integration-register {background:#f9fbfe;border-radius:10px 20px 20px 10px;border-inline-start:3px solid #b2c6d9}
+html.agromax-ui .studio-page-notifications #main-content .workspace-heading {border-inline-start:4px solid #b89f78!important;border-radius:8px 18px 18px 8px!important}
+
+/* Document and administrative pages have editorial, open titles. The old film
+   heading reserved several hundred pixels even when its media was hidden. */
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title:has(h1) {
+  min-height:116px!important;height:auto!important;
+  display:flex;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;
+  margin:0 0 18px!important;padding:clamp(20px,2.1vw,32px) clamp(16px,2vw,30px)!important;
+  border:0!important;border-bottom:1px solid var(--world-edge)!important;border-radius:0!important;box-shadow:none!important;
+  background-color:transparent!important;
+  background-image:linear-gradient(90deg,var(--world-paper) 0%,var(--world-paper) 45%,transparent 100%),var(--world-art)!important;
+  background-size:100% 100%,min(34%,360px) auto!important;background-position:center,right 20px center!important;background-repeat:no-repeat!important;
+}
+html.agromax-ui .living-shell.cinematic-shell.agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title h1 {
+  color:var(--world-ink)!important;font-size:clamp(27px,3vw,43px)!important;max-width:none!important;
+}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title>div:not(.scene-header-media) {min-width:0;max-width:min(100%,660px)}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title>svg {color:var(--world-accent);flex:none;background:var(--world-paper);padding:8px;border-radius:12px;width:46px;height:46px}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .blue-workspace-header {
+  background-image:linear-gradient(90deg,var(--world-light) 0%,var(--world-light) 39%,color-mix(in srgb,var(--world-light) 70%,transparent) 70%,color-mix(in srgb,var(--world-light) 20%,transparent) 100%),var(--world-art)!important;
+  background-position:center,right center!important;background-size:100% 100%,var(--world-art-width) auto!important;background-repeat:no-repeat!important;
+  background-color:var(--world-light)!important;border:1px solid var(--world-edge)!important;border-radius:18px!important;
+}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .blue-workspace-header h1 {color:var(--world-ink)!important}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .blue-workspace-header .blue-workspace-icon {background:var(--surface);color:var(--world-ink)}
+html.agromax-ui .agromax-renewed.agromax-2027.studio-page-weather #main-content .forecast-hero {background:linear-gradient(155deg,#d9eaf5,#bedbeb 67%,#e8f2fa)!important;border-radius:24px!important}
+html.agromax-ui .studio-page-field-insights #main-content .farmer-guide>header {background-image:linear-gradient(90deg,#fffdf7 0%,#fffdf7ef 72%,#fffdf7a3 100%),url('/visuals/atmospheres/notebook.svg');background-position:center,right center;background-repeat:no-repeat;background-size:100% 100%,270px auto}
+html.agromax-ui .studio-page-field-insights #main-content .farmer-guide>header :is(button,a) {position:relative}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(.environment-empty,.os27-empty,.ag-notice) {background:var(--surface-alt);border:1px dashed var(--world-edge);border-radius:12px;padding:14px;color:#455d55}
+
+/* More differentiated working surfaces. A survey is framed like an instrument,
+   while ledgers, notebooks, workflows and communications are intentionally flatter. */
+html.agromax-ui :is(.studio-page-calibration,.studio-page-sensors,.studio-page-data-cube,.studio-page-microclimate,.studio-page-station-mesh) #main-content {
+  background-image:radial-gradient(circle,#829da51c .75px,transparent .75px),var(--world-fade);
+  background-size:18px 18px,100% 100%;background-repeat:repeat,no-repeat;
+}
+html.agromax-ui .studio-page-vision #main-content .vision-desk {background-image:linear-gradient(145deg,#f5f8fc,#e5eaf2)}
+html.agromax-ui .studio-page-calibration #main-content .zone-desk>summary {background:#e3eff1;border-radius:5px 13px 0 0}
+html.agromax-ui .studio-page-sensors #main-content .sensor-overview :is(table,form) {background:#f7fcfa;border-radius:8px}
+html.agromax-ui .studio-page-microclimate #main-content .environment-controls {background:#f4faff;border-radius:20px;border-color:#bfd5e6}
+html.agromax-ui .studio-page-data-cube #main-content .environment-controls {background:#e4eef3;border-radius:7px;border-color:#c9dce8}
+html.agromax-ui .studio-page-station-mesh #main-content .mesh-topology svg {background-color:#edf4fa;border-radius:12px}
+html.agromax-ui .studio-page-growth-twin #main-content .ag-workbench {background:linear-gradient(165deg,#e6eedf,#f4f7ee);border-radius:20px;padding:12px}
+html.agromax-ui .studio-page-soil-twin #main-content .ag-workbench {background:linear-gradient(180deg,#f0e5d6,#f5efe5 46%,#e9ddcb);border-radius:12px;padding:12px}
+html.agromax-ui .studio-page-solar #main-content .sol-layout {background:linear-gradient(145deg,#f7eed4,#f8f5ea 45%,#edf3e9);border-radius:20px;padding:12px}
+html.agromax-ui .studio-page-season-finance #main-content .season-finance {background:linear-gradient(135deg,transparent,#f4f0f7);border-radius:18px}
+html.agromax-ui .studio-page-war-room #main-content .wr-pair {background:#dee6ef;padding:8px;border-radius:15px}
+html.agromax-ui .studio-page-cooperative #main-content .coop-panel {box-shadow:0 12px 26px -23px #3e5c4c70}
+html.agromax-ui .studio-page-access #main-content .work-center>section {border-inline-start:3px solid #aec7d8;border-radius:7px 18px 18px 7px}
+html.agromax-ui .studio-page-clearing #main-content .clearing-sheet:first-of-type {background:#faf4e8}
+html.agromax-ui .studio-page-origins #main-content .origins article:first-of-type {background:#f7fbf5}
+html.agromax-ui .studio-page-plant-studio #main-content .plant-hero-link {background:#315f3d;color:#fff;border-color:#315f3d}
+
+
+/* Cohesive motion is deliberately bounded to inexpensive opacity/transform and
+   focus/hover feedback. No continuous paint loops, fake loading or parallax. */
+@media(prefers-reduced-motion:no-preference) {
+  html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(.os27-overview-heading,.workspace-heading,.work-center-header,.physics-hero,.season-finance-hero,.regional-hero,.ag-header,.environment-header,.fleet-hero,.coop-hero,.filiz-stage,.plant-hero) {
+    animation:world-enter 280ms cubic-bezier(.2,.7,.2,1) both;
+  }
+  html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(.px-feature-card,.os27-kpis article,.parcel-desk-rail button,.fw-task-card) {
+    transition:background-color 160ms ease,border-color 160ms ease,box-shadow 160ms ease;
+  }
+  html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(.px-feature-card,.os27-kpis article,.fw-task-card):hover {
+    border-color:var(--world-accent);box-shadow:0 0 0 1px var(--world-accent);
+  }
+}
+@keyframes world-enter {from{opacity:.78;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce) {
+  html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content :is(.os27-overview-heading,.workspace-heading,.work-center-header,.physics-hero,.season-finance-hero,.regional-hero,.ag-header,.environment-header,.fleet-hero,.coop-hero,.filiz-stage,.plant-hero) {animation:none!important}
+}
+@media(max-width:820px) {
+  html.agromax-ui :where(.agromax-2027:not(.studio-page-drone-control)) #main-content {
+    --world-title-pad:14px;
+    --world-art-width: min(56%,250px);
+    --world-title-coat:linear-gradient(90deg,var(--world-light) 0%,color-mix(in srgb,var(--world-light) 96%,transparent) 75%,color-mix(in srgb,var(--world-light) 85%,transparent) 100%);
+    min-block-size:calc(100vh - 142px);
+  }
+  html.agromax-ui .studio-page-overview #main-content .os27-overview-heading {min-height:94px!important;background-image:linear-gradient(90deg,#e4eee6 0%,#e4eee6ed 65%,#e4eee6d4 100%),url("/visuals/films/tarim2/dawn.webp")!important}
+  html.agromax-ui .studio-page-overview #main-content .os27-kpis article {padding:12px!important;border-bottom:1px solid var(--line)}
+  html.agromax-ui .studio-page-growth-twin #main-content .ag-metrics {padding:6px}
+  html.agromax-ui .studio-page-field-insights #main-content .analysis-story-brief {border-radius:0 0 16px 16px}
+  html.agromax-ui .agromax-renewed.agromax-2027.studio-page-plant-studio #main-content .plant-hero {grid-template-columns:minmax(0,1fr)}
+  html.agromax-ui .studio-page-plant-studio #main-content .plant-hero-copy {grid-column:1;grid-row:1;padding:20px!important}
+  html.agromax-ui .studio-page-plant-studio #main-content .plant-film {grid-column:1;grid-row:2;min-height:145px}
+  html.agromax-ui .studio-page-plant-studio #main-content .plant-hero-link {margin-top:12px}
+  html.agromax-ui .studio-page-macro #main-content .mc-layout>form {border-radius:16px}
+  html.agromax-ui .living-shell.cinematic-shell.agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title:has(h1) {background-size:100% 100%,160px auto!important;background-image:linear-gradient(90deg,var(--world-paper) 0%,color-mix(in srgb,var(--world-paper) 85%,transparent) 100%),var(--world-art)!important;min-height:96px!important}
+  html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content .studio-page-title>svg {display:none}
+}
+

@@ -1,3 +1,5 @@
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
+import {Gauge} from "../../components/ui/BodyVisuals";
 import {useEffect,useState} from "react";
 import {BatteryCharging,CalendarClock,Network,RadioTower,ShieldCheck,Sun,TriangleAlert,Wind} from "lucide-react";
 import {api} from "../../api";
@@ -29,36 +31,30 @@ function Graph({field,config,routes,frame,selected,setSelected}){
   const site=config.nodes.find(node=>node.kind==="station");
   const route=routes.find(line=>line.source===selected)??routes.find(line=>line.source===site?.id);
   const offline=frame?.offlineNodes??config.nodes.filter(node=>!node.online||node.battery<=5).map(node=>node.id);
-  const polygon=field.geometry.type==="Polygon"?[field.geometry.coordinates]:field.geometry.type==="MultiPolygon"?field.geometry.coordinates:[];
-  const all=[...polygon.flat(2),...config.nodes.map(node=>node.point)];
-  const minX=Math.min(...all.map(p=>p[0])),maxX=Math.max(...all.map(p=>p[0]));
-  const minY=Math.min(...all.map(p=>p[1])),maxY=Math.max(...all.map(p=>p[1]));
-  const xy=([x,y])=>[40+(x-minX)/Math.max(.000001,maxX-minX)*560,285-(y-minY)/Math.max(.000001,maxY-minY)*224];
-  const path=path=>path?.nodes.map(id=>ids.get(id)).filter(Boolean).map(node=>xy(node.point).join(",")).join(" ");
-  const shape=ring=>ring.map((p,i)=>(i?"L":"M")+xy(p).join(" ")).join(" ")+" Z";
+  const markers=config.nodes.map(node=>({key:node.id,kind:node.kind,point:node.point,label:node.name,
+    active:node.id===route?.source,offline:offline.includes(node.id)}));
+  const routed=(name,color,dashed)=>{
+    const nodes=route?.[name]?.nodes??[];
+    return nodes.slice(1).flatMap((id,index)=>{
+      const a=ids.get(nodes[index]),b=ids.get(id);
+      return a&&b?[{points:[a.point,b.point],arc:true,color,dashed,animate:!dashed}]:[];
+    });
+  };
+  const failed=config.links.flatMap(row=>{
+    const a=ids.get(row.from),b=ids.get(row.to);
+    return a&&b&&(offline.includes(a.id)||offline.includes(b.id))?
+      [{points:[a.point,b.point],arc:true,color:"#f07959",dashed:true}]:[];
+  });
+  const connections=[...failed,...routed("backup","#7bceef",true),...routed("primary","#a7f3b4",false)];
   return <section className="ag-card mesh-topology">
     <div className="ag-card-head"><h2>{t("Parsel ağ topolojisi","Parcel network topology")}</h2>
       <label>{t("İzlenen düğüm","Monitored node")}<select value={route?.source??""} onChange={e=>setSelected(e.target.value)}>
         {routes.map(row=><option key={row.source} value={row.source}>{ids.get(row.source)?.name}</option>)}</select></label>
     </div>
     <div className="mesh-map">
-      <svg viewBox="0 0 640 328" role="img" aria-label={t("Parsel ve röle rotaları","Parcel and relay routes")}>
-        {polygon.map((rings,i)=><path key={i} d={rings.map(shape).join(" ")} fillRule="evenodd" className="mesh-boundary"/>)}
-        {config.links.map(row=>{
-          const a=ids.get(row.from),b=ids.get(row.to);if(!a||!b)return null;
-          const [x1,y1]=xy(a.point),[x2,y2]=xy(b.point);
-          return <line key={row.from+row.to} {...{x1,y1,x2,y2}} className="mesh-link" data-offline={offline.includes(a.id)||offline.includes(b.id)}/>;
-        })}
-        <polyline points={path(route?.backup)} className="mesh-backup"/>
-        <polyline points={path(route?.primary)} className="mesh-primary"/>
-        {config.nodes.map(node=>{
-          const [x,y]=xy(node.point);
-          return <g key={node.id} className="mesh-node" data-kind={node.kind} data-offline={offline.includes(node.id)}>
-            <circle cx={x} cy={y} r={node.id===route?.source?11:8}/>
-            <text x={x} y={y-15} textAnchor="middle">{node.name}</text>
-          </g>;
-        })}
-      </svg>
+      <PhotorealTerrainStage geometry={field.geometry} {...{markers,connections}}
+        label={t("Parsel ve röle rotaları","Parcel and relay routes")} selected={route?.source??""}
+        onSelect={id=>{if(routes.some(row=>row.source===id))setSelected(id);}}/>
     </div>
     <div className="mesh-map-key"><span>{t("Yeşil · etkin rota","Green · active route")}</span><span>{t("Mavi kesikli · yedek","Blue dashed · backup")}</span>
       <span>{config.network==="mesh"?t("Özel saha mesh provası","Private field mesh rehearsal"):"LoRaWAN · "+t("tek röle provası","single-relay rehearsal")}</span></div>
@@ -69,7 +65,7 @@ function Graph({field,config,routes,frame,selected,setSelected}){
     })}</div>
     <details className="ag-details"><summary>{t("Düğüm sağlık tablosu","Node health table")}</summary>
       <div className="ag-table"><table><thead><tr><th>{t("Düğüm","Node")}</th><th>{t("Tür","Type")}</th><th>{t("Pil","Battery")}</th><th>{t("Bağlantı","Link")}</th></tr></thead>
-        <tbody>{config.nodes.map(node=><tr key={node.id}><th scope="row">{node.name}</th><td>{label(types,node.kind)}</td><td>{node.battery}%</td>
+        <tbody>{config.nodes.map(node=><tr key={node.id}><th scope="row">{node.name}</th><td>{label(types,node.kind)}</td><td><meter min="0" max="100" value={node.battery} aria-label={node.name+" batarya"}/> {node.battery}%</td>
           <td>{offline.includes(node.id)?t("Çevrimdışı","Offline"):t("Etkin","Online")}</td></tr>)}</tbody></table></div>
     </details>
   </section>;
@@ -214,6 +210,7 @@ function Workbench({field,onNavigate}){
         {station&&meta.canConfigure&&<button type="button" className="ag-quiet" onClick={()=>setEditing(value=>!value)}>
           {editing?t("Düzenlemeyi kapat","Close editor"):t("Ayarları düzenle","Edit settings")}</button>}
       </div>
+      {!!meta.frostTasks?.length&&<section className="ag-card"><h2>Otomatik don keşif taslakları</h2>{meta.frostTasks.map(task=><p key={task.id}>{task.state==="draft"?"Operatör onayı bekliyor":"Ertelendi"} · {task.data.reason} · {task.data.frostFrom}{task.proposal_id&&" · Filiz karar masasında saha görevini incele"}</p>)}</section>}
       {station&&!detail.current&&<p className="ag-notice">{t("Parsel sınırı değişti. İstasyon konumunu doğrula ve yeniden kaydet.","Parcel boundary changed. Review the location and save again.")}</p>}
       {(!station||editing)&&meta.canConfigure&&<Editor key={(station?.id??"new")+":"+(station?.version??0)}
         base={station?.config??meta.template} {...{meta,busy,submit}}/>}
@@ -222,7 +219,7 @@ function Workbench({field,onNavigate}){
           [Sun,t("Güneş üretimi","Solar production"),config.solarW+" W",config.capacityWh+" Wh · "+t("depolama","storage")],
           [Wind,t("Hava kilidi","Weather lock"),metric(frame?.wind??config.wind)+" m/s",config.windLimit+" m/s · "+t("eşik","threshold")],
           [RadioTower,t("Kovan sağlığı","Enclosure health"),config.temperature+" °C",config.humidity+"% · "+t("nem","humidity")]].map(([Icon,name,value,note])=>
-          <section className="ag-card" key={name}><Icon size={19}/><span>{name}</span><strong>{value}</strong><small>{note}</small></section>)}
+          <section className="ag-card" key={name}><Icon size={19}/><span>{name}</span><strong>{value}</strong><small>{note}</small>{Icon===BatteryCharging&&<Gauge label="İstasyon batarya rezervi" value={frame?.battery??config.battery} format={v=>v+"%"}/>}</section>)}
       </div>
       <div className="mesh-workbench">
         <Graph {...{field,config,routes,frame}} selected={select} setSelected={setSelect}/>
@@ -294,8 +291,6 @@ export default function StationMesh({fields,location,onNavigate}){
         <p>{t("Kovan sağlığını, yedek ağ yollarını ve günlük keşif provası takvimini aynı parselde yönet.",
           "Manage dock health, redundant network paths and daily scout rehearsals on the same parcel.")}</p>
       </div>
-      <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={e=>onNavigate("station-mesh",e.target.value)}>
-        {!field&&<option value="">{t("Parsel seç","Select parcel")}</option>}{parcels.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
     </header>
     <div className="ag-proof"><span className="ag-chip">{t("Yalnızca yazılım provası","Software rehearsal only")}</span>
       {t("Fiziksel kovan, telsiz ve LoRaWAN saha kabulü açık.","Physical dock, radio and LoRaWAN acceptance remains open.")}</div>

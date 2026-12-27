@@ -1,3 +1,4 @@
+import { canShowDesktopDemoArchive } from "../features/platform/desktopDemoArchive.js";
 import {ActiveCount} from "../features/platform/Active";
 import { getLocale, setLocale, translate } from "../i18n/locale.js";
 import { useEffect, useRef, useState } from "react";
@@ -10,9 +11,8 @@ import SceneSurface from "../features/cinema/SceneSurface";
 import "./navigation-v2.css";
 
 const fullWidthPages = new Set(["overview", "fields", "field-insights", "satellite", "temporal", "history", "weather", "field-studio", "intelligence", "earth-network", "evidence", "twin", "scenarios", "economics", "finance"]);
-const bluePages = new Set(["assistant", "economics", "finance", "operations", "prescriptions"]);
 const labels = {
-  overview: ["Ana Sayfa", "Home"], fields: ["Parseller", "Parcels"], "field-studio": ["İmza 3D", "Field 3D"],
+  overview: ["Genel Bakış", "Overview"], fields: ["Parseller", "Parcels"], "field-studio": ["İmza 3D", "Field 3D"],
   satellite: ["Uydu kaynakları", "Satellite sources"], temporal: ["Arazi hafızası", "Field memory"],
   history: ["Analiz geçmişi", "Analysis history"], intelligence: ["Tarla Zekâsı", "Field Intelligence"],
   evidence: ["Kanıtlar", "Evidence"], scenarios: ["Senaryolar", "Scenarios"], economics: ["Ekonomi", "Economics"],
@@ -39,6 +39,9 @@ const labels = {
   sensors: ["Canlı Sensörler", "Live Sensors"], "live-scout": ["Canlı Keşif", "Live Scout"],
 };
 const local = (tr, en) => getLocale() === "tr" ? tr : en;
+const archiveFieldPages = new Set(["physics-twin","vision","season-finance","application-center","live-scout"]);
+const boundaryFieldPages = new Set(["war-room","microclimate","data-cube","growth-twin","soil-twin","health-watch","station-mesh","solar"]);
+const parcelLabel = field => field.name + (field.demo && !/^(örnek|demo|sample)\b/i.test(field.name) ? local(" · Örnek"," · Sample") : "");
 const roles = {
   owner: ["İşletme sahibi", "Workspace owner"], manager: ["Yönetici", "Manager"],
   worker: ["Ekip üyesi", "Team member"], viewer: ["Görüntüleme", "Viewer"],
@@ -79,24 +82,32 @@ function followTab(event) {
 }
 const tracking = { onPointerOver: followTab, onFocus: followTab };
 
-export default function AppShell({ page, studioFieldId, scene = page, user, fields, notifications = [],
+export default function AppShell({ page, studioFieldId, locationView, scene = page, user, fields, notifications = [],
   onNavigate, onField, onLogout, children, workspace, organizationControl, companion }) {
+  const [zen, setZen] = useState(false);
+  const zenAllowed = ["fields","satellite","temporal","field-studio","physics-twin","war-room","scenarios","vision","data-cube","microclimate","health-watch","twin"].includes(page);
   const [overlay, setOverlay] = useState(null);
+  const [mobileMenu, setMobileMenu] = useState(null);
   const primaryNav = useRef(null), sectionNav = useRef(null), extraTabs = useRef(null), centerMenu=useRef(null);
   const modules = availableModules(!!workspace);
   const section = workspaceSection(page);
   const desktop = isAgroMaxDesktop();
+  const archive = archiveFieldPages.has(page);
+  const boundary = boundaryFieldPages.has(page);
+  const selectable = archive || boundary ? fields.filter(field => field.geometry && (!archive || !field.demo || canShowDesktopDemoArchive())) : fields;
+  const selected = selectable.find(field => field.id === studioFieldId) ?? ((boundary || (archive && !studioFieldId)) ? selectable[0] : undefined);
   const unread = notifications?.filter(item => !item.readAt).length ?? 0;
   const pageLabel = id => labels[id] ? local(...labels[id]) : translate(modules.find(([key]) => key === id)?.[1] ?? id);
   const localPages = section?.pages.filter(id => modules.some(([key]) => key === id)) ?? [];
   const secondary = localPages.filter(id => section.extra?.includes(id) && id !== page);
   const visible = localPages.filter(id => !secondary.includes(id));
-  const close = () => setOverlay(null);
-  function navigate(id) {
+  const close = () => { setOverlay(null); setMobileMenu(null); };
+  function navigate(id, fieldId = selected?.id ?? studioFieldId, options = {}) {
+    setZen(false);
     close();
     if (extraTabs.current) extraTabs.current.open = false;
     if (centerMenu.current) centerMenu.current.open = false;
-    onNavigate(id === "architect" ? "field-studio" : id, studioFieldId);
+    onNavigate(id === "architect" ? "field-studio" : id, fieldId, id==="fields"?{view:"atlas",...options}:options);
   }
   useEffect(() => {
     for (const nav of [primaryNav.current, sectionNav.current]) {
@@ -112,6 +123,7 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
         event.preventDefault();
         setOverlay(previous => previous === "search" ? null : "search");
       }
+      if (event.key === "Escape") setMobileMenu(null);
       if (event.key === "Escape" && extraTabs.current?.open) extraTabs.current.open = false;
       if (event.key === "Escape" && centerMenu.current?.open) {
         centerMenu.current.open=false;
@@ -119,6 +131,7 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
       }
     };
     function outside(event) {
+      if (!event.target.closest(".agromax-mobile-menu,.season-home-nav,.agromax-subnav-bar")) setMobileMenu(null);
       if (extraTabs.current?.open && !extraTabs.current.contains(event.target)) extraTabs.current.open = false;
       if (centerMenu.current?.open && !centerMenu.current.contains(event.target)) centerMenu.current.open=false;
     }
@@ -129,12 +142,24 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
       document.removeEventListener("pointerdown", outside);
     };
   }, []);
+  useEffect(() => {
+    if (!zenAllowed) setZen(false);
+    function zenKey(event) {
+      if(event.key==="Escape" && zen && !overlay){setZen(false);return;}
+      if(zenAllowed && !overlay && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase()==="f" && !event.target.closest?.("input,textarea,select,button,[contenteditable=true]")){
+        event.preventDefault();setZen(value=>!value);
+      }
+    }
+    document.addEventListener("keydown",zenKey);
+    return ()=>document.removeEventListener("keydown",zenKey);
+  },[zenAllowed,zen,overlay]);
   const subnavLink = id => id === "drone-control" && desktop
     ? <a key={id} className="agromax-subnav-tab" href={desktopGroundControlUrl}>{pageLabel(id)}</a>
     : <button key={id} type="button" className="agromax-subnav-tab" aria-current={id === page ? "page" : undefined}
       onClick={() => navigate(id)}>{pageLabel(id)}</button>;
   return <div className={["studio-shell cinematic-shell living-shell season-top-shell agromax-renewed",
-    desktop && "agromax-desktop-shell", workspace && "commercial-shell", bluePages.has(page) && "blue-workspace", "studio-page-" + page].filter(Boolean).join(" ")}>
+    "agromax-2027-shell", page !== "trade" && "agromax-2027", desktop && "agromax-desktop-shell", workspace && "commercial-shell", "studio-page-" + page ].filter(Boolean).join(" ")} data-zen={zen && zenAllowed}>
+    {zen && zenAllowed && <button className="la-zen-exit" onClick={()=>setZen(false)}>Odaktan çık · Esc</button>}
     <a className="workspace-skip-link" href="#main-content" onClick={event => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
@@ -142,19 +167,31 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
     <div className="studio-main">
       <header className="studio-topbar agromax-topbar">
         <button type="button" className="season-home-brand" aria-label="AgroMax" onClick={() => navigate("overview")}>
-          <img src="/brand/agromax-logo-light-v1.svg" alt="" width="146" height="34"/>
+          <img src="/brand/agromax-logo-v1.svg" alt="" width="128" height="30"/>
         </button>
-        <nav {...tracking} ref={primaryNav} className="season-home-nav" aria-label={local("Ana gezinme", "Main navigation")}>
-          <button type="button" aria-current={page === "overview" ? "page" : undefined} onClick={() => navigate("overview")}>{pageLabel("overview")}</button>
-          {workspaceSections.filter(item => item.id !== "settings").map(item => <button key={item.id} type="button"
+        <button type="button" className="agromax-mobile-menu agromax-primary-menu" aria-expanded={mobileMenu === "primary"}
+          onClick={() => setMobileMenu(mobileMenu === "primary" ? null : "primary")}>{section ? local(...section.label) : pageLabel(page)} <ChevronDown size={15}/></button>
+        <nav {...tracking} ref={primaryNav} className="season-home-nav" data-open={mobileMenu === "primary"} aria-label={local("Ana gezinme", "Main navigation")}>
+          <button type="button" aria-current={page === "overview" || page === "active-ai" ? "page" : undefined} onClick={() => navigate("overview")}>{pageLabel("overview")}</button>
+          {workspaceSections.filter(item => item.id !== "overview" && (workspace || item.id !== "settings")).map(item => <button key={item.id} type="button"
             aria-current={section?.id === item.id ? "page" : undefined} onClick={() => navigate(item.id)}>{local(...item.label)}</button>)}
+          {!desktop && workspace && <button type="button" aria-current={page === "trade" ? "page" : undefined} aria-label={local("B2B Ticaret Merkezi","B2B Trade Center")} onClick={() => navigate("trade")}>B2B</button>}
         </nav>
         <div className="studio-topbar-actions">
-          {!desktop&&workspace&&<button type="button" className="agromax-icon-button trade-top-entry" aria-current={page==="trade"?"page":undefined} onClick={()=>navigate("trade")}>{local("B2B Ticaret Merkezi","B2B Trade Center")}</button>}
+          {page !== "trade" && selectable.length > 0 && <label className="agromax-header-field"><span>{local("Parsel", "Parcel")}</span>
+            <select aria-label={local("Aktif parsel", "Active parcel")} title={selected ? parcelLabel(selected) : undefined}
+              value={selected?.id ?? ""} onChange={event=>{
+                if (!event.target.value) return;
+                const keepView = page==="fields" && locationView==="atlas" || page==="application-center" && locationView==="operations";
+                onNavigate(page,event.target.value,keepView?{view:locationView}:{});
+              }}>
+              {!selected && <option value="">{local("Parsel seç", "Select parcel")}</option>}
+              {selectable.map(f=><option key={f.id} value={f.id}>{parcelLabel(f)}</option>)}
+            </select></label>}
           {workspace&&<details className="workspace-center-menu" ref={centerMenu}>
             <summary aria-label={local("Çalışma Alanları","Workspaces")}><span>{local("Çalışma Alanları","Workspaces")}</span><b aria-hidden="true">{local("Alanlar","Spaces")}</b> <ChevronDown size={15}/></summary>
             <nav aria-label={local("Ana çalışma alanları","Primary workspaces")}>
-              {workspaces.map(([id,tr,en])=><button type="button" key={id} aria-current={page===id?"page":undefined}
+              {workspaces.filter(([id])=>!desktop || id!=="trade").map(([id,tr,en])=><button type="button" key={id} aria-current={page===id?"page":undefined}
                 onClick={()=>navigate(id)}>{local(tr,en)}{id==="active-ai"&&<ActiveCount/>}</button>)}
             </nav>
           </details>}
@@ -175,7 +212,8 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
         </div>
       </header>
       {visible.length > 1 && <div className="agromax-subnav-bar">
-        <nav {...tracking} ref={sectionNav} className="agromax-subnav" aria-label={local("Bölüm sekmeleri", "Section tabs")}>{visible.map(subnavLink)}</nav>
+        <button type="button" className="agromax-mobile-menu agromax-section-menu" aria-expanded={mobileMenu === "section"} onClick={()=>setMobileMenu(mobileMenu==="section"?null:"section")}>{pageLabel(page)} <ChevronDown size={15}/></button>
+        <nav {...tracking} ref={sectionNav} className="agromax-subnav" data-open={mobileMenu==="section"} aria-label={local("Bölüm sekmeleri", "Section tabs")}>{visible.map(subnavLink)}{mobileMenu==="section"&&secondary.map(subnavLink)}</nav>
         {secondary.length > 0 && <details className="agromax-more-tabs" ref={extraTabs}>
           <summary>{local("Diğer", "More")} <ChevronDown size={15}/></summary>
           <div>{secondary.map(subnavLink)}</div>
@@ -192,6 +230,6 @@ export default function AppShell({ page, studioFieldId, scene = page, user, fiel
     {overlay === "account" && <AccountMenu {...{ user, workspace, organizationControl, onLogout, desktop }} onClose={close}
       onSettings={() => navigate(workspace ? "settings" : "integrations")}/>}
     {(overlay === "search" || overlay === "catalog") && <QuickSearch commercial={!!workspace} fields={fields}
-      mode={overlay} onNavigate={navigate} onField={onField} onClose={close}/>}
+      mode={overlay} activeField={selected?.id ?? studioFieldId} onZen={zenAllowed?()=>setZen(value=>!value):undefined} onNavigate={navigate} onField={onField} onClose={close}/>}
   </div>;
 }

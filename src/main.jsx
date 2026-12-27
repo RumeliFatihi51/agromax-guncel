@@ -33,8 +33,16 @@ import "./styles/blue-workspaces.css";
 import "./features/assistant/filiz-console.css";
 import "./features/cinema/workspace-motion.css";
 import "./styles/panorama.css";
+import "./styles/os2027/workspace.css";
+import "./styles/os2027/atmospheres.css";
+import "./styles/os2027/body-visuals.css";
+import "./styles/os2027/compact-headings.css";
+import "./styles/os2027/quality-workspaces.css";
+import "./styles/os2027/workbench-controls.css";
 document.documentElement.classList.add("agromax-ui");
 const passport = new URLSearchParams(window.location.search).get("passport");
 const PublicTradePassport = React.lazy(() => import("./features/platform/TradePassportView"));
 createRoot(document.getElementById("root")).render(passport ?
   <React.Suspense fallback={null}><PublicTradePassport id={passport}/></React.Suspense> : <App />);
+ 
+

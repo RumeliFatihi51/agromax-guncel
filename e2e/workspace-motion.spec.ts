@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { expect, test } from "@playwright/test";
 
 test("module motion matches preferences and the Filiz guide fits and opens its sources", async ({ page, baseURL }) => {
@@ -11,6 +12,7 @@ test("module motion matches preferences and the Filiz guide fits and opens its s
   await page.goto("/#overview");
   const cut = page.locator(".workspace-light-cut");
   await expect(cut).toHaveCSS("animation-name", "workspace-cut-light");
+  await revealWorkspaceNavigation(page,"primary");
   await page.getByRole("navigation", { name: "Ana gezinme" }).getByRole("button", { name: "Filiz" }).click();
   await expect(cut).toHaveAttribute("data-route", "assistant");
   const filiz = page.locator(".filiz-ai-console");

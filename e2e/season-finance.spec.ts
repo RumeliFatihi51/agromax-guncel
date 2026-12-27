@@ -15,7 +15,7 @@ test("season finance compares 1,200 repeatable scenarios and exports a private v
   await page.goto("/#overview?field="+field);
   if(info.project.name==="desktop"){
     await page.setViewportSize({width:360,height:800});
-    await expect(page.getByRole("heading",{name:/^Merhaba/,level:1})).toBeVisible();
+    await expect(page.getByRole("heading",{name:/^Genel Bakış & Aktif Zekâ Merkezi/,level:1})).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     await page.setViewportSize({width:1440,height:900});
   }

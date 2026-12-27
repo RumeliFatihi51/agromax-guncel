@@ -1,3 +1,8 @@
+import {wakeWatch} from "../operations/watch";
+import {lifecycleRoutes,invokeLifecycle} from "../lifecycle/api";
+import {environmentRoutes} from "../microclimate/api";
+import {agronomyRoutes} from "../agronomy/api";
+import {warRoutes} from "../agronomy/war-api";
 import {guideRoutes} from "../operations/guide-api";
 import {macroRoutes} from "../operations/macro-api";
 import { earthRoutes } from "../field-learning/earth-api";
@@ -134,7 +139,7 @@ export async function createProductionWorkspace(config: {
       catch (error) { return errorResponse(error); }
     },
     async receiveSensor(request: Request) {
-      try { return await ingestSensor(store.db,request); }
+      try { const response=await ingestSensor(store.db,request); if(response.ok)wakeWatch(store); return response; }
       catch (error) { return errorResponse(error); }
     },
     async handle(
@@ -265,7 +270,8 @@ export async function createProductionWorkspace(config: {
           method,
         };
         if (path.startsWith("/api/v1/terra-brain/") && terraEnabled(ctx.organization.id, ctx.actor.guest)) await prepareTerraPilot(store);
-        for (const handler of [earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, physicsRoutes, fleetRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, recordRoutes, reportRoutes, assistantRoutes, intelligenceRoutes, simulationRoutes, terraRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
+        return await invokeLifecycle(input,async()=>{
+        for (const handler of [lifecycleRoutes,earthRoutes, farmOperationsRoutes, applicationRoutes, roiMrvRoutes, scoutRoutes, seasonFinanceRoutes, environmentRoutes, agronomyRoutes, warRoutes, physicsRoutes, fleetRoutes, clearingRoutes, tradeRoutes, tradeMarketRoutes, tradeDealRoutes, liveScoutRoutes, guideRoutes, macroRoutes, regionalIntelligenceRoutes, cooperativeRoutes, flightArchiveRoutes, visionRoutes, learningRoutes, recordRoutes, reportRoutes, assistantRoutes, intelligenceRoutes, simulationRoutes, terraRoutes, terrainRoutes, sensorRoutes, observationJobRoutes, fieldEvidenceRoutes, fieldGuidanceFollowUps, plantRoutes]) {
           const response = await handler(input);
           if (response) {
             if (process.env.AGROMAX_TERRA_BRAIN_SERVERLESS === "true" && terraEnabled(ctx.organization.id, ctx.actor.guest) && path.startsWith("/api/v1/terra-brain/") && response.ok) {
@@ -284,10 +290,12 @@ export async function createProductionWorkspace(config: {
               )
                 await publishConfirmedTask(store.db, ctx, decision.resultId);
             }
+            if(input.method!=="GET"&&response.ok)wakeWatch(input.options.store);
             return response;
           }
         }
         throw new DomainError("NOT_FOUND", "Bulunamadı.", 404);
+        });
       } catch (error) {
         return errorResponse(error);
       }

@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { translate } from "../../i18n/locale.js";
 import SceneHeaderMedia from "../cinema/SceneHeaderMedia";
 import { lazy, Suspense, useState } from "react";
@@ -10,7 +11,7 @@ import "./twin-studio.css";
 const FieldStudy = lazy(() => import("../spatial/FieldStudy"));
 const poster = "/visuals/spatial-field-study.webp";
 const number = value => value.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
-const price = (minor, currency = "TRY") => new Intl.NumberFormat("tr-TR", { style: "currency", currency }).format(minor / 100);
+const price = (minor, currency = "TRY") => currencyFormatter("tr-TR", { currency }).format(minor / 100);
 const costNames = { water: "Su", energy: "Enerji", labor: translate("İşçilik"), fertilizer: translate("Gübre"), equipment: "Ekipman", other: translate("Diğer") };
 const date = day => `2026-05-${String(day).padStart(2, "0")}`;
 const area = 10_000;

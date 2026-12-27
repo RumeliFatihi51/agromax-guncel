@@ -43,11 +43,13 @@ export async function settlements(tx:SqlClient,w:WorkspaceRequest,op:string,id:s
   if(get&&op==="deals"&&!id){
     const rows=(await tx.query(`select c.id,c.digest,c.org_id=$1 as seller,c.buyer=$1 as buyer,c.data->>'product' as product,
       c.data->>'total' as total,c.data->>'unit' as unit,s.data,
+      case when c.org_id=$1 then c.data->'source' else null end as source,
+      case when c.org_id=$1 then c.data->'delivery' else null end as delivery,
       (select count(*)::int from trade.settlement_reviews r where r.deal=c.id and r.org_id=$1) as reviewed
       from trade.market_contracts c join trade.market_lots l on l.id=c.lot left join trade.settlements s on s.id=c.id
       where ($1 in (c.org_id,c.buyer) or ($2 and (s.data->>'frozen')::bigint>0))
         and (l.data->>'escrow'='true' or s.id is not null) order by c.created_at desc limit 100`,[org,a.reviewer])).rows;
-    return send({deals:rows.map(r=>({...r,data:undefined,status:r.data?phase(r.data as DealState):"draft"}))});
+    return send({deals:rows.map(r=>({...r,data:undefined,status:r.data?phase(r.data as DealState):"draft",pendingScale:r.data?(r.data as DealState).tickets.filter(t=>!t.accepted).length:0}))});
   }
   if(!id)throw missing();
   const [raw]=(await tx.query("select * from trade.market_contracts where id=$1",[id])).rows;
@@ -83,7 +85,8 @@ export async function settlements(tx:SqlClient,w:WorkspaceRequest,op:string,id:s
     const roomEvidence=current.dispute&&room?(await tx.query(`select m.id,m.serial,m.digest,m.at,m.data,m.org_id=$2 as mine
       from trade.deal_messages m where m.room=$1 and m.serial<=coalesce($3::int,0) order by m.serial`,
       [room.id,org,(current.dispute.snapshot as {messageSerial?:number})?.messageSerial??0])).rows:[];
-    return send({id,seller,buyer,room:party?room?.id:undefined,referee:!!referee,terms:{...term,product,seller:undefined,buyer:undefined},title:lot.data.title,state:{...current,signatures:current.signatures.map(s=>s===org?org:"counterparty")},
+    const originStatus=seller?await (await import("./origin")).originVerification(tx,org,{deal:id}):[];
+    return send({originStatus,id,seller,buyer,room:party?room?.id:undefined,referee:!!referee,terms:{...term,product,seller:undefined,buyer:undefined},title:lot.data.title,state:{...current,signatures:current.signatures.map(s=>s===org?org:"counterparty")},
       status:phase(current),fundingTarget:fundingTarget(term),provider:"local_simulation",ledger,chainValid:verifyDealChain(id,history),
       events:history.map(r=>({id:r.id,serial:r.serial,at:r.at,digest:r.digest,data:r.data})),documents,reviews,roomEvidence,pending});
   }

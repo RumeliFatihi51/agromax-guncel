@@ -1,3 +1,5 @@
+import ChoiceRail from "../../components/ui/ChoiceRail";
+import {Donut} from "../../components/ui/BodyVisuals";
 import { useEffect, useState } from "react";
 import { ArrowRight, Building2, ClipboardList, Clock3, Link2, Radar, RefreshCw, ShieldCheck, UsersRound } from "lucide-react";
 import { api } from "../../api";
@@ -91,16 +93,16 @@ function Triage({config,version,act,onNavigate,memberOrganizations,onParcelWorks
   const {data,problem}=useQuery(base+"/triage?"+args,version);
   const farms=config.links.filter(row=>row.hub===config.org);
   return <div className="coop-stack">
-    <div className="coop-tiles">{Object.entries(risk).map(([key,label])=><Tile key={key} label={t(...label)}
+    <div className="coop-triage-dashboard"><div className="coop-tiles">{Object.entries(risk).map(([key,label])=><Tile key={key} label={t(...label)}
       value={data?.counts[key]} tone={key}/>)}</div>
+    {data?.counts&&<div className="coop-risk-composition"><Donut label="Paylaşıma açık risk dağılımı" items={Object.entries(risk).map(([key,label])=>({label:t(...label),value:data.counts[key]}))}/></div>}</div>
     <section className="coop-panel">
       <div className="coop-panel-title"><div><h2>{t("Öncelik sırası","Field priorities")}</h2>
         <p>{t("Güncel parsel sınırındaki uydu gözlemlerine göre sıralanır. İndeks düşüşü saha kontrolü gerektirir.",
           "Ranked by satellite observations on the current parcel boundary. Index decline calls for a field check.")}</p></div><Radar size={26}/></div>
       <div className="coop-filters">
-        <label>{t("Sıralama görünümü","Ranking view")}<select value={filter.view} onChange={e=>update({view:e.target.value})}>
-          <option value="parcels">{t("Parseller","Parcels")}</option><option value="farms">{t("Çiftlikler","Farms")}</option>
-        </select></label>
+        <ChoiceRail label={t("Sıralama görünümü","Ranking view")} value={filter.view} onChange={view=>update({view})}
+          options={[{id:"parcels",label:t("Parseller","Parcels"),icon:Radar},{id:"farms",label:t("Çiftlikler","Farms"),icon:Building2}]}/>
         <label>{t("Çiftlik","Farm")}<select value={filter.farm} onChange={e=>update({farm:e.target.value})}>
           <option value="">{t("Tüm yetkili çiftlikler","All authorized farms")}</option>
           <option value={config.org}>{config.name}</option>
@@ -274,7 +276,7 @@ function Team({config,act}){
         act("/rule",{enabled:data.has("enabled"),minRisk:input(data,"risk"),slaHours:Number(data.get("hours"))},
           t("Atama kuralı kaydedildi.","Dispatch rule saved."));
       }}>
-        <label className="coop-check"><input name="enabled" type="checkbox" defaultChecked={config.rule?.enabled}/>{t("Otomatik atamayı etkinleştir","Enable automatic dispatch")}</label>
+        <label className="coop-check workflow-confirm"><input name="enabled" type="checkbox" defaultChecked={config.rule?.enabled}/>{t("Otomatik atamayı etkinleştir","Enable automatic dispatch")}</label>
         <label>{t("Atama eşiği","Dispatch threshold")}<select name="risk" defaultValue={config.rule?.minRisk??"urgent"}>
           <option value="urgent">{t("Öncelikli inceleme","Priority inspection")}</option>
           <option value="inspect">{t("Öncelikli inceleme ve saha kontrolü","Priority inspections and field checks")}</option>

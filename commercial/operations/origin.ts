@@ -1,3 +1,5 @@
+import {documentBytes} from "./trade-document-storage";
+import {DomainError} from "../core/errors";
 import {createHash} from "node:crypto";
 import {verifyDealChain} from "./trade-deal-evidence";
 import {relief,reliefSvg,waitingWindow} from "./origin-relief";
@@ -39,8 +41,9 @@ async function collect(tx:SqlClient,org:string,b:Batch,id:string){
  const history=(await tx.query("select * from trade.settlement_events where deal=$1 order by serial",[b.deal])).rows;
  const receive=history.find(r=>r.id===t.id),acceptance=history.find(r=>(r.data as {command:{ticket?:string;action:string}}).command.action==="accept"&&(r.data as {command:{ticket:string}}).command.ticket===t.id);
  if(!receive||!acceptance||!verifyDealChain(b.deal,history))throw missing();
- const docs=(await tx.query("select id,encoded,digest from trade.trade_documents where deal=$1 and org_id=$2 and id=any($3::text[]) order by id",[b.deal,org,t.documents])).rows;
- if(docs.length!==t.documents.length||docs.some(doc=>createHash("sha256").update(Buffer.from(String(doc.encoded),"base64")).digest("hex")!==doc.digest))throw missing();
+ const docs=(await tx.query("select id,encoded,digest,org_id,object_key,object_backend from trade.trade_documents where deal=$1 and org_id=$2 and id=any($3::text[]) order by id",[b.deal,org,t.documents])).rows;
+ if(docs.length!==t.documents.length)throw missing();
+ for(const doc of docs)await documentBytes(doc);
  const {passport:p,payload}=await visiblePassport(tx,b.passport);
  if(p.org_id!==org||(d.passport&&d.passport!==p.id)||(d.source?.field&&d.source.field!==p.field_id)||(d.source?.geometry&&d.source.geometry!==p.geometry))throw missing();
  const args=[org,p.field_id,p.geometry,b.harvest];
@@ -61,6 +64,29 @@ async function collect(tx:SqlClient,org:string,b:Batch,id:string){
  const digest=fingerprint({schema:"origin-v1",info,org,deal:b.deal,contract:c.digest,data:c.data,lot:c.lot,ticket:t,receive:receive.digest,acceptance:acceptance.digest,documents:docs.map(doc=>doc.digest),surface:terrain?.digest??null,
    passport:p.id,revision:p.version,geometry:p.geometry,apps,mrv:m?.digest??null,proofs:payload.badges});
  return {info,digest};
+}
+// Seller-only verification uses the same evidence chain as the QR endpoint.
+export async function originVerification(tx:SqlClient,org:string,filter:{lot?:string;deal?:string}){
+ await tx.query("select set_config('agromax.deal_read','yes',true)");
+ const rows=(await tx.query(`select o.* from trade.origins o join trade.market_contracts c on c.id=o.deal
+ where o.org_id=$1 and c.org_id=$1 and ($2::text is null or c.lot=$2) and ($3::text is null or c.id=$3)
+ order by o.created_at desc limit 20`,[org,filter.lot??null,filter.deal??null])).rows as unknown as RecordRow[];
+ const states:{id:string;state:string}[]=[];
+ for(const row of rows){
+  if(row.state!=="active"){states.push({id:row.id,state:row.state});continue;}
+  try{
+   const result=await collect(tx,org,row,row.id);
+   states.push({id:row.id,state:result.digest===row.digest?"verified":"unverified"});
+  }catch(error){
+   if(!(error instanceof DomainError))throw error;
+   // Domain rejection or invalid record cannot produce a verified badge.
+   states.push({id:row.id,state:"unverified"});
+  }finally{
+   await tx.query("select set_config('agromax.terra_org',$1,true)",[org]);
+   await reader(tx);
+  }
+ }
+ return states;
 }
 type Info=Awaited<ReturnType<typeof collect>>["info"];
 const metric=(n:number|null)=>n==null?"Veri yok":n.toLocaleString("tr-TR",{maximumFractionDigits:3});
@@ -88,6 +114,7 @@ export async function publicOrigin(request:Request,store:Store){
   if(hash!==row.digest)return page("Özet Uyuşmuyor",409);
   if(row.state==="revoked")return page("İptal Edildi",410);
   await marketScope(tx);await dealScope(tx);
+  await tx.query("select set_config('agromax.terra_org',$1,true)",[row.org_id]);
   const current=await collect(tx,row.org_id,row,id);
   return current.digest===hash?page("Kayıt Doğrulandı · Özet Eşleşti",200,current.info):page("Özet Uyuşmuyor",409);
  },true).catch(invalid);

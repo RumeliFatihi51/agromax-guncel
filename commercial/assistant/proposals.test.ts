@@ -54,9 +54,7 @@ test("assistant drafts never mutate records before confirmation, duplicate confi
         ),
       /yetkiniz/,
     );
-    await assert.rejects(
-      () =>
-        answerQuestion(
+    const local = await answerQuestion(
           store.db,
           ctx,
           {
@@ -68,9 +66,10 @@ test("assistant drafts never mutate records before confirmation, duplicate confi
           "fixture-key",
           undefined,
           false,
-        ),
-      /henüz etkinleştirilmedi/,
-    );
+        );
+    assert.equal(local.action,null);
+    assert.ok(Array.isArray(local.facts));
+    assert.doesNotMatch(String(local.introduction),/\d+ mm|\d+ m³/);
     const result = await calculate(store.db, ctx, {
       kind: "irrigation",
       fieldId: "fixture-field",

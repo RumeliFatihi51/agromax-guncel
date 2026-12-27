@@ -9,8 +9,8 @@
 .twin-deck p,.twin-example-cover p {color:#edf1dc;max-width:46ch}
 .twin-deck-actions,.twin-example-switch,.twin-copy,.twin-lab-controls {display:flex;flex-wrap:wrap;gap:8px}
 .twin-deck-actions button,.twin-example-switch button {display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 13px;border:1px solid #8da78c;border-radius:5px;background:#172f26;color:#f6f5e6;font:inherit;font-weight:700;cursor:pointer}
-.twin-deck-actions button[aria-pressed=true],.twin-example-switch button[aria-pressed=true] {background:#dbe8aa;color:#172f26}
-.twin-next {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:18px 22px;margin:16px 0;background:#e6ebd8;border-left:3px solid #627848;color:#233b2b}
+.twin-deck-actions button[aria-pressed=true],.twin-example-switch button[aria-pressed=true] {background:#dbe8aa;color:var(--os27-ink, #172f26)}
+.twin-next {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:18px 22px;margin:16px 0;background:var(--os27-teal-soft, #e6ebd8);border-left:3px solid #627848;color:var(--os27-ink, #233b2b)}
 .twin-next :is(h3,p) {margin:.3em 0}.twin-source {font-size:.84rem}
 .twin-gallery {display:grid;gap:14px;min-width:0}
 .twin-example-cover {position:relative;isolation:isolate;display:grid;align-items:end;min-height:clamp(325px,44vw,560px);overflow:hidden;border-radius:10px;background:#132d24}
@@ -19,11 +19,11 @@
 .twin-example-cover .twin-example-poster {position:absolute;inset:0;height:100%;max-height:none;z-index:-2}
 .twin-example-cover>div {padding:clamp(18px,4vw,48px)}
 .twin-example-cover button {margin-top:12px}
-.twin-lab {min-width:0;padding:clamp(15px,3vw,34px);background:#f6f4e8;border:1px solid #d5d9c5;border-radius:8px;color:#233b2b}
+.twin-lab {min-width:0;padding:clamp(15px,3vw,34px);background:var(--os27-surface-alt, #f6f4e8);border:1px solid var(--os27-line, #d5d9c5);border-radius:8px;color:var(--os27-ink, #233b2b)}
 .twin-lab h3 {font-size:clamp(1.5rem,3vw,2.5rem);margin:.25em 0;letter-spacing:-.04em}
 .twin-lab header p {max-width:60ch}
 .twin-lab-controls label,.twin-chart label {display:grid;gap:5px}
-.twin-lab-controls :is(input,select) {min-height:44px;padding:6px 10px;border:1px solid #98a688;border-radius:4px;background:#fffdf4;color:#233b2b}
+.twin-lab-controls :is(input,select) {min-height:44px;padding:6px 10px;border:1px solid #98a688;border-radius:4px;background:var(--os27-surface, #fffdf4);color:var(--os27-ink, #233b2b)}
 .twin-chart {margin:20px 0;padding:14px;background:#eef0df;border-radius:6px}
 .twin-chart figcaption {font-weight:800}.twin-chart figcaption small {display:block;letter-spacing:normal}
 .twin-chart svg {display:block;width:100%;max-height:245px}
@@ -51,9 +51,9 @@
 .twin-chart svg text,.water-compare-chart svg text {fill:#b9d0c2;font-size:11px}
 .px-workspace .water-compare-chart :is(h4,small,figcaption,p,label,span) {color:#edf4e6}
 .px-workspace :is(.water-compare-summary,.twin-lab,.scenario-comparison) table {font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%}
-.px-workspace :is(.water-compare-summary,.twin-lab,.scenario-comparison) thead {background:#dce7d6;color:#14382c}
-.px-workspace :is(.water-compare-summary,.twin-lab,.scenario-comparison) :is(td,th) {padding:11px 13px;border-bottom:1px solid #c9d8c3;text-align:left}
-.px-workspace :is(.water-compare-summary,.twin-lab) tbody tr:last-child {background:#e4ebda}
+.px-workspace :is(.water-compare-summary,.twin-lab,.scenario-comparison) thead {background:var(--os27-teal-soft, #dce7d6);color:var(--os27-ink, #14382c)}
+.px-workspace :is(.water-compare-summary,.twin-lab,.scenario-comparison) :is(td,th) {padding:11px 13px;border-bottom:1px solid var(--os27-line, #c9d8c3);text-align:left}
+.px-workspace :is(.water-compare-summary,.twin-lab) tbody tr:last-child {background:var(--os27-teal-soft, #e4ebda)}
 .access-portal {display:grid;grid-template-columns:1.5fr 1fr;gap:22px;padding:clamp(20px,4vw,58px);border-radius:9px;background:#17392f;color:#f8f5e6;margin-bottom:18px}
 .px-workspace .access-portal :is(h1,h2,a) {color:inherit}
 .access-portal h1 {font-size:clamp(2rem,5vw,4.5rem);letter-spacing:-.07em;margin:.3em 0}

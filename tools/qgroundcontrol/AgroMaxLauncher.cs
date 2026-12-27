@@ -59,7 +59,10 @@ internal static class AgroMaxLauncher
         info.RedirectStandardError = true;
         var tradeSettings = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "AGROMAX_TRADE_VERIFY_URL", "AGROMAX_TRADE_VERIFY_TOKEN", "AGROMAX_TRADE_REVIEWERS",
-            "AGROMAX_RESEND_API_KEY", "AGROMAX_MAIL_FROM"
+            "AGROMAX_RESEND_API_KEY", "AGROMAX_MAIL_FROM",
+            "AGROMAX_FILIZ_ENABLED", "AGROMAX_FILIZ_PROVIDER", "AGROMAX_FILIZ_MODEL",
+            "AGROMAX_TRADE_DOCUMENT_STORAGE", "AGROMAX_SUPABASE_BUCKET", "AGROMAX_SUPABASE_S3_ENDPOINT",
+            "AGROMAX_SUPABASE_S3_REGION", "AGROMAX_SUPABASE_S3_KEY_ID", "AGROMAX_SUPABASE_S3_SECRET"
         };
         var keys = new System.Collections.Generic.List<string>();
         foreach (string key in info.EnvironmentVariables.Keys)

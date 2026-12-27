@@ -16,7 +16,7 @@ const route=/^\/api\/v1\/clearing(?:\/(consent|fields|entries|reserve|booking|cl
 const reject=(msg:string,status=422)=>new DomainError("CLEARING",msg,status);
 const missing=()=>reject("Bu işletmede kaynak veya kayıt bulunamadı.",404);
 const response=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-const entrySelect=`select e.id,e.org_id as org,e.consent_version as version,e.state,e.region,e.resource_key as "resourceKey",
+const entrySelect=`select e.id,e.org_id as org,e.consent_version as version,e.state,e.availability_paused,e.region,e.resource_key as "resourceKey",
  e.data,f.body as parcel,c.allowed,c.version as current from field_learning.clearing_entries e
  join field_learning.clearing_consent c on c.org_id=e.org_id
  join farm_records f on (f.user_id,f.id)=(e.org_id,e.field_id)`;
@@ -33,7 +33,7 @@ function entry(r:Record<string,unknown>,active=true):Entry|null{
   const p=JSON.parse(String(r.parcel));
   const {data,parcel:_,state,allowed,current,...rest}=r;
   const e={...(data as object),...rest} as Entry;
-  return active&&(!allowed||state!=="open"||Number(current)!==Number(r.version)||p.deletedAt||p.demo||p.synthetic||
+  return active&&(!allowed||r.availability_paused||state!=="open"||Number(current)!==Number(r.version)||p.deletedAt||p.demo||p.synthetic||
     geometryHash(p.geometry)!==e.geometry)?null:e;
 }
 const viewEntry=(e:Entry)=>{const {point:_,org:__,resourceKey:___,...own}=e;return own;};
@@ -154,6 +154,8 @@ export async function clearingRoutes({path,method,context,options,body}:Workspac
         if(seat.state!=="pending"||!activeBooking(seat,now))throw reject("Rezervasyon süresi doldu.",409);
         const current=(await tx.query(entrySelect+" where e.id=any($1::text[])",[[seat.offer,seat.request]])).rows.map(r=>entry(r)).filter(Boolean);
         if(current.length!==2)throw reject("İlan, rıza veya parsel sınırı değişti.",409);
+        const offer=current.find(e=>e?.id===seat.offer);
+        if(offer?.asset)await checkFleet(tx,org,{...offer,from:seat.from,to:seat.to},now);
       }
 
       if(cmd.action==="cancel"&&seat.state==="confirmed"&&Date.parse(seat.from)<=now)

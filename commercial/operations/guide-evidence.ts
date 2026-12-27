@@ -5,6 +5,17 @@ import {compare} from "../agronomy/war";
 import {solvePhysics} from "../terrain/physics-model";
 import {visionTasks} from "../../shared/vision-tasks.js";
 
+// Cache only successful, digest-verified computations; bounded to avoid unbounded memory.
+const replayCache=new Map<string,unknown>();
+export function cached<T>(kind:string,manifest:unknown,expected:string,compute:()=>T,valid:(value:T)=>boolean):T{
+ const key=kind+":"+fingerprint(manifest)+":"+expected;
+ if(replayCache.has(key))return replayCache.get(key) as T;
+ const result=compute();
+ if(!valid(result))throw Error("Digest mismatch");
+ replayCache.set(key,result);
+ if(replayCache.size>24)replayCache.delete(replayCache.keys().next().value!);
+ return result;
+}
 export async function evidence(tx:SqlClient,keys:string[],terrain:any,growth:any,manager:boolean,weather:any){
  const one=async(sql:string,params=keys):Promise<any>=>(await tx.query(sql,params)).rows[0];
  const field=" where org_id=$1 and field_id=$2 and geometry=$3 ";
@@ -20,8 +31,7 @@ export async function evidence(tx:SqlClient,keys:string[],terrain:any,growth:any
  if(branch){
   try{
    const {s,q}=branch.manifest;
-   const r=compare(s,q);
-   if(r.digest!==branch.digest||r.resultDigest!==branch.result_digest)throw Error();
+   const r=cached("war",branch.manifest,branch.result_digest,()=>compare(s,q),v=>v.digest===branch.digest&&v.resultDigest===branch.result_digest);
    const a=r.base.summary,b=r.branch.summary;
    delta={currency:s.finance?.roi.currency,stress:b.stress-a.stress,volume:b.volume-a.volume,deficit:b.deficit-a.deficit,
     yield:a.yieldKg==null||b.yieldKg==null?null:b.yieldKg-a.yieldKg,
@@ -30,8 +40,7 @@ export async function evidence(tx:SqlClient,keys:string[],terrain:any,growth:any
  }
  if(terrain){
   try{
-   const r=solvePhysics(terrain.manifest);
-   if(fingerprint(r)!==terrain.result_digest)throw Error();
+   const r=cached("physics",terrain.manifest,terrain.result_digest,()=>solvePhysics(terrain.manifest),v=>fingerprint(v)===terrain.result_digest);
    physics={hours:terrain.manifest.input.hours,start:terrain.manifest.input.start,runs:r.runs.map(run=>({
     deep:run.total.deep,runoff:run.total.runoff,irrigation:run.total.irrigation,
     pooled:run.frames.at(-1)?.budget.surface,check:run.validation.at(-1)}))};
@@ -41,13 +50,13 @@ export async function evidence(tx:SqlClient,keys:string[],terrain:any,growth:any
  from sensor_readings r join sensor_devices d on d.id=r.device_id and d.organization_id=r.organization_id
  cross join lateral jsonb_each_text(r.values) v
  where r.organization_id=$1 and r.field_id=$2 and d.geometry_version=$3 and d.field_id=$2
- and r.measured_at between now()-interval '6 hours' and now() and r.event_id not like 'seed-%'
+ and r.measured_at between now()-interval '48 hours' and now() and r.event_id not like 'seed-%'
  and d.name !~* '^(demo|test|qa)[[:space:]·:_-]' order by v.key,r.measured_at desc,r.event_id,d.id`,keys)).rows;
  let local;
  if(weather){
   try{
-   const replay=projectRun(weather.manifest);
-   if(replay.kind!=="climate"||fingerprint(replay)!==weather.result_digest)throw Error();
+   const replay=cached("weather",weather.manifest,weather.result_digest,()=>projectRun(weather.manifest),v=>fingerprint(v)===weather.result_digest);
+   if(replay.kind!=="climate")throw Error();
    const wet=replay.frames.filter(f=>f.values.some(v=>v&&v.wetness!=null&&v.wetness>=.8));
    local={from:replay.frames[0]?.at,hours:replay.frames.length/4,wet:wet.length/4,first:wet[0]?.at,
     min:replay.minC,max:replay.peakC,synthetic:weather.manifest.synthetic,station:replay.stationUsed};
@@ -77,8 +86,8 @@ export function expand(d:any,sections:{lines:string[]}[]){
  const count=(a:any[],key:string)=>a.filter(x=>x.state===key).length;
  const sensorNames:Record<string,string>={soilMoistureVwc:"Kök çevresinde hacimsel nem (%)",soilEcDsM:"Toprak tuzluluğu (dS/m)",soilPh:"Toprak asitliği (pH)",airTemperatureC:"Hava (°C)",airHumidityPercent:"Bağıl nem (%)",rainMm:"Son yağış ölçümü (mm)"};
  for(const group of [[1,["soilMoistureVwc"]],[3,["airTemperatureC","airHumidityPercent","rainMm"]],[4,["soilPh","soilEcDsM"]]] as const){
-  const values=d.sensors.filter((v:any)=>(group[1] as readonly string[]).includes(v.key)).map((v:any)=>sensorNames[v.key]+" "+n(v.reading*(v.key==="soilMoistureVwc"?100:1))+" · "+new Date(v.at).toLocaleTimeString("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"}));
-  if(values.length)put(group[0],"Son altı saatteki son okumalar · "+values.join(" / ")+".");
+  const values=d.sensors.filter((v:any)=>(group[1] as readonly string[]).includes(v.key)).map((v:any)=>sensorNames[v.key]+" "+n(v.reading*(v.key==="soilMoistureVwc"?100:1))+" · "+new Date(v.at).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"}));
+  if(values.length)put(group[0],"Son 48 saatteki son okumalar · "+values.join(" / ")+".");
  }
  if(d.local){
   const c=d.local;

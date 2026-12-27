@@ -37,7 +37,7 @@
 .dc-summary-label { margin-left: auto; font-size: .82rem; color:#f3d49f; }
 .dc-emblem { display: grid; place-items: center; border-radius: 12px; width: 42px; height: 42px; background: #f1e6cb24; }
 .dc-emblem svg { color: #f3d49f; }
-.dc-verdict { padding: clamp(16px, 2.3vw, 29px); border-left: 3px solid #638260; background: linear-gradient(115deg,#dce9d4,#edf1df); color:#1e3b29; }
+.dc-verdict { padding: clamp(16px, 2.3vw, 29px); border-left: 3px solid #638260; background: linear-gradient(115deg,#dce9d4,#edf1df); color:var(--os27-ink, #1e3b29); }
 .dc-verdict[data-state=needs_review],.dc-verdict[data-state=needs_data] { border-left-color: #aa7236; background: linear-gradient(115deg,#f3e3c6,#f7eddb); color:#493418; }
 .dc-verdict h3 { font-size: clamp(1.27rem, 2vw, 2rem); letter-spacing: -.035em; }
 .dc-priorities article,.dc-outlook article { border-radius: 16px; background: color-mix(in srgb,var(--panel,#f8f5e9) 90%,#76a271); }

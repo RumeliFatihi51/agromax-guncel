@@ -48,7 +48,7 @@
   box-shadow: 0 5px 25px #0c261b40;
   backdrop-filter: blur(16px);
   border-radius: 11px;
-  color: #83966c;
+  color: var(--os27-muted, #83966c);
 }
 .map-place-search input:not([type="checkbox"]) {
   margin: 0;
@@ -57,7 +57,7 @@
   flex: 1;
   border: 0;
   background: transparent;
-  color: #465e34;
+  color: var(--os27-ink, #465e34);
   font-size: 11px;
   border-radius: 0;
   width: auto;
@@ -68,7 +68,7 @@
 }
 .place-search-submit {
   background: #e1efb4;
-  color: #587333;
+  color: var(--os27-muted, #587333);
   padding: 9px 10px;
   border-radius: 7px;
   gap: 4px;
@@ -88,7 +88,7 @@
   overflow: hidden;
   margin-top: 7px;
   background: #fbfff5fa;
-  border: 1px solid #eff5e2;
+  border: 1px solid var(--os27-line, #eff5e2);
   border-radius: 12px;
   box-shadow: 0 10px 30px #0c261b40;
   max-height: 360px;
@@ -110,13 +110,13 @@
   text-align: left;
   gap: 10px;
   padding: 12px 13px;
-  border-bottom: 1px solid #e9efdd;
-  color: #7f9462;
+  border-bottom: 1px solid var(--os27-line, #e9efdd);
+  color: var(--os27-muted, #7f9462);
   justify-content: flex-start;
 }
 .place-search-dropdown > button:hover,
 .place-search-dropdown > button.active {
-  background: #eaf2d6;
+  background: var(--os27-teal-soft, #eaf2d6);
 }
 .place-search-dropdown > button > span {
   display: grid;
@@ -124,7 +124,7 @@
   flex-shrink: 0;
   width: 30px;
   height: 30px;
-  background: #edf4de;
+  background: var(--os27-surface-alt, #edf4de);
   border-radius: 9px;
   color: #a1b77c;
 }
@@ -135,7 +135,7 @@
 .place-search-dropdown strong {
   display: block;
   font-size: 11px;
-  color: #60774a;
+  color: var(--os27-muted, #60774a);
   font-weight: 600;
 }
 .place-search-dropdown small {

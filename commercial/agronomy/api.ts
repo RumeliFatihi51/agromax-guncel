@@ -1,3 +1,4 @@
+import {readInsights} from "../operations/insight-read";
 import {z} from "zod";
 import type {WorkspaceRequest} from "../core/api";
 import {DomainError} from "../core/errors";
@@ -85,7 +86,7 @@ export async function agronomyRoutes({path,method,body,context,options}:Workspac
     if(!id&&!write){
       const archive=(await tx.query(`select ${columns} from field_learning.agronomy_runs
         where org_id=$1 and field_id=$2 and ($3::text is null or kind=$3) order by created_at desc,id desc limit 20`,[org,field,kind??null])).rows;
-      return reply({geometry,archive,canRun:!context.actor.guest&&context.role!=="viewer"&&
+      return reply({advisories:await readInsights(tx,org,field,geometry,["vision","soil-twin"]),geometry,archive,canRun:!context.actor.guest&&context.role!=="viewer"&&
         (context.actor.emailVerified||local&&parcel.demo===true),sample:!!parcel.demo,...await sources(tx,org,field,geometry)});
     }
     if(id){

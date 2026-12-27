@@ -1,5 +1,5 @@
-.architect-analysis-shortcuts{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;padding:5px;margin:0 0 10px;border:1px solid #abc4ad;border-radius:12px;background:#e7eee2}
-.architect-analysis-shortcuts button{display:flex;align-items:center;gap:7px;white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:8px;color:#284a3e;font:inherit;font-size:.84rem;font-weight:720;min-height:39px;padding:7px 11px;cursor:pointer}
+.architect-analysis-shortcuts{display:flex;gap:6px;overflow:auto;scrollbar-width:thin;padding:5px;margin:0 0 10px;border:1px solid var(--os27-line, #abc4ad);border-radius:12px;background:var(--os27-surface-alt, #e7eee2)}
+.architect-analysis-shortcuts button{display:flex;align-items:center;gap:7px;white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--os27-ink, #284a3e);font:inherit;font-size:.84rem;font-weight:720;min-height:39px;padding:7px 11px;cursor:pointer}
 .architect-analysis-shortcuts button[aria-pressed=true],.architect-analysis-shortcuts button:hover{background:#234b3c;color:#f2fae9}
 .architect-analysis-shortcuts button:focus-visible{outline:2px solid #577c6d;outline-offset:-2px}
 .architect-extended{padding-top:5px}
@@ -13,7 +13,7 @@
 .architect-sample-tag{position:absolute;z-index:8;top:147px;left:81px;margin:0;padding:5px 8px;background:#1a3128;color:#ffe7b5;border:1px solid #ffe7b56b;border-radius:7px;font-size:11px;font-weight:650;pointer-events:none}
 .architect-dimension{right:15px;top:63px;border-radius:8px;width:38px;height:31px;font-size:11px;font-weight:800;cursor:pointer}
 .architect-draw{left:50%;transform:translateX(-50%);bottom:197px;border-radius:11px;max-width:calc(100% - 115px);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;font-size:11px}
-.architect-draw button,.architect-cloud button{border:1px solid #b7cbb690;border-radius:7px;padding:6px 9px;background:#d4e9b8;color:#18332a;font:inherit;font-weight:700}
+.architect-draw button,.architect-cloud button{border:1px solid #b7cbb690;border-radius:7px;padding:6px 9px;background:var(--os27-teal-soft, #d4e9b8);color:var(--os27-ink, #18332a);font:inherit;font-weight:700}
 .architect-draw button:disabled{opacity:.55}
 .scene-live .field-studio-drawer[data-panel=measure],.scene-live .field-studio-drawer[data-panel=discovery],.scene-live .field-studio-drawer[data-panel=water],
 .scene-live .field-studio-drawer[data-panel=topography],.scene-live .field-studio-drawer[data-panel=change]{width:310px}

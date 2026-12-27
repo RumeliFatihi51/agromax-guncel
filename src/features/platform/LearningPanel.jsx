@@ -135,6 +135,15 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
     try { setExperiment(await api("v1/field-learning/experiments")); }
     catch(error) { setExperiment({error:error.message}); }
   }
+  const indexCards=result&&<div className="learning-indices">{Object.entries(result.indices).map(([name,index])=><article key={name} data-index={name}>
+       <div className="learning-spectral-track" role="img" aria-label={name+" indeks aralığı: -1 ile 1"}><div className="learning-spectral-axis"><span>−1</span><span>0</span><span>1</span></div>
+         <div className="learning-spectral-bar">{Number.isFinite(index.latest?.mean)&&<i style={{left:((Math.max(-1,Math.min(1,index.latest.mean))+1)*50)+"%"}} title={fmt(index.latest.mean)}/>}</div></div>
+        <h4>{name} <span>{fmt(index.latest?.mean)}</span></h4>
+        <p>{index.latest?.day ?? "Geçerli gözlem yok"} · {index.coverage !== null ? "%" + fmt(index.coverage*100) + " kapsama" : "Kapsama bilinmiyor"}</p>
+        <dl><div><dt>14 güne ölçeklenen eğilim</dt><dd>{fmt(index.recentChange)}</dd></div>
+          <div><dt>Benzer sezonlardan fark</dt><dd>{fmt(index.reference?.deviation)}{index.reference && " · " + index.reference.seasons.length + " sezon"}</dd></div></dl>
+        {index.forecast.some(row=>row.estimate!==null) && <p>{index.latest.day} gözleminden deneysel öngörü · {index.forecast.filter(row=>row.estimate!==null).map(row=>row.horizon + " gün " + fmt(row.estimate)).join(" · ")}</p>}
+      </article>)}</div>;
   return <section id="field-learning-panel" className="field-learning-panel" aria-label="Öğrenen Tarla Zekâsı">
     {data?.environment?.cube&&<aside className="environment-inline-evidence">
       <strong>Veri Birleştirme Küpü · karar kanıtı</strong>
@@ -149,6 +158,14 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
       {canWrite && !past && <button type="button" disabled={busy || !data?.enabled} onClick={()=>submit("assess",{})}><RotateCw size={16}/> Yeniden değerlendir</button>}
       {past && <button type="button" onClick={()=>setPast(null)}>Güncel değerlendirmeye dön</button>}
     </header>
+    {standalone&&<div className="calibration-bench">
+      <div className="calibration-ladder" aria-label="Kalibrasyon iş akışı">
+        <div><strong>Uydu gözlemi</strong><span>{result?.indices.NDVI.latest?.day??"Geçerli ölçüm bekleniyor"}</span></div>
+        <div><strong>Fizik referansı</strong><span>FAO-56 · Kök bölgesi su dengesi</span></div>
+        <div><strong>Yerel aday</strong><span>{result?.candidate?ratings[result.candidate.assessment]:"Aday değerlendirmesi bekleniyor"}</span></div>
+      </div>
+      {result&&indexCards}
+    </div>}
     {failure && <p role="alert">{failure}</p>}
     {data?.interrupted && !past && <p role="status">Son otomatik kontrol yarıda kaldı. Kayıtlı değerlendirme korunuyor ve işçi yeniden deneyecek.</p>}
     {!data && !failure && <p role="status">Değerlendirme geçmişi alınıyor…</p>}
@@ -177,15 +194,9 @@ export default function LearningPanel({ fieldId, geometry, canWrite, onNavigate,
       } : undefined}/>}
     {!past && data?.audits?.map(audit=><TrialAuditForm key={audit.id} {...{fieldId,audit,canWrite}} onRefresh={()=>setRefresh(n=>n+1)}/>)}
     {result && <>
+      {!standalone&&indexCards}
       <p className="learning-meta">{result.synthetic ? "Sentetik eğitim verisi · " : ""}{run.geometry !== data.currentGeometry ? "Önceki parsel sınırı · " : ""}
         {run.day ?? run.manifest?.day} · {result.method} {data.lastChecked && !past ? "· Son kontrol " + new Date(data.lastChecked).toLocaleString("tr-TR") : ""}</p>
-      <div className="learning-indices">{Object.entries(result.indices).map(([name,index])=><article key={name}>
-        <h4>{name} <span>{fmt(index.latest?.mean)}</span></h4>
-        <p>{index.latest?.day ?? "Geçerli gözlem yok"} · {index.coverage !== null ? "%" + fmt(index.coverage*100) + " kapsama" : "Kapsama bilinmiyor"}</p>
-        <dl><div><dt>14 güne ölçeklenen eğilim</dt><dd>{fmt(index.recentChange)}</dd></div>
-          <div><dt>Benzer sezonlardan fark</dt><dd>{fmt(index.reference?.deviation)}{index.reference && " · " + index.reference.seasons.length + " sezon"}</dd></div></dl>
-        {index.forecast.some(row=>row.estimate!==null) && <p>{index.latest.day} gözleminden deneysel öngörü · {index.forecast.filter(row=>row.estimate!==null).map(row=>row.horizon + " gün " + fmt(row.estimate)).join(" · ")}</p>}
-      </article>)}</div>
       <details><summary><Compass size={17}/> Kanıtları ve sınırları incele</summary>
         <ul>{result.hypotheses.map(item=><li key={item.code}><strong>{hypothesisTitles[item.code]}</strong> · {hypothesisStates[item.state]}</li>)}</ul>
         <p>NDMI, kök bölgesi neminin doğrudan ölçümü değildir. Bu değerlendirme parsel ortalamasını kullanır.</p>

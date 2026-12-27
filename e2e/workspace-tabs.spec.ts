@@ -11,10 +11,10 @@ const categories = [
   { name:"Dijital İkiz", tabs:[
     { name:"Sezon Simülatörü", route:"season-finance", screen:".season-finance" },
     { name:"Ekonomi ve MRV", route:"impact", screen:".work-center-tabs" },
+    { name:"Canlı Sensörler", route:"sensors", screen:".sensor-overview" },
   ] },
   { name:"Saha", tabs:[
     { name:"Reçete ve Operasyonlar", route:"application-center", screen:".application-desk" },
-    { name:"Canlı Sensörler", route:"sensors", screen:".sensor-overview" },
     { name:"Canlı Keşif", route:"live-scout", screen:".live-scout" },
     { name:"İnternetsiz Saha", route:"access", screen:"[aria-label='İnternetsiz Saha paketi']" },
   ] },
@@ -34,13 +34,15 @@ test("dedicated workspaces open from their category tabs and keep the selected p
   const secondary=page.getByRole("navigation",{name:"Bölüm sekmeleri"});
   for(const category of categories){
     const group=primary.getByRole("button",{name:category.name,exact:true});
+    if(info.project.name==="mobile") await page.locator(".agromax-primary-menu").click();
     await group.click();
     for(const item of category.tabs){
       const tab=secondary.getByRole("button",{name:item.name,exact:true});
+      if(info.project.name==="mobile") await page.locator(".agromax-section-menu").click();
       await tab.click();
       await expect(page).toHaveURL(new RegExp("#"+item.route+"[?]field="+field));
-      await expect(group).toHaveAttribute("aria-current","page");
-      await expect(tab).toHaveAttribute("aria-current","page");
+      await expect(page.locator(".season-home-nav button").filter({hasText:category.name}).first()).toHaveAttribute("aria-current","page");
+      await expect(page.locator(".agromax-subnav button").filter({hasText:item.name}).first()).toHaveAttribute("aria-current","page");
       await expect(page.locator(item.screen).first()).toBeVisible();
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
     }

@@ -5,8 +5,8 @@
   overflow: hidden;
   border: 1px solid var(--farm-border);
   border-radius: 1.25rem;
-  background: #f5f8f4;
-  color: #20372b;
+  background: var(--os27-surface, #f5f8f4);
+  color: var(--os27-ink, #20372b);
   min-width: 0;
 }
 .farm-plan h1, .farm-plan h2, .farm-plan h3, .farm-plan h4, .farm-plan p { margin: 0; color: inherit; }
@@ -43,7 +43,7 @@ html.agromax-ui .studio-shell .farm-plan-hero button.farm-plan-back { color: #dc
 }
 .farm-plan-nav { padding: .65rem clamp(1rem,3vw,2rem); border-bottom: 1px solid var(--farm-border); }
 .farm-plan .farm-plan-nav button { width: auto; padding: .38rem .6rem; }
-.farm-plan-nav [aria-current] { color: #183c2b; text-decoration: underline; text-underline-offset: .4em; }
+.farm-plan-nav [aria-current] { color: var(--os27-ink, #183c2b); text-decoration: underline; text-underline-offset: .4em; }
 .farm-plan-content { padding: clamp(.8rem,2.8vw,2rem); }
 .farm-plan-content, .farm-plan-form, .farm-plan-report, .farm-plan-library { display: grid; gap: 1rem; min-width: 0; }
 .farm-plan-section-header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .5rem 1rem; }
@@ -75,7 +75,7 @@ html.agromax-ui .studio-shell .farm-plan-hero button.farm-plan-back { color: #dc
 .farm-plan-roles .farm-plan-inputs, .farm-plan-detail[open] > :not(summary) { margin-top: .65rem; }
 .farm-plan-library article { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .farm-plan-library article > div { flex: 1; }
-.farm-plan-chip { display: inline-flex; align-items: center; padding: .27rem .55rem; background: #e4eee2; border-radius: .8rem; font-size: .82rem; }
+.farm-plan-chip { display: inline-flex; align-items: center; padding: .27rem .55rem; background: var(--os27-surface-alt, #e4eee2); border-radius: .8rem; font-size: .82rem; }
 .farm-plan-alert { padding: .7rem .9rem; background: #f4edda; color: #513f25; border-radius: .55rem; }
 .farm-plan-alert .farm-plan-actions { margin-top: .5rem; }
 .farm-plan-blockers { list-style: none; padding: 0; margin: 0; display: grid; gap: .3rem; }
@@ -85,14 +85,14 @@ html.agromax-ui .studio-shell .farm-plan-hero button.farm-plan-back { color: #dc
 .farm-plan-metrics article > svg { color: #3f795c; margin-bottom: .2rem; }
 .farm-plan-metrics article > strong { font-size: clamp(1.25rem,2.5vw,2rem); font-variant-numeric: tabular-nums; }
 .farm-plan .farm-plan-choice { display: grid; justify-items: start; gap: .25rem; text-align: start; padding: .7rem; border: 1px solid var(--farm-border); border-radius: .65rem; background: var(--farm-surface); color: inherit; }
-.farm-plan-choice[aria-pressed="true"] { border-color: #37744f; background: #e6f0e5; }
+.farm-plan-choice[aria-pressed="true"] { border-color: #37744f; background: var(--os27-surface-alt, #e6f0e5); }
 .farm-water-chart { display: grid; gap: .55rem; }
 .farm-water-row { display: grid; grid-template-columns: 7rem minmax(1rem,1fr) 6rem; align-items: center; gap: .5rem; font-size: .83rem; }
 .farm-water-track { background: #e8ede5; height: .65rem; position: relative; border-radius: .35rem; }
 .farm-water-track i { position: absolute; height: 100%; border-radius: inherit; background: #4b875e; }
 .farm-water-track i[data-exceeded="true"] { background: #a06435; }
 .farm-water-track > span { position: absolute; top: -.15rem; bottom: -.15rem; width: 2px; background: #173b2b; }
-.farm-plan-detail { padding: .75rem; border: 1px solid var(--farm-border); border-radius: .65rem; background: #edf3ed; }
+.farm-plan-detail { padding: .75rem; border: 1px solid var(--farm-border); border-radius: .65rem; background: var(--os27-surface-alt, #edf3ed); }
 .farm-plan-detail summary svg { vertical-align: middle; margin-inline-end: .35rem; }
 .farm-plan-grid-table article > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; }
 .farm-plan-grid-table article > div span { color: var(--farm-muted); font-size: .8rem; }

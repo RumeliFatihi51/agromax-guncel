@@ -1,0 +1,9 @@
+.ag-file-intake { position:relative; display:grid!important; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:12px!important; min-inline-size:0; padding:16px!important; background:linear-gradient(135deg,#f2f8f4,#fff)!important; border:1px dashed #91b8a7; border-radius:13px; cursor:pointer; }
+.ag-file-intake[data-drag=true],.ag-file-intake:focus-within { outline:2px solid #0f6b58; outline-offset:2px; background:#e6f3ef!important; }
+.ag-file-intake[data-file=true] { border-style:solid; }
+.ag-file-intake input[type=file] {position:absolute!important;inset:0!important;margin:0!important;width:100%!important;height:100%!important;opacity:0;cursor:pointer;}
+.ag-file-icon {display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#deeee5;color:#176452}
+.ag-file-copy {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;color:#203d35}
+.ag-file-copy strong{font-size:14px}.ag-file-copy span,.ag-file-copy small{font-size:12px;color:#506760}
+.ag-file-action {display:inline-flex;align-items:center;gap:5px;font-weight:650;color:#0a5747;font-size:12px;white-space:nowrap}
+@media(max-width:450px){.ag-file-intake{grid-template-columns:38px minmax(0,1fr)!important;padding:12px!important}.ag-file-icon{width:38px;height:38px}.ag-file-action{grid-column:2}}

@@ -1,3 +1,4 @@
+import {collectInsights} from "../operations/ai-insights";
 import {latestSoilPlan} from "../agronomy/api";
 import {soilMethod} from "../agronomy/soil";
 import {latestEnvironment} from "../microclimate/store";
@@ -42,11 +43,12 @@ export const filizScreen = z.enum([
   "architect", "field-studio", "intelligence", "evidence", "twin", "scenarios", "economics",
   "finance", "tasks", "operations", "prescriptions", "flight", "drone-control", "drones",
   "reports", "mrv", "assistant", "plant-studio", "settings", "integrations", "access", "contradictions", "investigation",
-  "platform", "terra-brain", "notifications", "earth-network", "vision", "sensors", "calibration", "impact", "application-center", "cooperative", "regional-intelligence", "physics-twin", "microclimate", "data-cube", "growth-twin", "soil-twin",
+  "platform", "terra-brain", "notifications", "earth-network", "vision", "sensors", "calibration", "impact", "application-center", "cooperative", "regional-intelligence", "physics-twin", "microclimate", "data-cube", "growth-twin", "soil-twin", "station-mesh", "fleet", "clearing", "solar", "war-room", "health-watch", "origins", "macro", "trade", "active-ai", "season-finance",
 ]);
 
 export const screenContext = z.object({
   screen: filizScreen,
+  lifecycleDigest:z.string().regex(/^[0-9a-f]{64}$/).optional(),
   physics: z.object({id:identifier,cell:z.number().int().min(0).max(899),hour:z.number().int().min(0).max(72)}).strict().optional(),
   farmOperation: identifier.optional(),
   farmPortfolio: identifier.optional(),
@@ -690,6 +692,49 @@ export async function inspectContext(
       findings.unshift({code:"regional-water-stress",title:t("Bölgesel su stresi","Regional water stress"),detail,
         fact:calculation("regional-water-stress",detail,"regional-cohort:"+regional.alert.week,null,regionalMethod),
         link:link("regional-intelligence")});
+    }
+  }
+  if(store&&field.geometry){
+    const manager=["owner","manager"].includes(ctx.role);
+    const insights=await scoped(store,org,async tx=>{
+      const current=await collectInsights(tx,[org,fieldId,geometry],manager);
+      const saved=(await tx.query("select module,severity,summary,metrics,source_digest,updated_at from field_learning.ai_insights where org_id=$1 and field_id=$2 and geometry=$3 order by severity desc,module",[org,fieldId,geometry])).rows;
+      return {current,saved};
+    });
+    for(const item of insights.current){
+      const detail=item.summary+" "+JSON.stringify(item.metrics);
+      findings.push({code:"module-"+item.module,title:item.module,detail,fact:calculation("module-"+item.module,detail,"module:"+item.module,null)});
+    }
+    for(const row of insights.saved){
+      // Commercial summaries are visible only to managers.
+      if((!manager&&["trade","origins","macro","clearing"].includes(String(row.module)))||insights.current.some(i=>i.module===row.module))continue;
+      const detail=String(row.summary)+" "+JSON.stringify(row.metrics);
+      findings.push({code:"insight-"+row.module,title:String(row.module),detail,fact:calculation("insight-"+row.module,detail,"ai-insights:"+row.source_digest,new Date(String(row.updated_at)).toISOString())});
+    }
+  }
+  if(store&&field.geometry){
+    const rows=await scoped(store,org,async tx=>{
+      const base=(await tx.query(`select distinct on(module) module,phase,result,created_at
+       from field_learning.module_ai_cache where org_id=$1 and ((scope_id=$2 and geometry=$3 and scope_kind='field') or ($4::boolean and scope_kind='organization'))
+       order by module,created_at desc,state_hash`,[org,fieldId,geometry,["owner","manager"].includes(ctx.role)])).rows;
+      if(!selection.lifecycleDigest)return base;
+      const exact=(await tx.query("select module,phase,result,created_at from field_learning.module_ai_cache where org_id=$1 and ((scope_id=$2 and geometry=$3 and scope_kind='field') or ($4::boolean and scope_kind='organization')) and result->>'digest'=$5 order by created_at desc limit 1",[org,fieldId,geometry,["owner","manager"].includes(ctx.role),selection.lifecycleDigest])).rows[0];
+      if(!exact)throw new DomainError("LIFECYCLE_SOURCE_CHANGED","Seçilen AI çıkarımı bu parsel sınırında bulunamadı.",409);
+      return [exact,...base.filter(row=>row.module!==exact.module)];
+    });
+    for(const row of rows){
+      const r=row.result as any;
+      const detail=t("Arşivlenmiş aşama çıkarımı; kaynak değişmiş olabilir. ","Archived lifecycle analysis; sources may have changed. ")+JSON.stringify({phase:r.phase,mode:r.mode,evidenceTier:r.evidenceTier,band:r.band,reasoningChain:r.reasoningChain,forwardImpacts:r.forwardImpacts,missingData:r.missingData,models:r.models});
+      const finding={code:"lifecycle-"+row.module,title:t("AI yaşam döngüsü","AI lifecycle")+" · "+row.module,detail,
+        fact:calculation("lifecycle-"+row.module,detail,"lifecycle:"+r.digest,new Date(String(row.created_at)).toISOString())};
+      if(selection.lifecycleDigest===r.digest)findings.unshift(finding);else findings.push(finding);
+    }
+  }
+  if(store&&field.geometry){
+    const models=await scoped(store,org,async tx=>(await tx.query("select module,family,version,status,evidence_tier,train_count,holdout_count,error,baseline_error from field_learning.ml_model_registry where org_id=$1 and status='active' order by module,family",[org])).rows);
+    if(models.length){
+      const detail=t("İşletmenin onaylı yerel model sürümleri (geçmiş bağımsız sınama). ","Approved local model versions with historical holdout evaluation. ")+JSON.stringify(models);
+      findings.push({code:"lifecycle-models",title:t("Yerel ML sürümleri","Local ML versions"),detail,fact:calculation("lifecycle-models",detail,"ml-model-registry",null)});
     }
   }
   return { field: { id: field.id, name: field.name, sample: !!field.demo }, selection, findings };

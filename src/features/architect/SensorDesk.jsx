@@ -1,3 +1,4 @@
+import {Sparkline} from "../../components/ui/BodyVisuals";
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { translate } from "../../i18n/locale";
@@ -27,6 +28,7 @@ function SensorHistory({variables,readings,devices}) {
       const latest=filtered.find(row=>Number.isFinite(row.values[key]));
       return <article key={key}><small>{translate(title)}</small>
         <strong>{latest?Number((latest.values[key]*multiplier).toFixed(2))+" "+unit:"—"}</strong>
+        {latest&&<Sparkline label={translate(title)} format={v=>v.toLocaleString("tr-TR",{maximumFractionDigits:2})+" "+unit} values={filtered.filter(row=>row.deviceId===latest.deviceId).slice().sort((a,b)=>a.measuredAt.localeCompare(b.measuredAt)).map(row=>Number.isFinite(row.values[key])?row.values[key]*multiplier:null)}/>}
         {latest&&<small>{new Date(latest.measuredAt).toLocaleString()}</small>}</article>;
     })}</div>
     <div className="vision-controls">

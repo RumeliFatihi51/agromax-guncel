@@ -27,7 +27,7 @@ test("menus, operation CRUD, sourced guide, confirmed tasks and private PDF down
     `TEST WORKSPACE ${info.project.name}`,
   );
   await account.getByRole("button", { name: "Hesabı kapat" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await page.screenshot({
     path: info.outputPath(`overview.png`),
     fullPage: true,
@@ -442,7 +442,7 @@ test("every workspace menu, responsive screen and record workflow is usable", as
   await navigate(page, "Genel bakış");
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 950 });
-    await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth + 2,

@@ -1,3 +1,4 @@
+import type {RiskPacket} from "./field-risk";
 import { z } from "zod";
 import { fingerprint } from "../terra-brain/kernel";
 import { balanceInput,simulateRootZone } from "../simulation/water-balance";
@@ -32,6 +33,7 @@ export type SeasonManifest={
   rainfall:{id:string;digest:string;source:string;method:string;days:{date:string;mm:number}[]} | null;
   matches:Match[];
   historyLimited:boolean;
+  riskSignals?:RiskPacket;
 };
 
 const rounded=(value:number)=>Number(value.toFixed(6));
@@ -169,7 +171,11 @@ export function simulateSeason(manifest:SeasonManifest,observeYield?:(strategy:n
     b.p50-a.p50||a.medianWaterM3-b.medianWaterM3||a.index-b.index)[0]?.index??null;
   const verifiedDays=new Set(manifest.matches.map(row=>row.date)).size;
   const coveragePoints={sources:20,rainfall:manifest.rainfall?40:0,rootProfiles:Math.min(40,5*verifiedDays)};
-  return {method:seasonFinanceMethod,count,bins,strategies,robust,climate:{
+  const riskReview=manifest.riskSignals?{...manifest.riskSignals,strategies:strategies.map(row=>({index:row.index,
+    // Keep the simulated distribution and its original score intact. The separate review index is a transparent max of independent evidence and simulated risk.
+    originalScore:row.risk.score,reviewScore:manifest.riskSignals!.yieldDownside===null?row.risk.score:Math.max(row.risk.score,Math.round(100*manifest.riskSignals!.yieldDownside!))
+  }))}:undefined;
+  return {method:seasonFinanceMethod,count,bins,strategies,robust,...(riskReview?{riskReview}:{}),climate:{
     rainIndex:{kind:"modeled_effective_rainfall",period:q.critical,thresholdMm:q.cutoffRainMm,
       referenceMm:rounded(referenceRain),referenceFlag:referenceRain<=q.cutoffRainMm,
       observed:manifest.rainfall?{source:manifest.rainfall.id,mm:rounded(sum(manifest.rainfall.days.map(day=>day.mm))),

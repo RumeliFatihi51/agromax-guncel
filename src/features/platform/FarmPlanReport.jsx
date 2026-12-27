@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { ArrowDownToLine, ArrowUpRight, CalendarDays, Droplets, Landmark, ListChecks } from "lucide-react";
 import { strategyLabel } from "./FarmPlanComposer";
 
@@ -42,7 +43,7 @@ function exportPlan(plan) {
 }
 export function farmFormat(tr) {
   const simple=new Intl.NumberFormat(tr?"tr-TR":"en-GB",{maximumFractionDigits:3});
-  const currency=new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"currency",currency:"TRY"});
+  const currency=currencyFormatter(tr?"tr-TR":"en-GB", {currency:"TRY"});
   return {
     water:value=>value==null?"—":simple.format(value/1000)+" m³",
     cash:value=>value==null?"—":currency.format(value/100),

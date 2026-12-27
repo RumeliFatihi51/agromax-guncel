@@ -1,5 +1,5 @@
 .health-watch .barrier-editor {
-  border-color: #c5dbd8;
+  border-color: var(--os27-line, #c5dbd8);
   padding: clamp(14px, 2.3vw, 30px);
 }
 .barrier-editor > header { margin-bottom: 16px; }
@@ -13,12 +13,12 @@
 .barrier-map .leaflet-container { border-radius: 15px; cursor: crosshair; }
 .barrier-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .barrier-tools button:disabled, .barrier-form button:disabled { opacity: .55; cursor: default; }
-.barrier-form { display: grid; align-content: start; gap: 12px; background: #f4f9f8; border-radius: 15px; padding: 16px; }
+.barrier-form { display: grid; align-content: start; gap: 12px; background: var(--os27-surface, #f4f9f8); border-radius: 15px; padding: 16px; }
 .barrier-form h3, .barrier-form p, .barrier-form label { margin: 0; }
 .barrier-form label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
 .barrier-form textarea {
-  width: 100%; resize: vertical; border: 1px solid #c9dcdb; border-radius: 12px;
-  background: white; padding: 10px; color: #12464b; font: inherit;
+  width: 100%; resize: vertical; border: 1px solid var(--os27-line, #c9dcdb); border-radius: 12px;
+  background: white; padding: 10px; color: var(--os27-ink, #12464b); font: inherit;
 }
 .barrier-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .health-watch .barrier-error {

@@ -1,3 +1,4 @@
+import {readInsights} from "../operations/insight-read";
 import {z} from "zod";
 import type {WorkspaceRequest} from "../core/api";
 import {DomainError} from "../core/errors";
@@ -114,7 +115,8 @@ export async function stationRoutes({path,method,context,options,body}:Workspace
       order by created_at desc limit 40`,[...params,version])).rows;
     const [sync]=(await tx.query(`select count(*)::int count,max(synced_at) as latest from field_learning.scout_entries
       where org_id=$1 and field_id=$2`,params)).rows;
-    return reply({geometry:version,bounds,stations,assets,plans,sync,template:example(bounds),routes:network(example(bounds)),canConfigure:context.role==="owner"||context.role==="manager",
+    const frostTasks=(await tx.query("select id,state,data,proposal_id,updated_at from field_learning.automation_actions where org_id=$1 and field_id=$2 and geometry=$3 and kind='frost_scout' order by updated_at desc limit 20",[...params,version])).rows;
+    return reply({frostTasks,advisories:await readInsights(tx,org,field,version,["microclimate","fleet"]),geometry:version,bounds,stations,assets,plans,sync,template:example(bounds),routes:network(example(bounds)),canConfigure:context.role==="owner"||context.role==="manager",
       canRehearse:context.role!=="viewer",simulationOnly:true});
   },!write);
 }

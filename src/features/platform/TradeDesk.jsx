@@ -1,6 +1,6 @@
 import {useEffect,useState} from "react";
 import {ArrowUpRight, BadgeCheck, Building2, FileClock, Landmark, LockKeyhole, ShieldCheck} from "lucide-react";
-import {api} from "../../api";
+import {api,apiBinary} from "../../api";
 import TradeMarket from "./TradeMarket";
 import TradeSettlement from "./TradeSettlement";
 import {PassportSummary,regionNames,t} from "./TradePassportView";
@@ -273,7 +273,11 @@ function base64(file){
 const commodityField=()=> <Field label={t("Ürün","Commodity")} name="commodity">{commodities.map(k=>option(k))}</Field>;
 const currencyField=()=> <Field label={t("Para birimi","Currency")} name="currency">{["TRY","EUR","USD"].map(k=>option(k))}</Field>;
 function Moderation({panel,handle,busy,read,setPanel}){
-  const [mode,setMode]=useState("blacklist");
+  const [mode,setMode]=useState("blacklist"),[fileError,setFileError]=useState("");
+  async function downloadReview(row){
+    setFileError("");
+    try{const blob=await apiBinary("v1/trade/moderation?"+new URLSearchParams({ocr:row.id,org:row.org}));const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="agromax-review."+(row.media_kind==="application/pdf"?"pdf":row.media_kind==="image/png"?"png":"jpg");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setFileError(e.message);}
+  }
   const run=(p,make)=>handle(p,make,()=>read("moderation",setPanel));
   const make=f=>{
     const common={action:mode,code:val(f,"code")};
@@ -292,11 +296,15 @@ function Moderation({panel,handle,busy,read,setPanel}){
       </div>}
       {panel.queue.map(row=><ActionForm key={row.id} run={run} path="moderation"
         make={f=>({action:"admission",id:row.id,state:val(f,"state"),code:val(f,"code")})}>
-        {row.assessment&&<p style={{overflowWrap:"anywhere"}}>Risk {row.assessment.score}/100 · {row.assessment.score>=90?"Gizlendi":"İnceleme"} · {row.assessment.reasons.join(", ")} · {row.assessment.text}</p>}
+        {row.assessment&&<p style={{overflowWrap:"anywhere"}}>Risk {row.assessment.score}/100 · {row.assessment.score>=90?"Gizlendi":"İnceleme"} · {row.assessment.reasons.join(", ")} · {row.assessment.version} · {row.assessment.text}</p>}
+        {row.assessment?.evidence?.map((item,i)=><p key={i}>{item.description} · {item.value}/{item.threshold}</p>)}
+        
         <p><code>{row.id}</code> · {row.kind==="message"?"Mesaj":price(row.price,row.currency)} · {row.flags.map(lab).join(" · ")}</p>
-        <Field label={t("İnceleme kararı","Review decision")} name="state">{["ready","rejected","suspend","blacklist"].map(k=>option(k))}</Field>
+        <Field label={t("İnceleme kararı","Review decision")} name="state">{[["ready","Yayınla"],["review","Beklet"],["rejected","Reddet"],["suspend","Geçici kısıtla"],["blacklist","Kara liste"]].map(([k,n])=>option(k,n))}</Field>
         {codeField()}<Submit busy={busy}>{t("İncelemeyi kaydet","Save review")}</Submit>
       </ActionForm>)}
+      {(panel.appeals??[]).map(row=><ActionForm key={row.id} run={run} path="moderation" make={f=>({action:"appeal",id:row.id,org:row.org,state:val(f,"state"),reason:val(f,"reason"),code:val(f,"code")})}><strong>İtiraz · {row.admission_id}</strong><p>{row.reason}</p><Field label="Karar" name="state">{option("granted","İtirazı kabul et")}{option("denied","İtirazı reddet")}</Field><Field label="Gerekçe" name="reason" minLength="10" required/>{codeField()}<Submit busy={busy}>İtirazı çöz</Submit></ActionForm>)}
+      {(panel.ocr??[]).map(row=><ActionForm key={row.id} run={run} path="moderation" make={f=>({action:"ocr",id:row.id,org:row.org,state:val(f,"state"),reason:val(f,"reason"),code:val(f,"code")})}><strong>OCR bekliyor · Manuel inceleme</strong><p>{row.media_kind} · {row.byte_count} bayt · {row.source_digest}</p><button type="button" onClick={()=>downloadReview(row)}>İncelenecek gerçek dosyayı indir</button>{fileError&&<p role="alert">{fileError}</p>}<Field label="İnceleme" name="state">{option("reviewed_clear","Temiz")}{option("reviewed_flagged","Şüpheli")}</Field><Field label="Manuel inceleme gerekçesi" name="reason" minLength="10" required/>{codeField()}<Submit busy={busy}>İncelemeyi kaydet</Submit></ActionForm>)}
       {panel.reports.map(row=><ActionForm key={row.id} run={run} path="moderation"
         make={f=>({action:"report",id:row.id,org:row.org,state:val(f,"state"),code:val(f,"code")})}>
         <p>{row.reason}</p>
@@ -344,6 +352,7 @@ function Security({state,handle,busy,read,panel,setPanel}){
       {state.flags.length?<ul className="trade-list">{state.flags.map(row=><li key={row.id}>
         <div className="trade-heading"><strong>{lab(row.commodity)} · {price(row.price,row.currency)}</strong>{status(row.state)}</div>
         <p><code>{row.id}</code></p>
+        {state.appeals?.filter(a=>a.admission_id===row.id).map(a=><p key={a.id}>İtiraz: {a.state} {a.resolution?.reason}</p>)}{["review","rejected"].includes(row.state)&&<ActionForm path={"appeals/"+row.id} run={handle} make={f=>({reason:val(f,"reason")})}><Field label="İtiraz gerekçesi" name="reason" minLength="10" maxLength="1500" required/><Submit busy={busy}>İtiraz gönder</Submit></ActionForm>}
         {row.flags.length>0&&<p>{row.flags.map(k=>k==="phone"?t("Telefon paylaşımı","Phone sharing"):lab(k)).join(" · ")}</p>}
       </li>)}</ul>:note("Güvenlik inceleme kaydı yok.","No safety screening records.")}
     </Sheet>

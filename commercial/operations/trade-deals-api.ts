@@ -2,7 +2,7 @@ import type {WorkspaceRequest} from "../core/api";
 import {requirePermission} from "../organizations/service";
 import {scoped} from "../terra-brain/service";
 import {blocked,checkFactor,isReviewer,issue,missing,readTrade,roles} from "./trade-core";
-import {marketScope,ms} from "./trade-market-engine";
+import {lockTradeResources,marketScope,ms} from "./trade-market-engine";
 import {marketDay} from "./trade-market-model";
 import {rooms} from "./trade-rooms";
 import {settlements} from "./trade-settlement";
@@ -20,10 +20,12 @@ export async function tradeDealRoutes(w:WorkspaceRequest){
   requirePermission(context,"read");
   const org=context.organization.id,actor=context.actor.id;
   return scoped(options.store,org,async tx=>{
+    if(!get)await lockTradeResources(tx,["org:"+org,...(id?[((op==="open-room")?"lot:":roomOps.has(op)&&op!=="open-deal-room"?"room:":"deal:")+id]:[])]);
     await marketScope(tx,!get);
     await dealScope(tx,!get);
     const profile=await readTrade(tx,org),staff=await roles(tx,org,actor);
     const reviewer=isReviewer(actor)&&context.actor.emailVerified&&staff.includes("finance");
+    await tx.query("select set_config('agromax.trade_actor',$1,true),set_config('agromax.deal_referee',$2,true),set_config('agromax.deal_target',$3,true)",[actor,reviewer?"yes":"no",id??""]);
     const verified=Boolean(profile?.verified&&context.actor.emailVerified&&context.role!=="viewer");
     const manager=["owner","manager"].includes(context.role);
     if(!get&&(!verified||await blocked(tx,org,org)))throw issue("Doğrulanmış kurum ve ticaret yetkisi gerekli.",403);

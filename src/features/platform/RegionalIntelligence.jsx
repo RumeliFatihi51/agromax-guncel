@@ -1,3 +1,4 @@
+import { Satellite, ClipboardCheck, Sprout, ShieldCheck as PrivacyShield } from "lucide-react";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import { useEffect,useState } from "react";
 import { api } from "../../api";
@@ -83,10 +84,11 @@ function Cluster({data}){
         {value(data.case.profile.irrigation,{none:["Kayıtlı sıfır sulama","Recorded zero irrigation"],light:["Düşük sulama","Low irrigation"],substantial:["Yüksek sulama","High irrigation"]})}</dd></div>
     </dl>}
     {cluster?<><p>{t("İşletme sayısı aralığı","Farm count band")} · {cluster.businessBand} · {cluster.window.from} – {cluster.window.until}</p>
-      <dl className="regional-facts">{[["satellite","Uydu","Satellite"],["measurement","Saha ölçümü","Field measurement"],
-        ["engineer","Mühendis doğrulaması","Engineer review"]].map(([key,tr,en])=><div key={key}>
-        <dt>{t(tr,en)}</dt><dd>{cluster.sources[key]||t("Gizlilik eşiği","Privacy threshold")}</dd></div>)}</dl></>:
-      <p>{t("Bu parsel için yayımlanabilir eşleşme bulunmuyor.","There is no publishable match for this parcel.")}</p>}
+      <div className="regional-source-network">{[["satellite","Uydu","Satellite",Satellite],["measurement","Saha ölçümü","Field measurement",Sprout],
+        ["engineer","Mühendis doğrulaması","Engineer review",ClipboardCheck]].map(([key,tr,en,Icon])=><article key={key}>
+        <Icon size={26}/><span>{t(tr,en)}</span><strong>{cluster.sources[key]||t("Gizlilik eşiği","Privacy threshold")}</strong></article>)}
+        <div className="regional-privacy-confirmation"><PrivacyShield size={22}/>{t("Anonim küme · İşletme kimliği paylaşılmaz","Anonymous cohort · No identity sharing")}</div></div></>:
+      <div className="regional-private-empty"><PrivacyShield size={35}/><p>{t("Bu parsel için yayımlanabilir eşleşme bulunmuyor.","There is no publishable match for this parcel.")}</p></div>}
   </section>;
 }
 export default function RegionalIntelligence({fields,location,onNavigate}){

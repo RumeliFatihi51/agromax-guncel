@@ -1,3 +1,5 @@
+import {lockTradeResources} from "./trade-market-engine";
+import {queueOcr,type RiskEvidence} from "./moderation-v2";
 import {rate,state as modelState} from "./active-risk";
 import {z} from "zod";
 import type {SqlClient} from "../db/store";
@@ -5,7 +7,8 @@ import {uid} from "../organizations/service";
 import {audit,blocked,issue,reader} from "./trade-core";
 import {screenInput,communicationFlags,imageFingerprint,duplicateFlags,type ImagePrint} from "./trade-policy";
 
-export async function screenTrade(tx:SqlClient,org:string,actor:string,verified:boolean,x:z.infer<typeof screenInput>){
+export async function screenTrade(tx:SqlClient,org:string,actor:string,verified:boolean,x:z.infer<typeof screenInput>,evidence:RiskEvidence[]=[]){
+  await lockTradeResources(tx,["org:"+org,...(x.images.length?["moderation:images"]:[])]);
   await reader(tx);
   if(await blocked(tx,org,org))throw issue("Ticaret erişimi engellendi.",403);
   const [usage]=(await tx.query(`select count(*) as "byOrg",count(*) filter(where actor=$3) as "byActor" from trade.admissions
@@ -25,12 +28,14 @@ export async function screenTrade(tx:SqlClient,org:string,actor:string,verified:
     ...(ref&&x.price*2<Number(ref.amount)?["low_price"]:[]),...communicationFlags(x.messages??"")])];
   const assessment=rate(x.messages??"",(await modelState(tx)).active);
   if(ref&&x.kind==="offer"&&x.price>Number(ref.amount)*4)flags.push("price_spike");
+  if(evidence.length){assessment.evidence.push(...evidence);assessment.reasons.push(...evidence.map(e=>e.description));assessment.score=Math.max(assessment.score,evidence.some(e=>e.code==="actor_correlation"||e.code==="seller_membership")?95:70);}
   if(assessment.score>=50)flags.push("risk_review");
   if(flags.length)assessment.score=Math.max(assessment.score,55);
   const key=uid(),state=flags.length?"review":"ready";
   await tx.query(`insert into trade.admissions(org_id,id,actor,kind,commodity,price,currency,images,state,flags,assessment)
     values($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10::jsonb,$11::jsonb)`,
     [org,key,actor,x.kind,x.commodity,x.price,x.currency,JSON.stringify(prints),state,JSON.stringify(flags),JSON.stringify(assessment)]);
+  for(const [i,p] of prints.entries()){const bytes=Buffer.from(x.images[i]!,"base64");await queueOcr(tx,org,{admission:key,digest:p.exact,media:bytes[0]===137?"image/png":"image/jpeg",bytes:bytes.length,encoded:x.images[i]});}
   await audit(tx,org,actor,"market_screened",{admission:key,state,flags});
   return {id:key,state,flags};
 }

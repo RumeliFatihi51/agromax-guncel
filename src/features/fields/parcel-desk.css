@@ -19,7 +19,7 @@ html.agromax-ui .season-parcels .parcel-desk-title h1 {
 }
 .season-parcels .parcel-desk-title p { color: #edf0d8; margin: 5px 0 0; }
 .season-parcels .parcel-desk-toolbar > span { color: #f1efdb; }
-html.agromax-ui .season-parcels .parcel-desk-toolbar > .primary { background: #f0c76a; color: #24351f; border-color: #f0c76a; }
+html.agromax-ui .season-parcels .parcel-desk-toolbar > .primary { background: #f0c76a; color: var(--os27-ink, #24351f); border-color: #f0c76a; }
 html.agromax-ui .season-parcels .parcel-desk-toolbar .view-switch { background: #f4eedb; padding: 4px; border-radius: 12px; }
 html.agromax-ui .season-parcels .parcel-desk-toolbar .view-switch button.active { background: #33512f; color: #fff5dd; }
 .parcel-desk {
@@ -41,38 +41,38 @@ html.agromax-ui .parcel-desk-map .parcel-map { border: 0; border-radius: 0; }
   display: flex; flex-direction: column; background-image: url("/visuals/sidebar-contours.svg") !important;
   background-repeat: no-repeat !important; background-position: right bottom !important;
 }
-.parcel-desk-search { display: flex; align-items: center; gap: 7px; border: 1px solid #cabd9f; border-radius: 11px; padding-inline: 10px; }
-html.agromax-ui .parcel-desk-search input { background: transparent; color: #233725; padding: 8px 0; min-width: 0; border: 0; box-shadow: none; }
+.parcel-desk-search { display: flex; align-items: center; gap: 7px; border: 1px solid var(--os27-line, #cabd9f); border-radius: 11px; padding-inline: 10px; }
+html.agromax-ui .parcel-desk-search input { background: transparent; color: var(--os27-ink, #233725); padding: 8px 0; min-width: 0; border: 0; box-shadow: none; }
 .parcel-desk-filters, .parcel-desk-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 html.agromax-ui .parcel-desk :is(.parcel-desk-filters, .parcel-desk-links, .parcel-desk-observations header) button {
-  color: #30472d; border: 1px solid #cbbea6; background: #f1e7d1; border-radius: 10px; padding: 7px 10px; min-height: 36px;
+  color: var(--os27-ink, #30472d); border: 1px solid var(--os27-line, #cbbea6); background: #f1e7d1; border-radius: 10px; padding: 7px 10px; min-height: 36px;
 }
 html.agromax-ui .parcel-desk-filters button[aria-pressed="true"] { background: #405c30; color: #fff8e9; border-color: #405c30; }
 .parcel-desk-rail ul { list-style: none; margin: 12px 0; padding: 0; overflow: auto; max-height: 56svh; }
 .parcel-desk-rail li { border-bottom: 1px solid #a5967650; }
 html.agromax-ui .parcel-desk-rail li button {
   width: 100%; display: flex; align-items: center; text-align: left; gap: 8px; padding: 8px 6px; min-height: 60px;
-  border: 1px solid transparent; border-radius: 12px; background: transparent; color: #203421;
+  border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--os27-ink, #203421);
 }
 html.agromax-ui .parcel-desk-rail li button[aria-pressed="true"] { background: #f6dfab; border-color: #d5ad58; }
 .parcel-desk-rail li button > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .parcel-desk-rail li button small { display: block; }
 .parcel-desk-rail li button i { flex: none; background: #a76b14; width: 7px; height: 7px; border-radius: 50%; }
 .parcel-desk-rail button svg, .parcel-desk-rail .parcel-preview { flex-shrink: 0; }
-.parcel-desk-rail footer { margin-top: auto; padding-top: 16px; color: #526449; }
+.parcel-desk-rail footer { margin-top: auto; padding-top: 16px; color: var(--os27-muted, #526449); }
 .parcel-desk-inspector { display: flex; flex-direction: column; gap: 11px; }
-html.agromax-ui .parcel-desk-inspector h2 { font: 800 clamp(21px, 2.25vw, 33px)/1.14 var(--font-ui, Manrope, sans-serif); color: #203421; margin: 3px 0 0; overflow-wrap: anywhere; }
+html.agromax-ui .parcel-desk-inspector h2 { font: 800 clamp(21px, 2.25vw, 33px)/1.14 var(--font-ui, Manrope, sans-serif); color: var(--os27-ink, #203421); margin: 3px 0 0; overflow-wrap: anywhere; }
 .parcel-desk-inspector p { margin: 0; }
-.parcel-desk-inscription { display: flex; align-items: center; gap: 7px; font-size: .88rem; color: #475a41; }
-.parcel-desk-portrait { display: grid; place-items: center; min-height: 125px; aspect-ratio: 1.8; border-radius: 13px; background: #e3e7d1; overflow: hidden; }
+.parcel-desk-inscription { display: flex; align-items: center; gap: 7px; font-size: .88rem; color: var(--os27-ink, #475a41); }
+.parcel-desk-portrait { display: grid; place-items: center; min-height: 125px; aspect-ratio: 1.8; border-radius: 13px; background: var(--os27-teal-soft, #e3e7d1); overflow: hidden; }
 .parcel-desk-portrait img { max-width: 100%; max-height: 180px; object-fit: contain; }
 .parcel-desk-portrait .parcel-preview { transform: scale(1.5); }
-html.agromax-ui .parcel-desk-insight { display: flex; align-items: center; gap: 7px; text-align: left; padding: 8px; background: #ebe6d1; border: 1px solid #d5c7a5; border-radius: 9px; }
+html.agromax-ui .parcel-desk-insight { display: flex; align-items: center; gap: 7px; text-align: left; padding: 8px; background: #ebe6d1; border: 1px solid var(--os27-line, #d5c7a5); border-radius: 9px; }
 html.agromax-ui .parcel-desk-open { margin-top: auto; min-height: 44px; justify-content: space-between; }
 .parcel-desk-observations header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 8px; }
-html.agromax-ui .parcel-desk-observations h2 { color: #203421; font: 800 1rem var(--font-ui, Manrope, sans-serif); margin: 0; }
+html.agromax-ui .parcel-desk-observations h2 { color: var(--os27-ink, #203421); font: 800 1rem var(--font-ui, Manrope, sans-serif); margin: 0; }
 .parcel-desk-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-html.agromax-ui .parcel-desk-dates button { min-height: 73px; display: grid; place-items: center; position: relative; overflow: hidden; padding: 4px; border: 1px solid #cabea5; background: #e2e7cf; border-radius: 11px; }
+html.agromax-ui .parcel-desk-dates button { min-height: 73px; display: grid; place-items: center; position: relative; overflow: hidden; padding: 4px; border: 1px solid var(--os27-line, #cabea5); background: var(--os27-teal-soft, #e2e7cf); border-radius: 11px; }
 html.agromax-ui .parcel-desk-dates button[aria-pressed="true"] { outline: 2px solid #ae7e28; outline-offset: -2px; }
 .parcel-desk-dates img { max-width: 100%; height: 62px; object-fit: contain; }
 .parcel-desk-dates span:last-child { background: #fdf3df; border-radius: 8px; padding: 2px 7px; }
@@ -93,14 +93,14 @@ html.agromax-ui .season-parcels .parcel-detail-actions button {
 html.agromax-ui .season-parcels .parcel-detail-nav button:hover { background: #f4e5bf24; }
 .parcel-detail-heading {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px;
-  background: #f8f1df; color: #203421; padding: clamp(14px, 2vw, 26px); border-radius: 18px;
+  background: #f8f1df; color: var(--os27-ink, #203421); padding: clamp(14px, 2vw, 26px); border-radius: 18px;
 }
 html.agromax-ui .living-shell .season-parcels .parcel-detail-heading :is(h1, h2) {
-  color: #203421; font: 800 clamp(28px, 4vw, 52px)/1.09 var(--font-ui); overflow-wrap: anywhere;
+  color: var(--os27-ink, #203421); font: 800 clamp(28px, 4vw, 52px)/1.09 var(--font-ui); overflow-wrap: anywhere;
   margin: 4px 0 7px; letter-spacing: -.04em;
 }
 .parcel-detail-heading > div { min-width: 0; }
-html.agromax-ui .season-parcels .parcel-detail-heading :is(p, .eyebrow) { color: #4e6044; margin: 0; }
+html.agromax-ui .season-parcels .parcel-detail-heading :is(p, .eyebrow) { color: var(--os27-muted, #4e6044); margin: 0; }
 .parcel-detail-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .parcel-detail > .data-warning { margin-block: 10px; }
 .parcel-detail .data-warning .text-button { margin-inline-end: 12px; }
@@ -150,5 +150,5 @@ html.agromax-ui .living-shell.season-top-shell.studio-page-fields .studio-conten
     linear-gradient(145deg, #2d4738, #1b3328 78%);
 }
 html.agromax-ui .living-shell.season-top-shell .season-parcels .parcel-desk-toolbar > .primary {
-  background: #f0c76a; color: #24351f; border-color: #f0c76a;
+  background: #f0c76a; color: var(--os27-ink, #24351f); border-color: #f0c76a;
 }

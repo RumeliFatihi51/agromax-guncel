@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../../i18n/currency.js";
 import { getLocale } from "../../../i18n/locale";
 
 export const text = (tr, en) => getLocale() === "tr" ? tr : en;
@@ -17,7 +18,7 @@ export const describeDate = (value, type = "short") => {
 export const format = (value, digits = 1) => Number.isFinite(value) ?
   value.toLocaleString(getLocale(), { maximumFractionDigits: digits }) : "—";
 export const money = value => Number.isFinite(value) ?
-  new Intl.NumberFormat(getLocale(), { style: "currency", currency: "TRY" }).format(value / 100) : "—";
+  currencyFormatter(getLocale(), { currency: "TRY" }).format(value / 100) : "—";
 export const moveDay = (day, step) => new Date(Date.parse(day) + step * 86400000).toISOString().slice(0, 10);
 export const actionTitle = code => ({
   inspect_water_disagreement: text("Ölçümle su hesabı farklı. Bölgeyi kontrol et", "Measurement and model differ. Check the zone"),

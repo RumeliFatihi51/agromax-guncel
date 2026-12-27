@@ -85,11 +85,11 @@ html.agromax-ui .studio-page-field-studio .studio-page-footer { display: none; }
 .scene-leaders > svg path { fill: none; stroke: #f5f5dd; stroke-width: 1.2; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: .86; }
 .scene-leaders > svg path[data-selected="true"] { stroke: var(--leader-color); stroke-width: 2; }
 .scene-leaders > button { position: absolute; display: grid; place-items: center; width: 35px; height: 35px; padding: 0; transform: translate(-50%,-50%); border: 0; border-radius: 50%; background: transparent; pointer-events: auto; }
-.scene-leaders > button i { width: 8px; height: 8px; border-radius: 50%; background: #f9ffec; box-shadow: 0 0 0 3px #f4f9d945; }
+.scene-leaders > button i { width: 8px; height: 8px; border-radius: 50%; background: var(--os27-surface-alt, #f9ffec); box-shadow: 0 0 0 3px #f4f9d945; }
 .scene-leaders > button:hover i, .scene-leaders > button[aria-pressed="true"] i { background: var(--leader-color); box-shadow: 0 0 0 5px #1a3531bd; }
 .scene-leaders > button[data-emblem="true"] { background: #182832; color: var(--leader-color); border: 1px solid #e1e7d782; }
 .scene-leaders > button[data-emblem="true"]:hover, .scene-leaders > button[data-emblem="true"][aria-pressed="true"] {
-  color: #182832; background: var(--leader-color);
+  color: var(--os27-ink, #182832); background: var(--leader-color);
 }
 .scene-reference-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: absolute; z-index: 4; bottom: 9px; left: 10px; right: 10px; }
 .scene-reference-footer > span, .scene-reference-footer button { display: inline-flex; align-items: center; gap: 7px; background: #172631ed; color: #f2f6fb; border: 1px solid #8092a268; padding: 6px 9px; border-radius: 6px; font-size: .76rem; }
@@ -134,7 +134,7 @@ html.agromax-ui .studio-page-field-studio .studio-page-footer { display: none; }
 .scene-live[data-panel-open="true"] .scene-card:not([data-selected="true"]) { opacity: .72; }
 .scene-live .field-studio-camera { top: 27%; right: 8px; }
 .scene-live .field-studio-camera button { background: #182630eb; }
-.scene-live .field-studio-camera .scene-inspect-button[aria-pressed="true"] { background: #b9e88b; color: #172e26; }
+.scene-live .field-studio-camera .scene-inspect-button[aria-pressed="true"] { background: #b9e88b; color: var(--os27-ink, #172e26); }
 .scene-live[data-inspecting="true"] .scene-cards { display: none; }
 .scene-live[data-inspecting="true"] .field-studio-map::after {
   background: linear-gradient(180deg, #101f22a3, transparent 29%, transparent 70%, #101f2294);
@@ -175,11 +175,11 @@ html.agromax-ui .studio-page-field-studio .studio-page-footer { display: none; }
 .scene-comparison-scale { display: flex; align-items: center; gap: 7px; }
 .scene-comparison-scale i { flex: 1; height: 5px; border-radius: 2px; }
 .scene-neighbors button::after {
-  content: ""; position: absolute; left: 50%; top: 100%; height: 6px; border-left: 1px dotted #e4eed4;
+  content: ""; position: absolute; left: 50%; top: 100%; height: 6px; border-left: 1px dotted var(--os27-line, #e4eed4);
 }
 .scene-neighbors button::before {
   content: ""; position: absolute; left: calc(50% - 3px); top: calc(100% + 4px);
-  width: 6px; height: 6px; border-radius: 50%; background: #e4eed4;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--os27-teal-soft, #e4eed4);
 }
 .scene-neighbors button[data-offset="true"]::before, .scene-neighbors button[data-offset="true"]::after { left: 83%; }
 @media (min-width: 821px) {
@@ -252,7 +252,7 @@ html.agromax-ui .studio-page-field-studio .studio-page-footer { display: none; }
   .scene-reference { height: auto; min-height: 0; aspect-ratio: 16 / 9; }
 }
 .studio-shell .field-studio .scene-zone-row input { background: #101922; color: #edf5fa; border-color: #7384954a; min-height: 25px; }
-.scene-rate-save { display: block; width: 100%; margin-top: 4px; min-height: 31px; color: #142630; background: #bee6a2; border: 0; border-radius: 4px; font: inherit; font-weight: 750; }
+.scene-rate-save { display: block; width: 100%; margin-top: 4px; min-height: 31px; color: var(--os27-ink, #142630); background: #bee6a2; border: 0; border-radius: 4px; font: inherit; font-weight: 750; }
 .scene-rate-save:disabled { opacity: .6; }
 
 @media (max-width: 820px) {

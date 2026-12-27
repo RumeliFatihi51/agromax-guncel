@@ -1,9 +1,10 @@
+import { currencyFormatter } from "../../../i18n/currency.js";
 import { apiBinary } from "../../../api";
 import { dayRange, downloadFile, format, localDate, query } from "../zone-twin/presentation";
 
 export { dayRange, downloadFile, format, localDate, query };
 
-const currency = new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2});
+const currency = currencyFormatter("tr-TR", {currency:"TRY",maximumFractionDigits:2});
 export const money = value => Number.isFinite(value)?currency.format(value/100):"—";
 export const cubic = value => Number.isFinite(value)?format(value/1000,3)+" m³":"—";
 export const quantity = (value,unit,digits=1) => Number.isFinite(value)?format(value,digits)+" "+unit:"—";

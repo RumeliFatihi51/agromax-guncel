@@ -7,8 +7,7 @@ test("war room compares and transfers a frozen scenario",async({page,baseURL},in
     const i=pair.indexOf("=");return {name:pair.slice(0,i),value:pair.slice(i+1),url:origin};
   }));
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
-  await page.goto("/#twin?field="+field);
- await page.getByRole("navigation",{name:"Bölüm sekmeleri"}).getByRole("button",{name:"4D Zaman Makinesi",exact:true}).click();
+  await page.goto("/#war-room?field="+field);
  await expect(page.locator(".wr canvas")).toBeVisible({timeout:30000});
  await page.getByText("Sezon değiştir").click();
  await page.getByLabel(/Referans buğday · Ekim tarihi/).fill("2027-10-15");
@@ -17,7 +16,7 @@ test("war room compares and transfers a frozen scenario",async({page,baseURL},in
  await page.getByLabel("Oynat",{exact:true}).click();
  await page.waitForTimeout(350);
  await page.getByLabel("Durdur").click();
- await page.getByLabel("İlk gün mm").fill("24");
+ await page.getByLabel("İlk gün sulama (mm)").fill("24");
  await page.getByText("Dalı hesapla ve kaydet").click();
  await expect(page.locator(".wr canvas")).toHaveCount(2);
  await page.getByText("Fark haritası").click();

@@ -5,7 +5,7 @@
   margin-block: 1rem;
   border: 1px solid var(--region-line);
   border-radius: 1rem;
-  background: #f6faf5;
+  background: var(--os27-surface, #f6faf5);
   color: var(--region-ink);
 }
 .decision-region-memory > summary {
@@ -42,7 +42,7 @@
   padding: 1rem;
   border: 1px solid var(--region-line);
   border-radius: .8rem;
-  background: #fffefa;
+  background: var(--os27-surface, #fffefa);
 }
 .region-memory-card h4, .region-memory-card h5, .region-memory-card p {
   margin: 0;
@@ -59,8 +59,8 @@
 .region-card-heading > span {
   padding: .22rem .58rem;
   border-radius: 1rem;
-  background: #e8efe7;
-  color: #355046;
+  background: var(--os27-surface-alt, #e8efe7);
+  color: var(--os27-ink, #355046);
   font-size: .76rem;
   font-weight: 700;
 }
@@ -72,7 +72,7 @@
   gap: .55rem;
   align-items: start;
   padding: .65rem;
-  background: #edf5ef;
+  background: var(--os27-surface-alt, #edf5ef);
   border-radius: .55rem;
 }
 .region-control svg { flex: none; margin-top: .12rem; }
@@ -129,7 +129,7 @@
   align-items: center;
   gap: .2rem;
   margin-inline-end: .45rem;
-  color: #345846;
+  color: var(--os27-ink, #345846);
   font-size: .8rem;
 }
 .region-exact { margin-bottom: .6rem; }

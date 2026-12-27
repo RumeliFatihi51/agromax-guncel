@@ -1,3 +1,4 @@
+import { formatTry } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { api } from "../../api";
 import ShadowModels from "./ShadowModels";
@@ -258,7 +259,7 @@ export default function WaterPilot({fieldId,canWrite,canReview,onNavigate,revisi
         <p>{result.comparison.from} – {result.comparison.to}</p>
         <div className="intel-table-scroll"><table><thead><tr><th>Plan</th><th>Sulama (m³)</th><th>Stres günü</th><th>Maliyet (₺)</th></tr></thead>
           <tbody>{[result.comparison.baseline,result.comparison.alternative,{name:"Alternatif − kayıtlı",...result.comparison.difference}].map((plan,i)=>
-            <tr key={i}><th scope="row">{plan.name}</th><td>{format(plan.volumeM3)}</td><td>{format(plan.stressDays)}</td><td>{format(plan.costMinor/100)}</td></tr>)}</tbody></table></div>
+            <tr key={i}><th scope="row">{plan.name}</th><td>{format(plan.volumeM3)}</td><td>{format(plan.stressDays)}</td><td>{formatTry(plan.costMinor/100,i===2)}</td></tr>)}</tbody></table></div>
         <button type="button" onClick={()=>onNavigate("scenarios",fieldId)}>Senaryo laboratuvarı</button>
       </details>}
       {canWrite && current && !result.synthetic && <RootProfileForm fieldId={fieldId} report={report} onSaved={refresh}/>}

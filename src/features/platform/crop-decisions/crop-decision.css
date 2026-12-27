@@ -83,8 +83,8 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
 }
 
 .crop-chain-nav button[aria-current="page"] {
-  background: #dceae0;
-  color: #1b5041;
+  background: var(--os27-surface-alt, #dceae0);
+  color: var(--os27-ink, #1b5041);
   font-weight: 750;
 }
 
@@ -94,9 +94,9 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
   min-width: 0;
   padding: clamp(13px, 2.8vw, 29px);
   border-radius: 18px;
-  border: 1px solid #d9e3d7;
-  background: #fffdfa;
-  color: #213630;
+  border: 1px solid var(--os27-line, #d9e3d7);
+  background: var(--os27-surface, #fffdfa);
+  color: var(--os27-ink, #213630);
 }
 
 .crop-chain-card :is(h2,h3,p,ul,dl) {
@@ -118,7 +118,7 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
 .crop-chain-next {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  background: #eaf3e9;
+  background: var(--os27-surface-alt, #eaf3e9);
 }
 
 .crop-chain-metrics,
@@ -133,7 +133,7 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
 .crop-chain-meta > div {
   min-width: 0;
   padding: 12px;
-  background: #f0f4ec;
+  background: var(--os27-surface-alt, #f0f4ec);
   border-radius: 10px;
 }
 
@@ -172,7 +172,7 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
   isolation: isolate;
   overflow: hidden;
   border-radius: 11px;
-  background: #e6eee4;
+  background: var(--os27-surface-alt, #e6eee4);
 }
 
 .crop-chain-map-wrap figcaption {
@@ -249,7 +249,7 @@ html.agromax-ui .studio-shell .crop-chain-hero .text-button,
   padding: 12px;
   border: 1px solid var(--crop-chain-line);
   border-radius: 12px;
-  background: #edf4e9;
+  background: var(--os27-surface-alt, #edf4e9);
 }
 
 .crop-chain-table :is(td,th,caption) {

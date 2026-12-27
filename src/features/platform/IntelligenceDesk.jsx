@@ -1,4 +1,3 @@
-import Panorama from "../cinema/Panorama";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowRight, CalendarDays, CloudRain, Download, Layers3, Leaf, Plus, Satellite } from "lucide-react";
 import { api } from "../../api";
@@ -167,7 +166,7 @@ export default function IntelligenceDesk({
       {commercial && field.geometry && <LearningPanel fieldId={field.id} geometry={field.geometry} canWrite={canWrite} onNavigate={onNavigate} cropSelection={cropSelection} onFilizVisual={onFilizVisual}/>}
       <div className="intel-opening">
         <div className="intel-cover ag-frame">
-      <Panorama scene="weather" tone="forest" />
+      
           <small><Leaf size={18} />{t("Bugünün tarla özeti")}</small>
           <h3>{loading ? t("Gözlemler yükleniyor…") : error ? t("Analiz alınamadı") : summary.title}</h3>
           {!loading && !error && <p>{summary.detail}</p>}

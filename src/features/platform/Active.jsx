@@ -1,3 +1,4 @@
+import { Filter, Flame } from "lucide-react";
 import {createContext,useContext,useState,useEffect} from "react";
 import {api} from "../../api";
 import {prioritize} from "../../../shared/active.mjs";
@@ -35,20 +36,33 @@ export function ActiveProvider({fields,org,children}){
  },[org,ids]);
  return <Feed.Provider value={data?.org===org&&data?.ids===ids?data:null}>{children}</Feed.Provider>;
 }
+export const useActiveFeed=()=>useContext(Feed);
 export function ActiveCount(){
  const data=useContext(Feed);
  return data?.rows.length?<sup aria-hidden="true" style={{background:"#f4c15c",color:"#153e40",padding:"2px 5px",borderRadius:10}}>{data.rows.length}</sup>:null;
 }
 export function Active({navigate,compact=false}){
  const data=useContext(Feed);
+ const [source,setSource]=useState("");
+ const [urgent,setUrgent]=useState(false);
+ const sources=[...new Set(data?.rows.map(row=>row.source)??[])];
+ const sourceFilter=sources.includes(source)?source:"";
+ const rows=(data?.rows??[]).filter(row=>(!sourceFilter||row.source===sourceFilter)&&(!urgent||row.priority>=85));
  if(compact)return <button className="secondary" onClick={()=>navigate("active-ai")}>Bugün Öncelikli · {data?.rows.length??"…"}</button>;
- return <section className="active-ai" style={{overflowWrap:"anywhere",display:"grid",gap:16,gridTemplateColumns:"minmax(0,1fr)"}}>
- <header style={{background:"#103f42",color:"white",padding:"clamp(18px,4vw,46px)",borderRadius:24}}>
- <small>FİLİZ　 /　 AKTİF ZEKÂ MERKEZİ</small><h1 style={{color:"white",fontSize:"clamp(28px,4vw,54px)"}}>Bugün Öncelikli</h1>
- {data?<span>{data.count} parsel　·　{data.rows.length} öneri　·　{data.time}</span>:"Kaynaklar kontrol ediliyor…"}</header>
- {data&&<div role="status">{data.rows.length>0&&<strong>Öncelik sırasına göre {data.rows.length} öneri</strong>}{data.scans.length>0&&<p>Arka plan taraması · {data.scans.length}/{data.count} parsel · En eski kontrol {new Date(Math.min(...data.scans)).toLocaleString("tr-TR")}{data.missingTopics.length>0&&" · Eksik kaynak "+data.missingTopics.join(", ")}</p>}{data.missing.length>0&&<p>Okunamayan kaynaklar · {data.missing.join(", ")}</p>}
+ return <section className="active-ai os27-active">
+ <header className="os27-heading">
+ <div><h1>Bugün Öncelikli</h1><p>Filiz · Aktif Zekâ Merkezi</p></div>
+ {data?<span>Son tarama · {data.time}</span>:"Kaynaklar kontrol ediliyor…"}</header>
+ {data&&<div className="os27-kpis os27-active-kpis">{[["İzlenen parseller",data.count],["Öncelikli öneri",data.rows.length],["Arka plan kontrolü",data.scans.length],["Okunamayan kaynak",data.missing.length]].map(([label,value])=><article key={label}><small>{label}</small><strong>{value}</strong></article>)}</div>}
+ {data&&<div className="os27-active-status" role="status">{data.rows.length>0&&<strong>Öncelik sırasına göre {data.rows.length} öneri</strong>}{data.scans.length>0&&<p>Arka plan taraması · {data.scans.length}/{data.count} parsel · En eski kontrol {new Date(Math.min(...data.scans)).toLocaleString("tr-TR")}{data.missingTopics.length>0&&" · Eksik kaynak "+data.missingTopics.join(", ")}</p>}{data.missing.length>0&&<p>Okunamayan kaynaklar · {data.missing.join(", ")}</p>}
  {!data.rows.length&&(data.count?"Okunan kaynaklarda öncelikli sinyal yok.":"Sınırı kayıtlı bir işletme parseli gerekli.")}</div>}
- {data?.rows.map(r=><article key={r.key} style={{background:"white",borderRadius:18,padding:22,borderLeft:"6px solid "+(r.priority>=85?"#d97706":"#138379")}}>
+ {data&&<div className="la-priority active-dispatch"><div className="active-priority-matrix"><div><h2>Öncelik görünümü</h2><p>{rows.length} seçili öneri</p></div>{[["Acil / yüksek",data.rows.filter(row=>row.priority>=85).length,"high"],["İnceleme / izleme",data.rows.filter(row=>row.priority<85).length,"normal"]].map(([title,count,tone])=><article key={tone} data-tone={tone}><small>{title}</small><strong>{count}</strong><meter min="0" max={Math.max(1,data.rows.length)} value={count}/></article>)}</div>{rows.slice(0,3).map(row=><label className="active-priority-row" key={row.key}><span>{row.name} · {row.source}</span><b>{row.priority}</b><meter min="0" max="100" value={row.priority}/></label>)}<div className="focus-filters">
+ <div className="focus-sources" role="group" aria-label="Öneri kaynağı"><span><Filter size={15}/> Kaynak</span>
+ {["",...sources].map(value=><button type="button" key={value} aria-pressed={sourceFilter===value} onClick={()=>setSource(value)}>{value||"Tümü"}</button>)}
+ </div>
+ <button className="focus-urgent" type="button" aria-pressed={urgent} onClick={()=>setUrgent(value=>!value)}><Flame size={16}/> Yüksek öncelik</button>
+ </div>{!rows.length&&<p>Filtreye uygun öneri yok.</p>}</div>}
+ {rows.map(r=><article key={r.key} className="os27-active-row" data-priority={r.priority>=85?"high":"normal"}>
  <small>{r.demo?"ÖRNEK · ":""}{r.source}</small><h2>{r.name}</h2><p>{r.reason}</p>
  <button className="primary" onClick={()=>navigate(r.page,r.field,r.options)}>Kaynağı incele →</button></article>)}
  {data?.events.length>0&&<details style={{background:"white",padding:18,borderRadius:16}}>

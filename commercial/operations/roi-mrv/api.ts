@@ -1,3 +1,5 @@
+import {fieldRisk} from "../field-risk";
+import {readInsights} from "../insight-read";
 import {canReadDesktopDemoArchive} from "../../desktop-demo-archive.js";
 import { z } from "zod";
 import type { WorkspaceRequest } from "../../core/api";
@@ -103,7 +105,7 @@ export async function roiMrvRoutes({path,method:verb,context,options,body,url}:W
       const entries=(await tx.query(`select ${columns},manifest->'period' as period,manifest #>> '{zone,name}' as "zoneName"
         from field_learning.roi_mrv_reports where org_id=$1 and field_id=$2 and ($3::text is null or kind=$3)
         order by created_at desc,id desc limit 26 offset $4`,[...params,query.kind??null,query.offset])).rows;
-      return reply({geometry:scope.fieldRevision,today,zones,references,entries:entries.slice(0,25),
+      return reply({advisories:await readInsights(tx,owner.org,owner.field,scope.fieldRevision,["growth-twin","soil-twin","solar"]),geometry:scope.fieldRevision,today,zones,references,entries:entries.slice(0,25),
         next:entries.length>25?query.offset+25:null});
     }
     const zone=zones.find(item=>item.id===requested.zone);
@@ -117,7 +119,7 @@ export async function roiMrvRoutes({path,method:verb,context,options,body,url}:W
       from trade.market_purchase_costs where org_id=$1 and field_id=$2 and geometry=$3 and day between $4::date and $5::date
       and currency=$6 order by day,id limit 500`,[...basis,period.from,period.through,requested.currency])).rows as unknown as Manifest["procurement"]:undefined;
     const manifest:Manifest={method,field:owner.field,fieldName:parcel.name,geometry:scope.fieldRevision,zone,period,
-      currency:requested.currency,request,evidencePermission:true,...inventory,...(procurement?.length?{procurement}:{}),
+      currency:requested.currency,request,evidencePermission:true,...inventory,...(request.kind==="roi"?{riskSignals:await fieldRisk(tx,[owner.org,owner.field,scope.fieldRevision],!!parcel.demo,period)}:{}),...(procurement?.length?{procurement}:{}),
       modelEt:request.kind==="mrv"?await modelEt(tx,basis,zone,period):null};
     let computed;
     try { computed=computeReport(manifest); }

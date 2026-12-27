@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import {expect,test} from "@playwright/test";
 
 test("G×E×M and the soil twin run on the same parcel and retain their archived inputs",async({page,baseURL},info)=>{
@@ -10,6 +11,7 @@ test("G×E×M and the soil twin run on the same parcel and retain their archived
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
   await page.goto("/#twin?field="+field);
   const tabs=page.getByRole("navigation",{name:"Bölüm sekmeleri"});
+  await revealWorkspaceNavigation(page,"section");
   await tabs.getByRole("button",{name:"Bitki Büyüme",exact:true}).click();
   await expect(page.getByRole("heading",{name:/Bitki Büyüme & Çeşit Kıyaslama/})).toBeVisible();
   const run=page.waitForResponse(response=>response.url().endsWith(root+"/growth")&&response.request().method()==="POST");
@@ -28,6 +30,7 @@ test("G×E×M and the soil twin run on the same parcel and retain their archived
   await expect(page.getByText(/Model − ölçüm/).first()).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBe(true);
   await page.locator(".ag-desk").screenshot({path:info.outputPath("bitki-buyume.png")});
+  await revealWorkspaceNavigation(page,"section");
   await tabs.getByRole("button",{name:"Toprak Sağlığı",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Toprak Sağlığı İkizi (5–10 Yıl)"})).toBeVisible();
   const soilCalc=page.waitForResponse(response=>response.url().endsWith(root+"/soil")&&response.request().method()==="POST");

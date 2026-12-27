@@ -1,0 +1,291 @@
+/* Page-local compositions; trade and native flight control keep their own layouts. */
+html.agromax-ui .agromax-2027:is(.studio-page-vision,.studio-page-intelligence,.studio-page-calibration,.studio-page-terra-brain,.studio-page-contradictions,.studio-page-application-center,.studio-page-fleet,.studio-page-clearing,.studio-page-cooperative,.studio-page-access,.studio-page-active-ai,.studio-page-macro,.studio-page-regional-intelligence,.studio-page-origins,.studio-page-platform,.studio-page-plant-studio,.studio-page-history,.studio-page-mrv,.studio-page-notifications,.studio-page-tasks) #main-content {
+ --work-ink:#173b32;--work-muted:#4f6660;--work-edge:#d6e4dd;--work-soft:#eef5ef;--world-paper:#f3f7f3;--world-light:#e8f1e7;background-color:var(--world-paper);background-image:none;
+}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content#main-content :is(.clearing-hero,.ops-cover,.fleet-hero,.regional-hero,.coop-hero,.work-center-header,.terra-hero,.rm-hero,.discovery-hero){background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#193f34!important;padding:6px 0!important;min-height:0!important;isolation:isolate}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content#main-content :is(.clearing-hero,.ops-cover,.fleet-hero,.regional-hero,.coop-hero,.work-center-header,.terra-hero,.rm-hero,.discovery-hero)::before,
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content#main-content :is(.clearing-hero,.ops-cover,.fleet-hero,.regional-hero,.coop-hero,.work-center-header,.terra-hero,.rm-hero,.discovery-hero)::after{content:none!important;display:none!important}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content#main-content :is(.clearing-hero,.ops-cover,.fleet-hero,.regional-hero,.coop-hero,.work-center-header,.terra-hero,.rm-hero,.discovery-hero) :is(h1,h2,h3,p,small,label,strong){color:#193f34!important;text-shadow:none!important}
+.agromax-2027 #main-content .clearing-hero{display:flex!important;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.agromax-2027 #main-content .clearing-hero label{display:grid;gap:6px;flex:0 1 280px;position:relative;z-index:2;max-width:100%;min-width:0}
+.agromax-2027 #main-content .clearing-hero select{width:100%;max-width:100%;min-width:0}
+/* Image workstation */
+html.agromax-ui .studio-page-vision #main-content#main-content .vision-desk{background:#fff!important;border:1px solid #d6e4dd!important;border-radius:16px!important;padding:18px!important;margin:0}
+html.agromax-ui .studio-page-vision #main-content .vision-content{padding:0!important;min-width:0}
+.vision-workbench{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:15px;margin:0 0 15px}
+.vision-task-rail{background:#f4f8f3;border:1px solid #d9e7dc;border-radius:13px;padding:14px;min-width:0}
+.vision-rail-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.vision-rail-title h2,.vision-library-summary h2{font-size:18px!important;letter-spacing:-.035em;margin:0!important;color:#244b3f}
+.vision-rail-title span{font-size:12px;color:#4e675c}
+.vision-task-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.agromax-2027 #main-content .vision-task-choice{position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;text-align:left;min-height:68px;min-width:0;width:100%;padding:9px;border:1px solid #dce7df;background:white;color:#1b4034;border-radius:9px}
+.agromax-2027 #main-content .vision-task-choice[aria-pressed=true]{border:2px solid #29745d;background:#e8f3e8;padding:8px}
+.vision-task-icon{width:38px;height:38px;border-radius:10px;background:#e2eee5;display:grid;place-items:center;color:#246a53}
+.vision-task-choice:nth-child(2n) .vision-task-icon{background:#e2eef1;color:#386d79}
+.vision-task-choice strong,.vision-task-choice small{display:block;overflow-wrap:anywhere}
+.vision-task-choice strong{font-size:12.5px;line-height:1.32}.vision-task-choice small{font-size:10.5px;color:#4c675e;margin-top:4px;line-height:1.45}
+.vision-ready{position:absolute;right:5px;top:5px;color:#1b805c}
+.vision-library-summary{display:grid;align-content:start;gap:14px;padding:17px;border:1px solid #d6e4dc;border-radius:13px;background:linear-gradient(146deg,#fff,#eaf3e8);min-width:0}
+.vision-collection-values{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vision-collection-values div{display:grid;gap:3px;border-left:3px solid #80a78d;padding-left:11px}
+.vision-collection-values strong{font-size:32px;font-variant-numeric:tabular-nums;line-height:1;color:#234a3b}
+.vision-collection-values span{font-size:12px;color:#4f675e}
+.vision-collection-empty{min-height:105px;display:grid;align-content:center;gap:7px;border-top:1px solid #cdded3;padding-top:13px;color:#376354}
+.vision-collection-empty p{font-size:13px!important;color:#48655b;margin:0!important}
+.vision-image-register{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;background:#fff;border-radius:9px;border:1px solid #dae7de}
+.vision-image-register div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}.vision-image-register span{font-size:12px;color:#416658}
+.vision-wait{display:flex;align-items:center;gap:16px;border:1px solid #cbded2;background:#edf5ed;padding:22px;color:#245a49;border-radius:14px}
+.vision-wait h2,.vision-wait p{margin:0 0 6px}
+.agromax-2027 #main-content .vision-upload-form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:12px;background:#f6faf7;padding:14px;border-radius:12px;border:1px solid #dbe8df}
+.vision-upload-form .vision-permit{grid-column:1/-2;font-size:12px;line-height:1.45}
+.agromax-2027 #main-content .vision-upload-form label input:not([type=checkbox]):not([type=file]){width:100%;min-width:0}
+.agromax-2027 #main-content .vision-controls:not(.vision-upload-form){border-top:1px solid #dce6e0;padding-block:10px;gap:12px}
+.agromax-2027 #main-content .vision-map{border:1px solid #6e9788;background:#e6eee8;padding:0;box-shadow:0 8px 22px -18px #143a2c}
+.agromax-2027 #main-content .vision-model{padding:14px;background:#f4f8f5;border-radius:10px;margin-block:8px}
+.agromax-2027 #main-content .vision-training{padding:15px;border:1px solid #dbe6de;border-radius:12px;background:#fff}
+.agromax-2027 #main-content .vision-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border-bottom:1px solid #e1e9e2;padding:10px 0}
+.vision-empty-note{font-size:13px;color:#516b60}
+/* Discovery evidence board */
+html.agromax-ui .studio-page-intelligence #main-content#main-content .discovery-desk{border-radius:13px;background:#fff!important;border:1px solid #c9ddd1;padding:14px!important}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .discovery-hero{display:flex;align-items:center;padding:0 0 12px!important;border-bottom:1px solid #dbe7dd!important;margin-bottom:12px}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .discovery-hero #discovery-heading{font-size:22px!important;line-height:1.2;margin:4px 0!important;color:#193f34!important}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .discovery-kicker{color:#31745d!important}
+html.agromax-ui .studio-page-intelligence #main-content .discovery-signal{color:#174b39;background:#e4f0e5;border:1px solid #bed5c4;border-radius:9px}
+.discovery-empty{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;padding:15px;background:#f0f6ef;border-radius:10px;color:#284d3d}
+.discovery-empty-icon{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#dcebe0;color:#35765c}
+.discovery-empty h4{margin:0;color:#204b3c;font-size:16px}.discovery-empty p{font-size:13px;margin:5px 0;color:#4a665b}
+.discovery-empty ol{grid-column:1/-1;display:flex;gap:7px;list-style:none;padding:0;margin:0}
+.discovery-empty li{display:flex;align-items:center;gap:6px;flex:1;padding:10px 9px;border:1px solid #d4e4d8;border-radius:8px;background:#fff;font-size:12px}
+.discovery-empty li svg{color:#4b846c;flex:none}
+.discovery-review-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,.8fr);gap:8px;margin-block:10px}
+.discovery-review-grid>div{display:grid;align-content:start;gap:5px;padding:12px;background:#edf5ed;border-radius:9px;border:1px solid #d8e5db;min-width:0}
+.discovery-review-grid>div>span,.discovery-review-grid small{font-size:12px;color:#4c685d}
+.discovery-review-grid strong{font-size:23px;line-height:1.2;color:#1a4c3a;overflow-wrap:anywhere}.discovery-review-grid .discovery-review-status strong{font-size:17px}
+.discovery-evidence-band{display:flex;height:10px;border-radius:8px;overflow:hidden;gap:2px}.discovery-evidence-band i{background:#a4b4a9;flex-basis:0}
+.discovery-evidence-band i[data-status=supported]{background:#367d58}.discovery-evidence-band i[data-status=weakened]{background:#cb8a50}.discovery-evidence-band i[data-status=mixed]{background:#b59a4b}
+.agromax-2027 #main-content .discovery-hypotheses{margin-inline:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.agromax-2027 #main-content .discovery-context{margin-inline:0;background:#f7faf7;border-radius:9px;padding:11px}
+.agromax-2027 #main-content :is(.discovery-toolbar,.discovery-next,.discovery-foot){margin-inline:0}
+.agromax-2027 #main-content .discovery-hypothesis summary{gap:7px;grid-template-columns:auto minmax(0,1fr) auto;align-items:start}
+.agromax-2027 #main-content .discovery-hypothesis summary>span{grid-column:2;justify-self:start}
+.agromax-2027 #main-content .discovery-hypothesis summary svg:last-child{grid-column:3;grid-row:1}
+/* Calibration: observed index scales. Research: data ledger and upload side by side. */
+.learning-spectral-track{margin-bottom:12px;min-width:0}
+.learning-spectral-axis{display:flex;justify-content:space-between;color:#506b60;font-size:10px;margin-bottom:4px}
+.learning-spectral-bar{height:8px;border-radius:10px;background:linear-gradient(90deg,#a9a394,#e6cd96,#bedaa6,#30805d);position:relative}
+.learning-indices article[data-index=NDMI] .learning-spectral-bar{background:linear-gradient(90deg,#ccb68e,#d7dcca,#abd7db,#367b9a)}
+.learning-spectral-bar i{position:absolute;top:-4px;width:4px;height:16px;background:#1d4234;border:1px solid white;border-radius:3px;transform:translateX(-50%)}
+html.agromax-ui .agromax-2027 #main-content .learning-indices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html.agromax-ui .agromax-2027 #main-content .learning-indices article{padding:16px;background:#f3f8f4;border:1px solid #d9e7dd;border-radius:12px;color:#244b3f;min-width:0}
+html.agromax-ui .studio-page-calibration #main-content .field-learning-panel{background:#fff;border:1px solid #d7e4d9;padding:16px;border-radius:13px}
+html.agromax-ui .studio-page-calibration #main-content .environment-inline-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;background:#edf5ef;padding:14px;border-left:4px solid #588771}
+html.agromax-ui .studio-page-calibration #main-content .environment-inline-evidence>strong,html.agromax-ui .studio-page-calibration #main-content .environment-inline-evidence>button{grid-column:1/-1}
+.agromax-2027 #main-content .learning-indices article h4 span{font-variant-numeric:tabular-nums;font-size:22px}
+html.agromax-ui .studio-page-terra-brain #main-content .terra-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.agromax-2027 #main-content .terra-surface{min-width:0}
+html.agromax-ui .studio-page-terra-brain #main-content .terra-surface :is(.terra-table,.parcel-map){margin-top:14px;border:1px solid #cfded4;border-radius:10px}
+html.agromax-ui .studio-page-terra-brain #main-content .terra-form{display:grid;gap:12px;padding:16px;border:1px solid #d1e1d6;background:#f6faf6;border-radius:12px}
+.agromax-2027 #main-content .terra-form label:not(.ag-file-intake){display:grid;gap:5px}
+.agromax-2027 #main-content .terra-form :is(select,input:not([type=checkbox])){min-width:0;max-width:100%}
+.agromax-2027 #main-content .terra-nav{display:flex;gap:6px;background:#e4f0e6;border-radius:10px;padding:6px;overflow:auto}
+.agromax-2027 #main-content .terra-nav button{white-space:nowrap}
+/* Contradictions and prescription */
+.px-check-composition{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.px-check-composition>div{display:grid;gap:5px;background:#f3f8f4;border:1px solid #d5e5d8;border-radius:10px;padding:14px;min-width:0}
+.px-check-composition strong{font-variant-numeric:tabular-nums;font-size:25px;color:#234e3b}
+.px-check-composition span{font-size:12px;color:#4a665c}
+.px-check-composition>div[data-tone=critical]{border-top:3px solid #c66055}.px-check-composition>div[data-tone=review]{border-top:3px solid #be8d42}.px-check-composition>div[data-tone=info]{border-top:3px solid #69a483}
+.agromax-2027.studio-page-contradictions #main-content .observation-context{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:center;padding:14px!important}
+.agromax-2027.studio-page-contradictions #main-content .px-checks>article{border-left:3px solid #719b82;padding:13px;background:#fff}
+.application-risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px;margin-top:10px}
+.application-risk-item{display:grid;align-content:start;gap:6px;border:1px solid #d7e3d8;border-radius:9px;padding:12px;background:#edf5ee;min-width:0}
+.application-risk-item small{font-size:12px;color:#4a685b}.application-risk-item strong{font-size:23px;color:#24503d;line-height:1.2}
+.application-risk-item em{font-size:11px;font-weight:500;font-style:normal}
+.application-risk-item>span{font-size:11px;color:#73521b;background:#fff3d8;border-radius:5px;padding:4px;width:fit-content}
+.application-risk-item p{font-size:12px!important;color:#476156;margin:0!important}
+.agromax-2027.studio-page-application-center #main-content .application-desk{padding:13px;background:white;border:1px solid #d3e3d6;border-radius:12px}
+.agromax-2027.studio-page-application-center #main-content .application-desk form fieldset{border:1px solid #cfdfd3;background:#f7faf7;border-radius:11px;padding:13px}
+.agromax-2027.studio-page-application-center #main-content .application-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* Fleet inventory and clearing activity */
+.fleet-capacity-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 14px}
+.fleet-capacity-summary>div{display:flex;gap:10px;align-items:center;background:#eaf3eb;border:1px solid #d6e5d9;padding:12px;border-radius:8px}
+.fleet-capacity-summary b{font-size:24px;line-height:1;color:#24604b}.fleet-capacity-summary span{font-size:12px;color:#436258}
+.agromax-2027 #main-content .fleet-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+.agromax-2027 #main-content .fleet-cards>article{display:grid;gap:6px;padding:15px;min-width:0;background:#f6faf5;border:1px solid #cdddce;border-radius:11px}
+.fleet-asset-top{display:flex;justify-content:space-between;align-items:center}
+.fleet-asset-icon{display:grid;place-items:center;background:#e0eee0;color:#366a4b;border-radius:10px;width:46px;height:46px}
+.fleet-asset-state{font-size:11px;padding:4px 7px;background:#e5e9e4;border-radius:6px;color:#52605a}.fleet-asset-state[data-active=true]{background:#d8ecdf;color:#18563e}
+.agromax-2027 #main-content .fleet-cards article[data-kind=survey_drone] .fleet-asset-icon,.agromax-2027 #main-content .fleet-cards article[data-kind=spray_drone] .fleet-asset-icon{background:#dbeaf0;color:#286a82}
+.agromax-2027 #main-content .fleet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr));gap:12px}
+.clearing-activity{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+.clearing-activity>div{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:7px;background:#eef5eb;border:1px solid #d4e4d5;border-radius:10px;padding:14px;min-width:0}
+.clearing-activity svg{grid-row:1/3;color:#3f8061}.clearing-activity span{font-size:12px;color:#4a6255}.clearing-activity strong{font-size:29px;line-height:1;color:#245840}
+.clearing-consent-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:#256048}
+.clearing-consent-head h2{margin:0;font-size:18px!important;flex:1}
+.clearing-consent-head>span{padding:5px 8px;background:#f5eee1;border-radius:7px;font-size:12px;color:#765923}.clearing-consent-head>span[data-active=true]{background:#dceee0;color:#206044}
+.agromax-2027 #main-content .clearing-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border-left:3px solid #8ab399;background:#f4f8f3;border-radius:8px}
+.agromax-2027 #main-content .clearing-form :is(label,fieldset){min-width:0}.agromax-2027 #main-content .clearing-form label{display:grid;gap:5px}
+/* Cooperative queues: pair real risk totals with their distribution. */
+.coop-triage-dashboard{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:stretch;gap:10px}
+.coop-triage-dashboard .coop-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.coop-risk-composition{min-width:0;background:#f5faf5;border:1px solid #dce7dd;border-radius:11px;padding:10px;display:grid;align-content:center}.coop-risk-composition figure{margin:0}
+.agromax-2027 #main-content .coop-rows>li{border-left:3px solid #75a38a;padding:12px;background:#fbfdfb}
+.agromax-2027 #main-content .coop-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+/* Field access and active recommendations */
+.offline-copy-header{display:flex;align-items:start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid #d5e3d8;padding-bottom:12px}
+.offline-copy-header strong{background:#e0eee3;color:#22583d;padding:6px 10px;border-radius:7px;font-size:12px}
+.offline-copy-header h2,.offline-copy-header p{margin:0 0 4px}
+.agromax-2027 #main-content .offline-copy-form{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;align-items:end;gap:14px;padding:14px;background:#f0f7f1;border:1px solid #d8e5da;border-radius:10px}
+.agromax-2027 #main-content .offline-copy-form>label{display:grid!important;gap:6px!important;margin:0;line-height:1.4;min-width:0}
+.agromax-2027 #main-content .offline-copy-form>label select{width:100%;min-width:0;max-width:100%}
+.agromax-2027 #main-content .la-sync-stages>div{padding:13px;border-top:3px solid #77a489;min-width:0}.agromax-2027 #main-content .la-sync-stages>div span{overflow-wrap:anywhere}
+.active-priority-matrix{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr));gap:9px;align-items:center;margin-bottom:13px}
+.active-priority-matrix h2{font-size:18px!important;margin:0}.active-priority-matrix p{font-size:12px;color:#526b60}
+.active-priority-matrix article{display:grid;gap:5px;background:#eef5ed;border:1px solid #d4e5d7;border-radius:10px;padding:13px;min-width:0}
+.active-priority-matrix article[data-tone=high]{background:#fff4e8;border-color:#e8cba6}.active-priority-matrix article strong{font-size:27px;color:#234c38}.active-priority-matrix article small{font-size:12px;color:#4f685b}
+.active-priority-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px 0;border-top:1px solid #d9e5de}.active-priority-row meter{grid-column:1/-1;width:100%}
+.agromax-2027 #main-content .os27-active-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-left:4px solid #72a68b;padding:15px!important}
+.agromax-2027 #main-content .os27-active-row[data-priority=high]{border-left-color:#c88d47}
+.agromax-2027 #main-content .os27-active-row :is(h2,p){grid-column:1;min-width:0}.agromax-2027 #main-content .os27-active-row button{grid-column:2;grid-row:2/4;align-self:center}
+/* Macro volumes and real scenario controls. */
+.agromax-2027 #main-content .mc-layout{grid-template-columns:minmax(285px,.85fr) minmax(0,2fr);gap:14px}
+.mc-volume-control{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 10px;background:#edf5ee;border:1px solid #c9dfcf;border-radius:9px}
+.agromax-2027 #main-content .mc-volume-control input{font-size:20px!important;font-weight:650;font-variant-numeric:tabular-nums;background:none!important;border:0!important;margin:0!important;padding:4px!important;color:#214c39!important;min-width:0}
+.mc-volume-control b{font-size:13px;color:#567262}
+.mc-scenario-sliders{display:grid;gap:9px}.mc-scenario-sliders label{margin:0!important;padding:10px;background:#f5f9f6;border:1px solid #d8e4db;border-radius:8px}
+.mc-scenario-sliders label>span{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.agromax-2027 #main-content .mc-cards>article{padding:13px;border-top:3px solid #72a78a}
+.agromax-2027 #main-content .mc-cards h2{font-size:clamp(17px,2vw,25px)!important;color:#204c39;font-variant-numeric:tabular-nums}
+.agromax-2027 #main-content .mc-box meter{height:15px;accent-color:#438766}
+/* Anonymized source network and provenance label */
+.regional-source-network{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.regional-source-network>article{display:grid;align-items:start;gap:6px;background:#eef6ef;border:1px solid #d7e5d9;padding:13px;border-radius:9px;color:#34634e}
+.regional-source-network>article span{font-size:12px;color:#496558}
+.regional-source-network>article strong{font-size:15px;overflow-wrap:anywhere;color:#1e4b38}
+.regional-privacy-confirmation{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:11px;border-radius:9px;background:#e4f0e4;color:#25583d;font-size:13px}
+.regional-private-empty{display:flex;align-items:center;gap:13px;padding:16px;background:#f2f7ef;border-radius:10px;color:#38634e}.regional-private-empty svg{flex:none}
+.origin-verification-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.origin-verification-flow>div{display:grid;place-items:center;gap:10px;padding:15px 9px;border:1px solid #d4e4d6;border-radius:10px;background:linear-gradient(155deg,#fff,#e7f1e5);color:#2d7054;text-align:center;font-size:12px}
+.origin-verification-flow>div span{color:#365d4a}
+.agromax-2027 #main-content .or-row{border-left:3px solid #79a98c;background:#f6faf6;padding:12px;border-radius:8px}
+.agromax-2027 #main-content .la-passport-card{border:1px solid #bfd5c5;background:#f5faf4;color:#214d37;box-shadow:0 8px 22px -19px #19492e}
+/* Platform catalog retains navigation, grouped into distinct capability rows. */
+.agromax-2027.studio-page-platform #main-content .feature-atlas-chapter{display:grid;grid-template-columns:minmax(140px,.27fr) minmax(0,1fr);gap:14px;align-items:start;border:1px solid #d7e5d9;padding:14px;background:#f4f8f4;border-radius:12px;margin-bottom:13px}
+.feature-atlas-rail{display:grid;gap:6px;padding:8px;color:#345a47}
+.feature-atlas-rail h3{font-size:17px!important;line-height:1.4;margin:0!important;color:#204a35}
+.feature-atlas-rail span{font-size:12px;color:#587163}
+.agromax-2027.studio-page-platform #main-content .px-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+html.agromax-ui .studio-page-platform #main-content .px-feature-card{display:grid;text-align:left;grid-template-columns:35px minmax(0,1fr);gap:6px 10px;align-items:start;padding:13px;border:1px solid #cfe0d1;border-radius:10px;min-width:0;background:#fff}
+.agromax-2027.studio-page-platform #main-content .px-feature-card header{grid-column:1;grid-row:1/4}
+.agromax-2027.studio-page-platform #main-content .px-feature-card header small{display:none}
+.agromax-2027.studio-page-platform #main-content .px-feature-card :is(h4,p,.px-stage,footer){grid-column:2;margin:0}
+.agromax-2027.studio-page-platform #main-content .px-feature-card h4{font-size:15px;color:#214e39}
+.agromax-2027.studio-page-platform #main-content .px-feature-card p{font-size:12px;color:#526b5e}
+.agromax-2027.studio-page-platform #main-content .px-feature-card footer{font-size:12px;color:#21674b}
+/* Botany scan station and archive, with existing real specimen image content. */
+html.agromax-ui .studio-page-plant-studio #main-content .plant-scan{background:#fff;border:1px solid #c9dfce;border-radius:13px;padding:18px!important}
+.agromax-2027.studio-page-plant-studio #main-content .plant-upload{border:1px dashed #82b099;background:#f0f7ef;border-radius:14px;min-width:0}
+.agromax-2027.studio-page-plant-studio #main-content .plant-upload-icon{width:65px;height:65px;background:#dceee0;color:#327053;border-radius:18px;display:grid;place-items:center}
+.agromax-2027.studio-page-plant-studio #main-content .plant-library-body{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.7fr);gap:14px}
+.agromax-2027.studio-page-plant-studio #main-content .plant-index{padding:8px;background:#f1f7f0;border-radius:10px;border:1px solid #d4e6d7;min-width:0}
+.agromax-2027.studio-page-plant-studio #main-content .plant-profile{border:1px solid #d2e3d5;border-radius:12px;padding:15px}
+/* Historical observations and MRV evidence report */
+.agromax-2027.studio-page-history #main-content .history-ledger{background:white;border:1px solid #d3e4d7;border-radius:13px;padding:14px}
+.agromax-2027.studio-page-history #main-content .history-ledger-heading{border-bottom:1px solid #dce7df;padding-bottom:12px}
+.agromax-2027.studio-page-history #main-content .history-process{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.agromax-2027.studio-page-history #main-content .history-process>div{padding:10px;background:#eef5ee;border:1px solid #d9e6db;border-radius:9px;min-width:0}
+.agromax-2027.studio-page-history #main-content .history-process small{overflow-wrap:anywhere;color:#4c6758}
+.agromax-2027.studio-page-history #main-content .history-process>div>span{background:#d9eadd;color:#246449;border-radius:9px}
+.agromax-2027.studio-page-mrv #main-content .px-export{background:linear-gradient(130deg,#fff,#edf5ec);border:1px solid #cfe2d2;padding:20px;border-radius:13px}
+.agromax-2027.studio-page-mrv #main-content .mrv-chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:16px}
+.agromax-2027.studio-page-mrv #main-content .mrv-chain>div{background:white;border:1px solid #d2e0d3;border-radius:9px;padding:14px;min-width:0}
+.agromax-2027.studio-page-mrv #main-content .mrv-chain dt{color:#536c5d;font-size:12px}
+.agromax-2027.studio-page-mrv #main-content .mrv-chain dd{color:#21543a;margin:6px 0;font-weight:700;overflow-wrap:anywhere}
+.agromax-2027 #main-content .roi-mrv fieldset{background:#f4f8f3;border:1px solid #d1e2d3;border-radius:12px;padding:14px}
+.agromax-2027 #main-content .roi-mrv .rm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px}
+/* Dated notifications and task agenda */
+.agromax-2027.studio-page-notifications #main-content .records-panel{padding:18px;background:#fff;border:1px solid #d3e4d6;border-radius:13px}
+.agromax-2027.studio-page-notifications #main-content .records-filter{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;background:#eff6ee;border:1px solid #d7e6d9;padding:13px;border-radius:10px}
+.agromax-2027.studio-page-notifications #main-content .notification-progress{min-width:min(210px,100%);display:grid;gap:5px}
+.agromax-2027.studio-page-notifications #main-content .notification-list article{display:grid;grid-template-columns:40px minmax(0,1fr) 15px;align-items:start;gap:12px;border-left:3px solid #afc8b7;background:#f9fbf8;padding:14px}
+.agromax-2027.studio-page-notifications #main-content .notification-list article.is-unread{border-left-color:#388560;background:#edf5ed}
+.agromax-2027.studio-page-notifications #main-content .notification-event-icon{background:#deede1;color:#226448;border-radius:10px}
+.agromax-2027.studio-page-notifications #main-content .notification-list h3{color:#426650;font-size:13px;padding:11px 0;margin:0}
+.agromax-2027 #main-content .ops-cover-aside{background:#e8f2e7!important;color:#214f38!important;border:1px solid #cddfd0;border-radius:10px;padding:11px 16px!important;box-shadow:none}
+.agromax-2027.studio-page-tasks #main-content .ops-columns{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.1fr);gap:15px}
+.agromax-2027.studio-page-tasks #main-content .ops-block{background:#fff;border:1px solid #d0e1d3;border-radius:12px;padding:15px;min-width:0}
+.agromax-2027.studio-page-tasks #main-content .ops-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:#eaf3e9;border-radius:10px}
+.agromax-2027.studio-page-tasks #main-content .ops-tabs button{min-width:0}
+.agromax-2027.studio-page-tasks #main-content .la-week>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.agromax-2027.studio-page-tasks #main-content .la-week button{background:#f3f8f2;border:1px solid #d4e4d5;border-radius:10px;min-width:0}
+.agromax-2027.studio-page-tasks #main-content .la-week button[aria-pressed=true]{background:#dbece0;border-color:#549474}
+.agromax-2027.studio-page-tasks #main-content .fw-task-entry{border-left:3px solid #89af92;padding-left:10px}
+.agromax-2027 #main-content :is(.vision-controls,.discovery-form,.terra-form,.application-desk,.fleet-editor,.clearing-form,.coop-filters,.offline-copy-form,.regional-form,.or-grid,.mc-box,.rm-grid,.ops-form) :is(label,fieldset,select,input,textarea){min-width:0;max-width:100%}
+.agromax-2027 #main-content :is(.vision-controls,.discovery-form,.terra-form,.application-desk,.fleet-editor,.clearing-form,.coop-filters,.offline-copy-form,.regional-form,.or-grid,.mc-box,.rm-grid,.ops-form) :is(select,input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea){border-radius:8px;border-color:#ccddd0;min-height:38px}
+.agromax-2027 #main-content :is(.vision-controls,.discovery-form,.terra-form,.application-desk,.fleet-editor,.clearing-form,.coop-filters,.offline-copy-form,.regional-form,.or-grid,.mc-box,.rm-grid,.ops-form) :is(input[type=checkbox],input[type=radio]){accent-color:#126653;flex:none;width:17px;height:17px}
+.agromax-2027 #main-content :is(.vision-task-choice,.fleet-cards>article,.clearing-activity>div,.regional-source-network>article,.origin-verification-flow>div,.active-priority-matrix>article,.learning-indices>article){transition:border-color 150ms ease,background-color 150ms ease}
+@media(max-width:900px){
+ .vision-workbench,.coop-triage-dashboard,.agromax-2027.studio-page-application-center #main-content .application-pair,html.agromax-ui .studio-page-terra-brain #main-content .terra-grid,.agromax-2027.studio-page-tasks #main-content .ops-columns,.agromax-2027 #main-content .mc-layout,.agromax-2027.studio-page-contradictions #main-content .observation-context,.agromax-2027.studio-page-platform #main-content .feature-atlas-chapter{grid-template-columns:minmax(0,1fr)}
+ .agromax-2027 #main-content .vision-upload-form{grid-template-columns:repeat(2,minmax(0,1fr))}.vision-upload-form>.ag-file-intake,.vision-upload-form .vision-permit{grid-column:1/-1}
+ .agromax-2027 #main-content .offline-copy-form{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:580px){
+ .agromax-2027 #main-content .vision-task-grid{grid-template-columns:minmax(0,1fr)}.vision-library-summary{padding:13px}
+ .agromax-2027 #main-content .vision-upload-form,.agromax-2027 #main-content .vision-row,.agromax-2027 #main-content .discovery-hypotheses,.agromax-2027 #main-content .learning-indices,.agromax-2027.studio-page-platform #main-content .px-feature-grid,.agromax-2027.studio-page-plant-studio #main-content .plant-library-body,.agromax-2027.studio-page-mrv #main-content .mrv-chain{grid-template-columns:minmax(0,1fr)!important}
+ .discovery-empty ol{flex-direction:column}.discovery-review-grid,.regional-source-network{grid-template-columns:minmax(0,1fr)}
+ .fleet-capacity-summary>div,.clearing-activity>div{display:grid;grid-template-columns:1fr;gap:5px;padding:9px}.clearing-activity svg{grid-row:auto}.clearing-activity strong{font-size:24px}
+ .active-priority-matrix{grid-template-columns:repeat(2,minmax(0,1fr))}.active-priority-matrix>div{grid-column:1/-1}
+ .agromax-2027 #main-content .os27-active-row{grid-template-columns:minmax(0,1fr)}.agromax-2027 #main-content .os27-active-row button{grid-column:1;grid-row:auto}
+ .agromax-2027.studio-page-history #main-content .history-process{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .agromax-2027.studio-page-tasks #main-content .la-week>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.agromax-2027 #main-content :is(.vision-task-choice,.fleet-cards>article,.clearing-activity>div,.regional-source-network>article,.origin-verification-flow>div,.active-priority-matrix>article,.learning-indices>article){transition:none}}
+
+html.agromax-ui .agromax-2027.studio-page-clearing #main-content#main-content .clearing-hero p{color:#5b716d!important}
+.vision-editorial-photo,.clearing-editorial-photo,.fleet-editorial-photo{margin:0;position:relative;border-radius:10px;overflow:hidden;background:#e0eee3;min-width:0}
+.vision-editorial-photo img,.clearing-editorial-photo img,.fleet-editorial-photo img{width:100%;height:100%;display:block;object-fit:cover}
+.vision-editorial-photo figcaption,.clearing-editorial-photo figcaption,.fleet-editorial-photo figcaption{position:absolute;bottom:7px;right:7px;font-size:10px;padding:4px 6px;border-radius:4px;background:#fff;color:#34584a}
+.vision-editorial-photo{height:132px}
+.clearing-consent{display:flow-root!important}.clearing-editorial-photo{float:right;width:clamp(145px,25%,260px);height:150px;margin:0 0 10px 16px}
+.agromax-2027.studio-page-intelligence #main-content .intel-cover{background:#edf5ed!important;color:#1b4c38!important;border:1px solid #d2e3d3;border-radius:12px;padding:18px!important;min-height:0}
+.agromax-2027.studio-page-intelligence #main-content .intel-cover :is(h3,small,p){color:#224a39!important;text-shadow:none!important}
+@media(max-width:580px){.clearing-editorial-photo{float:none;width:100%;height:125px;margin:0 0 12px}.vision-editorial-photo{height:150px}}
+.fleet-empty-inventory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:center;background:#f2f8f2;border:1px solid #d4e4d5;border-radius:12px;padding:12px;margin:10px 0}
+.fleet-editorial-photo{height:150px}
+.fleet-empty-inventory h3{font-size:17px!important;margin:0 0 6px;color:#214e3b}
+.fleet-empty-inventory p{color:#4b6758;line-height:1.55;margin:0}
+.agromax-2027 #main-content .quality-spatial-map{width:100%;height:clamp(280px,40vh,410px);min-width:0;overflow:hidden;display:block;border:1px solid #bfd3c6;border-radius:12px}
+.quality-spatial-map>*{height:100%}
+.zone-map-view-switch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px;background:#edf5ee;color:#255340;border-radius:9px;font-size:12px}
+.zone-map-terrain{margin:8px 0 12px;padding:7px;background:#f3f8f5;border-radius:10px;border:1px solid #d3e3d8;color:#34594c}
+.zone-map-terrain .photoreal-terrain{--terrain-height:clamp(190px,29vh,320px)}
+.zone-map-terrain>small{display:block;color:#536c5e;padding:3px 5px}
+@media(max-width:580px){.fleet-empty-inventory{grid-template-columns:1fr}.fleet-editorial-photo{height:135px}}
+/* Verified contrast over the shared legacy header styles. */
+html.agromax-ui .agromax-renewed.agromax-2027.studio-page-clearing #main-content#main-content#main-content .clearing-hero p{color:#5b716d!important}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-context nav button{color:#204b39!important;text-shadow:none!important}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-context select{width:min(350px,100%);max-width:100%;color:#224d3a!important;background:#fff}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-chapter{padding:18px 22px!important;background:#eef5ef;border:1px solid #d4e3d7}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-chapter>header{margin-bottom:10px;padding:0!important;background:none!important;min-height:0}
+html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-chapter h2{color:#214b38!important}
+html.agromax-ui .agromax-2027:is(.studio-page-intelligence,.studio-page-calibration,.studio-page-terra-brain,.studio-page-application-center) #main-content#main-content .spatial-entry{background:#f5faf5!important;border:1px solid #cbded0!important;color:#194d36!important;box-shadow:none!important;border-radius:10px!important}
+html.agromax-ui .agromax-2027:is(.studio-page-intelligence,.studio-page-calibration,.studio-page-terra-brain,.studio-page-application-center) #main-content#main-content .spatial-entry :is(strong,small,svg){color:#2b5b44!important;opacity:1!important}
+html.agromax-ui .agromax-2027:is(.studio-page-intelligence,.studio-page-calibration,.studio-page-terra-brain,.studio-page-application-center) #main-content#main-content .spatial-entry-icon{background:#dceee0!important;color:#286a4c!important}
+@media(max-width:580px){html.agromax-ui .studio-page-intelligence #main-content#main-content .intel-chapter{padding:12px!important}.intel-context label{max-width:100%}}
+/* The offline package and cached parcel each keep their distinct download action. */
+html.agromax-ui .studio-page-access #main-content .work-center[data-work-center=access]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+html.agromax-ui .studio-page-access #main-content .work-center-header{grid-column:1/-1;margin-bottom:0!important}
+html.agromax-ui .studio-page-access #main-content .scout-setup{padding:18px;border:1px solid #d3e3d5;background:#fff;min-width:0;margin:0}
+html.agromax-ui .studio-page-access #main-content .offline-tools{min-width:0;margin:0}
+html.agromax-ui .studio-page-access #main-content .scout-setup form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;padding:13px;border:1px solid #d6e6d9;border-radius:10px;background:#f0f7f1}
+html.agromax-ui .studio-page-access #main-content .scout-setup form>label{display:grid!important;gap:7px!important;min-width:0;font-size:13px}
+html.agromax-ui .studio-page-access #main-content .scout-setup form label>select{display:block!important;min-width:0;max-width:100%;width:100%}
+html.agromax-ui .studio-page-access #main-content .offline-copy-form{grid-template-columns:minmax(0,1fr) auto}
+html.agromax-ui .studio-page-access #main-content .offline-copy-form>label:first-child{grid-column:1/-1}
+html.agromax-ui .studio-page-macro #main-content#main-content .mc-layout{grid-template-columns:minmax(0,1.8fr) minmax(290px,.9fr);grid-template-areas:"results controls";align-items:start}
+html.agromax-ui .studio-page-macro #main-content .mc-layout>section{grid-area:results}
+html.agromax-ui .studio-page-macro #main-content .mc-layout>form{grid-area:controls;background:#f1f7f1!important}
+@media(max-width:920px){
+ html.agromax-ui .studio-page-access #main-content .work-center[data-work-center=access],html.agromax-ui .studio-page-access #main-content .scout-setup form,html.agromax-ui .studio-page-access #main-content .offline-copy-form{grid-template-columns:minmax(0,1fr)}
+ html.agromax-ui .studio-page-macro #main-content#main-content .mc-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "results"}
+}

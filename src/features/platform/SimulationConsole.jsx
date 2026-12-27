@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import { translate } from "../../i18n/locale.js";
 import useWorkspaceSync from "../../sync/useWorkspaceSync";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +10,7 @@ import ParcelMap from "../fields/ParcelMap";
 import "./simulation-console.css";
 
 const fmt = (value, digits = 1) => value.toLocaleString("tr-TR", { maximumFractionDigits: digits });
-const currency = value => value.toLocaleString("tr-TR", { style: "currency", currency: "TRY" });
+const currency = value => currencyFormatter("tr-TR",{currency:"TRY"}).format(value);
 const dayLabel = date => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(date + "T00:00:00Z"));
 
 function applyPlan(input, schedule, waterPrice) {

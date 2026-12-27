@@ -6,9 +6,10 @@ import {fingerprint} from "../terra-brain/kernel";
 import {audit,blocked,userBlocked,checkFactor,isReviewer,issue,missing,otp,readTrade,reader,roles,send} from "./trade-core";
 import {settlementOutcomes} from "./trade-benchmarks";
 import {tradeId,tradeScore} from "./trade-policy";
+import {biddingEvidence} from "./moderation-v2";
 import {screenTrade} from "./trade-screen";
 import {catalog,normalizeMarket,productShape,provinces,qualities,validateQuality} from "./trade-catalog";
-import {canPair,draftContract,marketDecision,marketLot,marketLotQuery,marketOfferQuery,marketScope,ms,progressMarketLot,published} from "./trade-market-engine";
+import {canPair,draftContract,marketDecision,marketLot,marketLotQuery,marketOfferQuery,lockTradeResources,marketScope,ms,progressMarketLot,published} from "./trade-market-engine";
 import {fieldPoint,marketSources} from "./trade-market-sources";
 import {clearingRoutes} from "./clearing-api";
 import {km} from "./clearing-model";
@@ -46,7 +47,11 @@ export async function tradeMarketRoutes(w:WorkspaceRequest){
   requirePermission(context,"read");
   const org=context.organization.id,actor=context.actor.id,manager=["owner","manager"].includes(context.role);
   return scoped(options.store,org,async tx=>{
-    await marketScope(tx,!read);
+    const contractOperation=["contracts","deliver","confirm-delivery"].includes(op??"");
+    const lots=!contractOperation&&id?[id,...(op==="pool"&&typeof body.source==="string"&&/^[a-f0-9]{32}$/.test(body.source)?[body.source]:[])]:[];
+    if(!read)await lockTradeResources(tx,[...lots.map(lot=>"lot:"+lot),...(contractOperation&&id?["deal:"+id]:[]),"org:"+org]);
+    await tx.query("select set_config('agromax.trade_actor',$1,true)",[actor]);
+    await marketScope(tx,!read,lots);
     const clock=(await tx.query("select clock_timestamp() as now")).rows[0]!.now;
     const now=new Date(ms(clock)),today=marketDay(now),profile=await readTrade(tx,org),assigned=await roles(tx,org,actor);
     const strong=async(code:string)=>context.actor.emailVerified&&await checkFactor(tx,org,actor,options.secret,code);
@@ -98,7 +103,8 @@ export async function tradeMarketRoutes(w:WorkspaceRequest){
           if(!proof.badges.some(item=>q.badge==="any"||item.code===q.badge))continue;
         }
         if(!sellers.has(row.org_id))sellers.set(row.org_id,await storefrontSeller(tx,row.org_id));
-        lots.push({...viewLot(row,row.org_id===org,verified),seller:sellers.get(row.org_id)});
+        const origins=row.org_id===org&&(manager||assigned.includes("sales"))?await (await import("./origin")).originVerification(tx,org,{lot:row.id}):[];
+        lots.push({...viewLot(row,row.org_id===org,verified),seller:sellers.get(row.org_id),qrReady:origins.some(x=>x.state==="verified")});
       }
       const inbox=(await tx.query("select kind,lot,at,reference from trade.market_inbox where org_id=$1 order by at desc limit 30",[org])).rows;
       return send({lots,next:rows.length>150?q.offset+150:null,inbox,roles:assigned,verified:!!profile?.verified,canManage:manager});
@@ -308,7 +314,7 @@ export async function tradeMarketRoutes(w:WorkspaceRequest){
         metrics={distance:distance===null?undefined:Math.ceil(distance/5)*5,qualityScore:checks.length||lot.data.grade!=="ungraded"?100:50,trust};
       }
       if(!await strong(x.code))return failed();
-      const screened=await screenTrade(tx,org,actor,true,{kind:"offer",commodity:product.commodity,currency:"TRY",price:base,images:x.images,messages:x.message});
+      const screened=await screenTrade(tx,org,actor,true,{kind:"offer",commodity:product.commodity,currency:"TRY",price:base,images:x.images,messages:x.message},await biddingEvidence(tx,lot,org,actor,base));
       const {images:_,code:__,...fields}=x,key=uid(),data={...fields,...metrics,price:base};
       const cap=lot.data.capacity;
       const total=cap?Math.ceil(safeTotal(base,cap.rateUnit==="saat"||cap.rateUnit==="ton"?x.quantity:cap.basis*x.quantity)/(cap.rateUnit==="saat"?60:cap.rateUnit==="ton"?1000:lot.data.quantity)):undefined;

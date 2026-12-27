@@ -1,9 +1,10 @@
+import {makeCropConfiguration} from "./crop-intelligence/catalog";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../db/store";
 import { scoped } from "../terra-brain/service";
 import { addDays } from "./water-pilot";
-import { collectPeers,regionalBacktest,cohortKey } from "./regional-intelligence-engine";
+import { collectPeers,regionalBacktest,cohortKey,profileFor } from "./regional-intelligence-engine";
 import { seedEarthField } from "./earth-fixture";
 import { changeRegionalConsent,enrollRegional,reviewRegional,regionalField,regionalTriage,workRegionalIntelligence } from "./regional-intelligence-store";
 import { fixtureCases,referenceFarms,regionalBox,seedRegionalFixtures } from "./regional-intelligence-fixture";
@@ -108,4 +109,18 @@ test("an enrollment cannot precede consent, or be reviewed before its linked phy
     assert.equal((outcome as {id:string}).id,id);
     await assert.rejects(run(tx=>reviewRegional(tx,org,field,geometry,id,"manager","Agronomist","Duplicate check",when(addDays(today,4)))),/daha önce/);
   }finally{await store.close();}
+});
+
+
+test("regional profiles use registered crop calendars and never silently compare different crops",()=>{
+  const input={age:65,soil:"loam" as const,rain:2,gdd:45,irrigation:0,latitude:41.25,longitude:27.51};
+  const configuration=makeCropConfiguration("2026-04-01",{profile:"grain-maize-fao56-v1",stages:{
+    development:"2026-04-20",mid:"2026-06-01",late:"2026-08-01",end:"2026-09-15",source:"Isolated test calendar",cultivar:"Reference",permission:true}});
+  assert.ok(configuration);
+  const maize=profileFor({...input,crop:"Dane mısır",configuration,day:"2026-06-10"});
+  assert.equal(maize.crop,"grain-maize-fao56-v1");
+  assert.equal(maize.stage,"midseason");
+  assert.notEqual(cohortKey(maize),cohortKey(profileFor({...input,crop:"winter_wheat"})));
+  assert.throws(()=>profileFor({...input,crop:"Dane mısır"}),/takvimi/);
+  assert.throws(()=>profileFor({...input,crop:"bilinmeyen"}),/profil/);
 });

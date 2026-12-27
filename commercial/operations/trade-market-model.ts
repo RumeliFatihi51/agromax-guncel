@@ -30,7 +30,7 @@ export type LotRecord={
   id:string;org_id:string;actor:string;admission:string;product:string;mode:LotInput["mode"];
   state:"open"|"closed"|"cancelled";stock:number;ends:Date|string;initial_ends:Date|string;
   data:Omit<LotInput,"images"|"code">&{unit:string;decision?:string;source?:Source;point?:number[];capacityKind?:string;photoCount?:number};
-  admission_state?:string;
+  admission_state?:string;availability_paused?:boolean;
 };
 export type Source={field:string;geometry:string;plan?:string;version?:number;report?:string;digest:string;low?:number};
 export const offerInput=z.object({token:tradeId,mode:z.enum(["buy","offer","counter","bid","quote","reserve"]),price:money.optional(),

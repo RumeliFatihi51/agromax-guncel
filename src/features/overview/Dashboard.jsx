@@ -1,7 +1,8 @@
-import Panorama from "../cinema/Panorama";
+import {Sparkline,Gauge} from "../../components/ui/BodyVisuals";
+import { useActiveFeed } from "../platform/Active";
 import SpatialEntry from "../spatial/SpatialEntry";
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowRight, CalendarDays, CloudRain, CloudSnow, CloudSun, Leaf, MapPin, Plus, Sprout, Sun, Wind } from "lucide-react";
+import { Activity, ArrowDown, ArrowRight, CalendarDays, ClipboardList, CloudRain, CloudSnow, CloudSun, Leaf, MapPin, Plus, Sprout, Sun, Wind } from "lucide-react";
 import { api, fetchAnalysisImage } from "../../api";
 import { getLocale } from "../../i18n/locale";
 import ParcelMap from "../fields/ParcelMap";
@@ -20,6 +21,7 @@ export default function Dashboard({
   user, fields, tasks, workspace, onCreate, onSelect, onNavigate, onTask,
   createRequest, onCreateHandled, onSaved, onCropField, renderFieldStatus, renderFieldTools, initialField,
 }) {
+  const feed = useActiveFeed();
   const [editing, setEditing] = useState(false);
   const [geometry, setGeometry] = useState(null);
   const [drawing, setDrawing] = useState(false);
@@ -28,12 +30,15 @@ export default function Dashboard({
   const [record, setRecord] = useState(null);
   const field = fields.find(item => item.id === selectedId) || fields.find(item => item.geometry) || fields[0];
   const id = field?.id;
+  useEffect(() => { if (initialField) setSelectedId(initialField); }, [initialField]);
   useEffect(() => onCropField?.(id || ""), [id, onCropField]);
   const revision = useWorkspaceSync();
   const key = id ? JSON.stringify([id, revision]) : null;
   const current = record?.key === key ? record : null;
   const analysis = current?.analysis;
   const summary = summarizeFieldAnalysis(analysis);
+  const ndviSeries=(analysis?.observations??[]).slice().sort((a,b)=>String(a.from).localeCompare(String(b.from))).map(o=>o.stats?.NDVI?.mean);
+  const latestNdvi = (analysis?.observations??[]).filter(o=>Number.isFinite(o.stats?.NDVI?.mean)).sort((a,b)=>String(a.from).localeCompare(String(b.from))).at(-1)?.stats.NDVI.mean;
   const guest = !user.name || /^(misafir|guest)$/i.test(user.name.trim());
   const name = guest ? local("misafir", "guest") : user.name.trim().split(/\s+/)[0];
   const pending = tasks.filter(task => !task.done).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
@@ -82,11 +87,26 @@ export default function Dashboard({
         onChange={setGeometry} onDrawing={setDrawing} />
       <FieldEditor field={null} geometry={geometry} drawing={drawing} onCancel={() => finish()} onSaved={finish} />
     </section> : <>
-      <div className="season-home-hero ag-frame">
-      <Panorama scene="overview" tone="dawn" />
-        <div className="season-home-welcome">
+      <header className="os27-overview-heading">
+        <div><h1>{local("Genel Bakış & Aktif Zekâ Merkezi", "Overview & Active Intelligence")}</h1><p>{local("Merhaba,", "Hello,")} {name} · {dateLabel(new Date(), true)}</p></div>
+        <button className="primary" onClick={onCreate}><Plus size={17}/>{local("Parsel ekle","Add parcel")}</button>
+      </header>
+      <div className="os27-kpis">
+        {[[MapPin,local("Kayıtlı parsel","Registered parcels"),fields.length],[Activity,local("Öncelikli öneri","Priority suggestions"),feed?.rows.length??"—"],[ClipboardList,local("Bekleyen görev","Pending tasks"),pending.length],[Leaf,local("Son NDVI","Latest NDVI")+(analysis?.demo?local(" · Örnek"," · Sample"):""),Number.isFinite(latestNdvi)?new Intl.NumberFormat(getLocale(),{maximumFractionDigits:3,minimumFractionDigits:3}).format(latestNdvi):"—"]].map(([Icon,label,value])=><article key={label} data-visual={Icon===MapPin&&fields.length>0||Icon===ClipboardList&&tasks.length>0||Icon===Leaf&&ndviSeries.some(Number.isFinite)}><Icon size={19}/><small>{label}</small><strong>{value}</strong>{Icon===MapPin&&fields.length>0&&<Gauge value={fields.filter(f=>f.geometry).length} max={fields.length} label="Sınır kayıtlı" format={v=>v+"/"+fields.length}/>}{Icon===ClipboardList&&tasks.length>0&&<Gauge value={tasks.length-pending.length} max={tasks.length} label="Tamamlanan görev" format={v=>v+"/"+tasks.length}/>}{Icon===Leaf&&<Sparkline values={ndviSeries} label="Kayıtlı NDVI eğilimi" format={v=>v.toLocaleString("tr-TR",{maximumFractionDigits:3})}/>}</article>)}
+      </div>
+      <div className="season-home-field-grid os27-overview-grid">
+        <div className="os27-overview-main">
+        <section className="os27-priorities">
+          <div className="season-home-section-head"><h2>{local("Bugün öncelikli","Today's priorities")}</h2><button onClick={()=>onNavigate("active-ai")}>{local("Tüm öneriler","All suggestions")} <ArrowRight size={15}/></button></div>
+          {feed?.rows.length>0&&<div className="os27-priority-labels"><span>{local("Kaynak","Source")}</span><span>{local("Bulgu ve öneri","Finding & action")}</span><span>{local("İşlem","Action")}</span></div>}
+          {feed?.rows.length?feed.rows.slice(0,5).map(r=><article key={r.key} className="os27-priority" data-priority={r.priority>=85?"high":"normal"}>
+            <span>{r.demo?local("Örnek · ","Sample · "):""}{r.source}</span><div><strong>{r.name}</strong><p>{r.reason}</p></div><button onClick={()=>onNavigate(r.page,r.field,r.options)}>{local("İncele","Review")} <ArrowRight size={14}/></button>
+          </article>):<p className="os27-empty">{feed?local("Okunan kaynaklarda öncelikli sinyal yok.","No priority signals in available sources."):workspace?local("Kaynaklar kontrol ediliyor…","Checking sources…"):local("Aktif zekâ işletme çalışma alanında kullanılabilir.","Active intelligence is available in a workspace.")}</p>}
+          {feed?.missing.length>0&&<small>{local("Okunamayan kaynaklar","Unavailable sources")} · {feed.missing.join(", ")}</small>}
+        </section>
+        <section className="season-home-welcome">
           <p className="season-home-date"><CalendarDays size={19} />{dateLabel(new Date(), true)}</p>
-          <h1>{local("Merhaba,", "Hello,")} {name}.</h1>
+          <h2>{local("Parsel özeti", "Parcel summary")}</h2>
           <div aria-live="polite" className="season-home-status">
             <h2><Leaf size={22} aria-hidden="true" /><span>{title}</span></h2>
             {detail && <p>{detail}</p>}
@@ -98,11 +118,18 @@ export default function Dashboard({
             </button>
             {analysis?.demo && <small>{local("Örnek gözlem", "Sample observation")}</small>}
           </div>
+        </section>
+        <section className="season-home-tasks">
+          <div className="season-home-section-head">
+            <h2>{local("Sıradaki işler", "Next up")}</h2>
+            <button aria-label={local("Görev ekle", "Add task")} onClick={() => onTask()}><Plus size={20} /></button>
+          </div>
+          {pending.length ? <ul>{pending.slice(0, 3).map(task => <li key={task.id}>
+            <button onClick={() => onNavigate("tasks", task.fieldId || id)}><i aria-hidden="true" /><span>{task.name}{task.date && <small>{task.date}</small>}</span><ArrowRight size={17} /></button>
+          </li>)}</ul> : <p>{local("Bekleyen iş yok. Yeni bir görev ekleyebilirsin.", "Nothing pending. You can add a new task.")}</p>}
+        </section>
         </div>
-        <WeatherStrip key={id} field={field} onOpen={() => onNavigate("weather", id)} />
-      </div>
-      {renderFieldStatus?.(field)}
-      <div className="season-home-field-grid">
+        <aside className="os27-overview-side">
         <section className="season-home-field">
           <header className="season-home-field-head">
             <div><h2>{local("Tarlalarım", "My fields")}</h2><span>{fields.length} {local("kayıtlı parsel", "saved fields")}</span></div>
@@ -118,6 +145,16 @@ export default function Dashboard({
             <SpatialEntry inline field={field} onNavigate={onNavigate} selection={{analysis:analysis?.historyId}}/>
           </footer>
         </section>
+        <section className="season-home-filiz">
+          <div className="season-home-section-head"><h2><Sprout size={27} /> {local("Filiz’e sor", "Ask Filiz")}</h2></div>
+          <FilizPanel compact key={id} field={field} workspace={workspace} onNavigate={onNavigate}
+            onOpenField={() => field && onSelect(field)} />
+        </section>
+        </aside>
+      </div>
+      {renderFieldStatus?.(field)}
+      <div className="os27-observations os27-overview-secondary">
+        <WeatherStrip key={id} field={field} onOpen={() => onNavigate("weather", id)} />
         <section className="season-home-observations">
           <div className="season-home-section-head">
             <h2>{local("Son gözlemler", "Recent observations")}</h2>
@@ -126,22 +163,6 @@ export default function Dashboard({
           <ObservationTrend analysis={analysis}/>
           <ObservationCards key={id} field={field} analysis={analysis} loading={!!id && !current} error={current?.error}
             onOpen={openObservation} />
-        </section>
-      </div>
-      <div className="season-home-lower">
-        <section className="season-home-tasks">
-          <div className="season-home-section-head">
-            <h2>{local("Sıradaki işler", "Next up")}</h2>
-            <button aria-label={local("Görev ekle", "Add task")} onClick={() => onTask()}><Plus size={20} /></button>
-          </div>
-          {pending.length ? <ul>{pending.slice(0, 3).map(task => <li key={task.id}>
-            <button onClick={() => onNavigate("tasks", task.fieldId || id)}><i aria-hidden="true" /><span>{task.name}{task.date && <small>{task.date}</small>}</span><ArrowRight size={17} /></button>
-          </li>)}</ul> : <p>{local("Bekleyen iş yok. Yeni bir görev ekleyebilirsin.", "Nothing pending. You can add a new task.")}</p>}
-        </section>
-        <section className="season-home-filiz">
-          <div className="season-home-section-head"><h2><Sprout size={27} /> {local("Filiz’e sor", "Ask Filiz")}</h2></div>
-          <FilizPanel compact key={id} field={field} workspace={workspace} onNavigate={onNavigate}
-            onOpenField={() => field && onSelect(field)} />
         </section>
       </div>
       {renderFieldTools?.(field)}

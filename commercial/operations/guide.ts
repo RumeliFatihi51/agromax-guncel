@@ -1,3 +1,5 @@
+import {reportVisuals,drawVisuals,drawPlanTable} from "./guide-visual";
+import type {Inference} from "../lifecycle/inference";
 import {expand} from "./guide-evidence";
 import PDFDocument from "pdfkit";
 import {resolveFont} from "./roi-mrv/exports";
@@ -84,7 +86,7 @@ export function compose(d:any){
  if(solar&&Number.isFinite(solar.solar.gridKwh))sections[1]!.lines.push("Onaylı takvimde beklenen şebeke tüketimi "+fmt(solar.solar.gridKwh)+" kWh. Gerçek faturayla karşılaştırmak için pompa sayacını başlangıç ve bitişte kaydet.");
  if(scenario)sections[5]!.lines.push("Kâr aralığı garanti değildir. En zayıf senaryoda giderleri karşılayıp karşılayamadığını sözleşme öncesi kontrol et.");
  if(d.errors.length)sections[0]!.lines.push("Bazı hesaplar yeniden doğrulanamadı. Teknik kaynak listesini kontrol et.");
- return {version:"TR-2",id:d.id,name:d.name,day,demo:!!(d.demo||s.demo),sections,sources:[...d.sources,"Bölge su hesapları ve fiyat bandı "+fingerprint([rates,price??null]),"Aktif Zekâ · ölçüm, hava, reçete ve uyarı özeti "+fingerprint([s.sensor??null,climate??null,plans,alerts.map((a:any)=>[a.page,a.priority,a.reason])])]};
+ return {visual:reportVisuals(d),ai:(d.ai??[]) as Inference[],version:"TR-2",id:d.id,name:d.name,day,demo:!!(d.demo||s.demo),sections,sources:[...d.sources,"Bölge su hesapları ve fiyat bandı "+fingerprint([rates,price??null]),"Aktif Zekâ · ölçüm, hava, reçete ve uyarı özeti "+fingerprint([s.sensor??null,climate??null,plans,alerts.map((a:any)=>[a.page,a.priority,a.reason])])]};
 }
 export async function printGuide(g:ReturnType<typeof compose>,digest:string){
  const date=new Date(g.day+"T00:00:00Z");
@@ -119,6 +121,9 @@ export async function printGuide(g:ReturnType<typeof compose>,digest:string){
  line(g.demo?"Örnek parsel · Uygulama talimatı değildir":"Parsel raporu · Uygulama öncesi sahada doğrula");
  y+=26;
  g.sections.forEach((s,i)=>line((i+1)+"    "+s.title+"   /   "+s.status,12));
+ head();drawVisuals(doc,g.visual);
+ head();drawPlanTable(doc,g.visual);
+
  for(const [i,s] of g.sections.entries()){
   head();line("0"+(i+1)+"    /    "+s.status,14,"#996216");line(s.title,24,"#14584e");
   doc.fontSize(13);
@@ -127,8 +132,11 @@ export async function printGuide(g:ReturnType<typeof compose>,digest:string){
   for(const t of s.lines)line(t);
   spacing=17;
  }
+ if(g.ai.length){head();line("AI & ML Değerlendirme ve Olasılıklar",23,"#176e61");line("Olgu bölümlerinden ayrı değerlendirme. Senaryo aralığı olasılık garantisi değildir; onay ve ölçüm gerekir.",12);
+ for(const a of g.ai){line(a.module+" · "+a.mode+" · "+a.evidenceTier+" · "+a.confidence,16,"#176e61");for(const step of a.reasoningChain)line(step.claim,11);for(const scenario of a.scenarios)line(scenario.label+" · "+(scenario.value===null?"Veri yok":fmt(scenario.value)+" "+scenario.unit)+" · "+scenario.meaning,10);for(const c of a.contradictions)line("Çelişki · "+c,10);for(const impact of a.forwardImpacts)line("Sonraki etki · "+impact.effect,10);line("Sürümler · "+(a.models.map(m=>m.version).join(" / ")||"Onaylı model yok")+" · Kaynak "+a.sourceDigest,9);}}
  head();line("Teknik dayanak ve kaynaklar",23);
  line("Rapor içeriğinin SHA-256 özeti · "+digest,11);
  for(const t of g.sources)line(t,10);
  doc.end();return result;
 }
+

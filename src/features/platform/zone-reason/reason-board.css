@@ -1,8 +1,8 @@
 .reason-board {
-  color: #213b33;
-  border: 1px solid #d6dfd1;
+  color: var(--os27-ink, #213b33);
+  border: 1px solid var(--os27-line, #d6dfd1);
   border-radius: 16px;
-  background: #f3f6ee;
+  background: var(--os27-surface-alt, #f3f6ee);
 }
 .reason-board > summary {
   display: flex;
@@ -19,11 +19,11 @@
 .reason-board header span,
 .reason-board li div > span:not(.reason-board-chip) {
   display: block;
-  color: #546660;
+  color: var(--os27-muted, #546660);
   font-size: .8rem;
 }
 .reason-board-body { display: grid; gap: 10px; padding: 0 13px 13px; }
-.reason-board-body > p { margin: 0; color: #546660; }
+.reason-board-body > p { margin: 0; color: var(--os27-muted, #546660); }
 .reason-board-body header {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr));
@@ -31,7 +31,7 @@
 }
 .reason-board-body header > div {
   border-radius: 9px;
-  background: #e5eee2;
+  background: var(--os27-surface-alt, #e5eee2);
   padding: 8px 10px;
 }
 .reason-board-filters,.reason-board-actions {
@@ -47,34 +47,34 @@
   gap: 5px;
   min-height: 33px;
   padding: 4px 8px;
-  border: 1px solid #cdd9cc;
+  border: 1px solid var(--os27-line, #cdd9cc);
   border-radius: 8px;
-  background: #fffefa;
-  color: #235145;
+  background: var(--os27-surface, #fffefa);
+  color: var(--os27-ink, #235145);
   font-weight: 720;
   font-size: .77rem;
   text-align: start;
 }
 .reason-board button:focus-visible,.reason-board summary:focus-visible { outline: 2px solid #1d7667; outline-offset: 2px; }
-.reason-board button:hover,.reason-board button[aria-pressed="true"] { background: #dcebe0; }
-.reason-board-filters span { color: #546660; }
+.reason-board button:hover,.reason-board button[aria-pressed="true"] { background: var(--os27-surface-alt, #dcebe0); }
+.reason-board-filters span { color: var(--os27-muted, #546660); }
 .reason-board ul { list-style: none; padding: 0; margin: 0; }
 .reason-board li {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) auto;
   gap: 9px;
   align-items: center;
-  border-top: 1px solid #d6dfd1;
+  border-top: 1px solid var(--os27-line, #d6dfd1);
   padding: 9px 3px;
 }
-.reason-board li[data-selected="true"] { background: #e7eee4; }
+.reason-board li[data-selected="true"] { background: var(--os27-surface-alt, #e7eee4); }
 .reason-board-chip {
   display: inline-block;
   max-width: 100%;
   border-radius: 6px;
   padding: 3px 6px;
   margin-bottom: 3px;
-  background: #e7ebe4;
+  background: var(--os27-surface-alt, #e7ebe4);
   font-size: .73rem;
   font-weight: 750;
 }

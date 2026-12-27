@@ -6,7 +6,7 @@
   min-width: 0;
 }
 .spatial-workbench {
-  background: #f8f5eb;
+  background: var(--os27-surface-alt, #f8f5eb);
   border: 1px solid var(--sp-line);
   border-radius: 20px;
   overflow: clip;
@@ -31,20 +31,20 @@
 }
 .spatial-workbench p, .spatial-atlas p, .spatial-scenario p { margin: 4px 0; overflow-wrap: anywhere; }
 .spatial-eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
-.spatial-view-toggle { display: flex; border-radius: 8px; padding: 3px; background: #e9ecdf; }
+.spatial-view-toggle { display: flex; border-radius: 8px; padding: 3px; background: var(--os27-surface-alt, #e9ecdf); }
 .spatial-view-toggle button, .spatial-date-strip button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 44px; padding: 6px 12px; border: 1px solid transparent;
-  border-radius: 6px; background: transparent; color: #294837; white-space: nowrap;
+  border-radius: 6px; background: transparent; color: var(--os27-ink, #294837); white-space: nowrap;
 }
 .spatial-view-toggle button[aria-pressed="true"], .spatial-date-strip button[aria-pressed="true"] {
   background: #234536; color: #fff8e8;
 }
-.spatial-control-deck { border-top: 1px solid var(--sp-line); background: #efeee3; }
+.spatial-control-deck { border-top: 1px solid var(--sp-line); background: var(--os27-surface-alt, #efeee3); }
 .spatial-control-deck label { display: grid; gap: 3px; flex: 1 1 145px; min-width: 0; font-size: .76rem; font-weight: 750; }
 .spatial-control-deck :is(select, input[type="month"]) {
   width: 100%; min-width: 0; min-height: 44px; border-radius: 6px;
-  background: #fbf9f0; border: 1px solid #c8cfbf; color: #213b31;
+  background: var(--os27-surface, #fbf9f0); border: 1px solid var(--os27-line, #c8cfbf); color: var(--os27-ink, #213b31);
 }
 .spatial-stage {
   position: relative; isolation: isolate; min-width: 0; height: clamp(360px, 57vh, 660px);
@@ -56,7 +56,7 @@
 .spatial-study .secondary { display: inline-flex; align-items: center; gap: 8px; }
 .spatial-stage:fullscreen { width: 100%; height: 100%; }
 .px-workspace > .spatial-workbench, .spatial-prescriptions { margin-block: 0 20px; }
-.spatial-prescriptions > .spatial-control-deck { border: 1px solid #d4d7c8; border-radius: 12px 12px 0 0; }
+.spatial-prescriptions > .spatial-control-deck { border: 1px solid var(--os27-line, #d4d7c8); border-radius: 12px 12px 0 0; }
 .spatial-three, .spatial-map, .spatial-map-canvas, .spatial-fallback { width: 100%; height: 100%; }
 .spatial-fallback { display: flex; flex-direction: column; overflow: hidden; }
 .spatial-fallback > div { flex: 1; min-height: 0; }
@@ -93,7 +93,7 @@
 .spatial-workbench .spatial-map-notice { color: #f1f2db; }
 .spatial-stage .maplibregl-ctrl-group { background: #f9f7ea; }
 .spatial-stage .maplibregl-ctrl-scale { background: #f9f7ea; color: #19332a; }
-.spatial-readout { align-items: start; background: #faf7ee; font-variant-numeric: tabular-nums; }
+.spatial-readout { align-items: start; background: var(--os27-surface-alt, #faf7ee); font-variant-numeric: tabular-nums; }
 .spatial-readout > div { flex: 1 1 210px; min-width: 0; }
 .spatial-readout strong { display: block; overflow-wrap: anywhere; }
 .spatial-point-readout { border-inline-start: 2px solid #a9824a; padding-inline-start: 12px; }
@@ -131,7 +131,7 @@
 .spatial-date-strip button { border-color: var(--sp-line); font-size: .78rem; }
 .spatial-footer { border-top: 1px solid var(--sp-line); }
 .spatial-footer a, .spatial-footer button { display: inline-flex; gap: 5px; align-items: center; }
-.spatial-footer a { color: #315e49; text-underline-offset: 3px; }
+.spatial-footer a { color: var(--os27-ink, #315e49); text-underline-offset: 3px; }
 .spatial-atlas {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   margin-bottom: 24px; min-height: 350px; background: #16382e; color: #f3f0db;
@@ -148,7 +148,7 @@
 .spatial-atlas-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
 .spatial-atlas-links button {
   min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px;
-  background: #cbd998; color: #1b3627; border: 0; border-radius: 6px; font-weight: 750;
+  background: #cbd998; color: var(--os27-ink, #1b3627); border: 0; border-radius: 6px; font-weight: 750;
 }
 .spatial-scenario { border-top: 1px solid var(--sp-line); margin-top: 16px; padding-top: 14px; }
 @media (max-width: 700px) {
@@ -168,12 +168,12 @@
   .spatial-readout > div { flex-basis: 100%; }
 }
 .water-balance:has(.water-comparison) .water-balance-grid { grid-template-columns: minmax(0, 1fr) !important; }
-.water-comparison { color: #18372c; padding-top: clamp(16px, 3vw, 34px); }
+.water-comparison { color: var(--os27-ink, #18372c); padding-top: clamp(16px, 3vw, 34px); }
 .water-compare-heading, .water-compare-chart figcaption { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
 .water-compare-heading h3 { font-size: clamp(1.6rem, 3vw, 2.75rem); line-height: 1.04; letter-spacing: -.055em; }
 .water-compare-heading > span { color: #6c532c; background: #efe4cd; padding: 5px 10px; border-radius: 4px; font-size: .78rem; }
 .water-compare-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 10px; }
-.water-compare-select label { min-width: 0; font-size: .78rem; color: #415749; }
+.water-compare-select label { min-width: 0; font-size: .78rem; color: var(--os27-ink, #415749); }
 .water-compare-select select { width: 100%; min-height: 44px; margin-top: 4px; }
 .water-compare-stage { overflow: hidden; border-radius: 14px; background: #162d26; color: #fcf8eb; }
 .water-compare-panels { position: relative; height: clamp(280px, 34vw, 460px); background: radial-gradient(ellipse at 50% 30%, #415b45, #1b322b 72%); }
@@ -194,8 +194,8 @@
 .water-compare-tools button { color: inherit; background: #273e32; min-height: 44px; padding: 0 8px; border: 1px solid #657962; border-radius: 5px; }
 .water-compare-fallback { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .water-compare-fallback > p { z-index: 1; padding: 5px 10px; text-align: center; }
-.water-comparison .spatial-scenario-source { font-size: .73rem; color: #465949; margin-block: 7px 16px; }
-.water-comparison .spatial-scenario-source a { color: #245a4b; text-underline-offset: 2px; }
+.water-comparison .spatial-scenario-source { font-size: .73rem; color: var(--os27-muted, #465949); margin-block: 7px 16px; }
+.water-comparison .spatial-scenario-source a { color: var(--os27-ink, #245a4b); text-underline-offset: 2px; }
 .water-compare-source-select { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; font-size: .77rem; }
 .water-compare-source-select select { min-height: 44px; max-width: 100%; }
 .water-compare-chart { margin: 0; padding: clamp(9px, 2vw, 22px); background: #f8f4e8; border: 1px solid #dbd5c2; border-radius: 9px; }
@@ -213,9 +213,9 @@
 .water-compare-chart p { font-size: .78rem; }
 .water-compare-summary { margin-top: 22px; }
 .water-compare-summary table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
-.water-compare-summary :is(th,td) { text-align: right; padding: 10px 6px; border-bottom: 1px solid #d7d6c7; overflow-wrap: anywhere; }
+.water-compare-summary :is(th,td) { text-align: right; padding: 10px 6px; border-bottom: 1px solid var(--os27-line, #d7d6c7); overflow-wrap: anywhere; }
 .water-compare-summary :is(th,td):first-child { text-align: left; }
-.water-compare-summary thead { background: #e6ebdf; }
+.water-compare-summary thead { background: var(--os27-surface-alt, #e6ebdf); }
 .water-compare-summary td:last-child { font-weight: 700; }
 @media (max-width: 760px) {
   .water-compare-panels { height: 500px; }
@@ -226,21 +226,21 @@
 }
 .water-run-picker { display: grid; gap: 4px; width: fit-content; font-size: .83rem; }
 .water-run-picker select { min-height: 44px; }
-.spatial-drone-details { border: 1px solid #d3ddcf; background: #f2f4e9; border-radius: 8px; margin-block: 12px; padding: 0 12px; }
-.spatial-drone-details summary { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; color: #1d4836; font-weight: 700; }
+.spatial-drone-details { border: 1px solid var(--os27-line, #d3ddcf); background: var(--os27-surface-alt, #f2f4e9); border-radius: 8px; margin-block: 12px; padding: 0 12px; }
+.spatial-drone-details summary { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 44px; color: var(--os27-ink, #1d4836); font-weight: 700; }
 .spatial-drone-details summary span { margin-left: auto; font-size: .78rem; }
 .spatial-drone-details[open] { padding-bottom: 12px; }
-.spatial-drone-details form { border-top: 1px solid #d6dece; margin-top: 8px; padding-top: 9px; }
+.spatial-drone-details form { border-top: 1px solid var(--os27-line, #d6dece); margin-top: 8px; padding-top: 9px; }
 .spatial-drone-details form p { margin: 8px 0; font-size: .82rem; }
 .spatial-drone-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-.spatial-drone-details label { display: grid; gap: 4px; color: #244938; font-size: .84rem; }
+.spatial-drone-details label { display: grid; gap: 4px; color: var(--os27-ink, #244938); font-size: .84rem; }
 .spatial-drone-details :is(input, select) { min-width: 0; min-height: 44px; }
 .spatial-drone-job button { margin-left: 8px; }
 .spatial-twin-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
-.spatial-twin-presets button { min-height: 44px; border: 1px solid #a4b3a2; border-radius: 5px; background: #eff3e6; padding: 4px 9px; color: #244938; }
-.spatial-twin-presets button:hover { background: #dbe8d5; }
+.spatial-twin-presets button { min-height: 44px; border: 1px solid var(--os27-line, #a4b3a2); border-radius: 5px; background: var(--os27-surface-alt, #eff3e6); padding: 4px 9px; color: var(--os27-ink, #244938); }
+.spatial-twin-presets button:hover { background: var(--os27-teal-soft, #dbe8d5); }
 .spatial-twin-presets button[aria-pressed="true"] { background: #214d3b; color: #f9f8eb; }
-.water-compare-tools button[aria-pressed="true"] { background: #cadfc3; color: #17382b; }
+.water-compare-tools button[aria-pressed="true"] { background: var(--os27-teal-soft, #cadfc3); color: var(--os27-ink, #17382b); }
 .spatial-stage:has(.spatial-three) { background: radial-gradient(ellipse at 55% 28%, #486650, #192f28 80%); }
 @media (max-width: 550px) { .spatial-drone-form { grid-template-columns: minmax(0, 1fr); } }
 .water-compare-map-views { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }

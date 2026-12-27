@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
+import { useMemo, useRef, useState } from "react";
 import { ArrowUpRight, MapPin, PencilLine, Undo2 } from "lucide-react";
 import { api } from "../../api";
 import { validateGeometry } from "../../../shared/geometry";
@@ -7,7 +8,6 @@ import { containsPoint } from "../../../shared/spatial";
 
 import "./barrier-editor.css";
 
-const ParcelMap = lazy(() => import("../fields/ParcelMap"));
 const color = "#f3aa39";
 const formatter = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 
@@ -20,12 +20,6 @@ export default function BarrierEditor({ field, geometry, sample, onNavigate }) {
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format();
   const outline = useMemo(() => closed ? { type: "Polygon", coordinates: [[...vertices, vertices[0]]] } : null,
     [closed, vertices]);
-  const layers = useMemo(() => [
-    ...(outline ? [{ geometry: outline, name: "Bariyer şeridi", color }] :
-      vertices.length > 1 ? [{ geometry: { type: "LineString", coordinates: vertices }, color }] : []),
-    ...vertices.map((point, index) => ({ geometry: { type: "Point", coordinates: point }, name: String(index + 1), color })),
-  ], [outline, vertices]);
-
   function point(coordinate) {
     if (closed || saving) return;
     if (!containsPoint(field.geometry, coordinate)) {
@@ -79,9 +73,10 @@ export default function BarrierEditor({ field, geometry, sample, onNavigate }) {
     </header>
     <div className="barrier-layout">
       <div className="barrier-map">
-        <Suspense fallback={<p role="status">Parsel haritası yükleniyor…</p>}>
-          <ParcelMap geometry={field.geometry} height={390} compact projectLayers={layers} onMapPoint={point} />
-        </Suspense>
+        <PhotorealTerrainStage geometry={field.geometry} label="Bariyer şeridi çizim arazisi" onDraw={!closed&&!saving?point:undefined}
+          markers={vertices.map((point,index)=>({point,key:index,label:"Köşe "+(index+1),color}))}
+          connections={!closed&&vertices.length>1?[{points:vertices,color}]:[]}
+          shapes={outline?[{geometry:outline,color}]:[]}/>
         <div className="barrier-tools">
           <button type="button" disabled={!vertices.length || saving} onClick={() => {
             if (closed) setClosed(false);

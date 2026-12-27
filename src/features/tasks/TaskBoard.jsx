@@ -23,6 +23,8 @@ export default function TaskBoard({ tasks, fields, onField, onToggle, onCreate, 
     setMonth(previous => new Date(previous.getFullYear(), previous.getMonth() + offset, 1, 12));
     setSelectedDate("");
   }
+  const weekStart=new Date(today+"T12:00:00");weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+  const week=Array.from({length:7},(_,i)=>{const date=new Date(weekStart);date.setDate(date.getDate()+i);const key=date.toLocaleDateString("en-CA");return {key,date,items:tasks.filter(task=>task.date===key)};});
   const createTask = () => onCreate(selectedDate || today);
   return <div className="fw-planner">
     <header className="fw-page-heading"><div><span className="fw-overline">{translate("HER ADIM BİR SONRAKİNE HAZIRLAR")}</span><h1>{translate("Görevlerim")}</h1><p>{translate("Sezonunu planla, işlerini takip et ve güne hazır başla.")}</p></div><button className="primary" onClick={createTask}><Plus size={17} />{translate("Yeni görev")}</button><SceneHeaderMedia /></header>
@@ -38,6 +40,7 @@ export default function TaskBoard({ tasks, fields, onField, onToggle, onCreate, 
         <p>{new Intl.NumberFormat(getLocale()).format(pending.filter(task => task.date === today).length)} {getLocale() === "tr" ? "bugün bekleyen görev" : "tasks pending today"}</p>
       </div>
     </div>
+    <section className="la-week"><h2>Bu haftanın görev planı</h2><div>{week.map(row=><button key={row.key} aria-pressed={selectedDate===row.key} onClick={()=>setSelectedDate(row.key)}><small>{row.date.toLocaleDateString("tr-TR",{weekday:"short",day:"numeric"})}</small><strong>{row.items.length}</strong>{row.items.length>0&&<meter min="0" max={row.items.length} value={row.items.filter(task=>task.done).length}/>}<span>{row.items.filter(task=>!task.done).length} bekliyor</span></button>)}</div></section>
     <div className="fw-planner-layout">
       <aside className="fw-calendar fw-surface"><header><h2>{month.toLocaleDateString("tr-TR", { month: "long", year: "numeric" })}</h2><div><button aria-label={translate("Önceki ay")} onClick={() => shiftMonth(-1)}><ChevronLeft size={17} /></button><button aria-label="Sonraki ay" onClick={() => shiftMonth(1)}><ChevronRight size={17} /></button></div></header><div className="fw-calendar-grid">{["Pt", "Sa", translate("Ça"), "Pe", "Cu", "Ct", "Pz"].map(day => <span key={day} className="fw-weekday">{day}</span>)}{Array.from({ length: firstDay }, (_, index) => <span key={`blank-${index}`} />)}{Array.from({ length: dayCount }, (_, index) => {
         const day = index + 1, date = `${monthKey}-${String(day).padStart(2, "0")}`;

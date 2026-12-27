@@ -1,3 +1,4 @@
+import type {RiskPacket} from "../field-risk";
 import { z } from "zod";
 import { fingerprint } from "../../terra-brain/kernel";
 
@@ -81,6 +82,7 @@ export type Manifest = {
   method: typeof method; field: string; fieldName: string; geometry: string; zone: Basin; period: Request["period"];
   currency: Request["currency"]; request: Request["request"]; evidencePermission: true;
   applied: Applied[]; inventoryTruncated: boolean; modelEt: ModelEt | null;
+  riskSignals?:RiskPacket;
   procurement?: Array<{id:string;day:string;amountMinor:number;contract:string;plan:string}>;
 };
 const rounded = (value: number) => Number(value.toFixed(5));
@@ -214,6 +216,14 @@ export function computeReport(manifest:Manifest) {
   const baseResult=manifest.request.kind==="roi"?evaluateRoi(manifest,manifest.request):evaluateMrv(manifest,manifest.request);
   const result=manifest.procurement?.length?{...baseResult,procurement:{rows:manifest.procurement,
     totalMinor:manifest.procurement.reduce((sum,row)=>sum+row.amountMinor,0)}}:baseResult;
+  if(manifest.riskSignals&&baseResult.kind==="roi"){
+    const packet=manifest.riskSignals;
+    const sensitivity=packet.yieldDownside===null?null:baseResult.rows.map(row=>({index:row.index,outcomes:row.outcomes.map(outcome=>{
+      const revenueMinor=Math.round(outcome.revenueMinor*(1-packet.yieldDownside!));return {revenueMinor,marginMinor:revenueMinor-row.costMinor};
+    })}));
+    const enriched={...result,riskReview:{...packet,sensitivity}};
+    return {result:enriched,digest:fingerprint(manifest),resultDigest:fingerprint(enriched)};
+  }
   return { result, digest:fingerprint(manifest), resultDigest:fingerprint(result) };
 }
 export type Result=ReturnType<typeof computeReport>["result"];

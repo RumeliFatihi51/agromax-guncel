@@ -215,7 +215,7 @@ function PhotoScan({ connected, onShowPlant, onResult }) {
       aria-busy={busy}>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onFile} aria-label={translate("Bitki fotoğrafı dosyası")} />
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onFile} aria-label={translate("Kameradan bitki fotoğrafı")} />
-      {photo ? <div className="plant-preview"><img src={photo.preview} alt={translate("Seçtiğin bitki fotoğrafı")} />
+      {photo ? <div className="plant-preview la-plant-preview" data-scanning={state==="scanning"}><img src={photo.preview} alt={translate("Seçtiğin bitki fotoğrafı")} />
         <button type="button" onClick={clear} aria-label={translate("Fotoğrafı kaldır")}><X size={18} /></button>
       </div> : <div className="plant-upload-icon"><Camera size={26} strokeWidth={1.5} /></div>}
       <div className="plant-upload-actions">
@@ -374,10 +374,9 @@ export default function PlantStudio({ connected, onFilizVisual }) {
   }
   return <div className="plant-studio">
     <header className="plant-hero">
-      <PlantFilm />
       <div className="plant-hero-copy">
         <p className="plant-kicker"><Sprout size={17} />{translate("AgroMax · Bitki sağlığı")}</p>
-        <h1>{translate("Bitki")}<br />{translate("Tanıma")}<span>.</span></h1>
+        <h1>{translate("Bitki Tanıma")}</h1>
         <p>{translate("Tarladaki bitkiyi tanı. Yaprağındaki belirtiyi incele. Türüne göre bakım ve saha kontrollerini bul.")}</p>
         <button type="button" className="plant-hero-link" onClick={() => {
           const title = document.getElementById("plant-scan-title");
@@ -386,7 +385,10 @@ export default function PlantStudio({ connected, onFilizVisual }) {
         }}>{translate("Fotoğrafla başla")}<ArrowDown size={18} /></button>
       </div>
     </header>
-    <PhotoScan connected={connected} onShowPlant={showPlant} onResult={setScan} />
+    <div className="plant-observation-station">
+      <PhotoScan connected={connected} onShowPlant={showPlant} onResult={setScan} />
+      <PlantFilm />
+    </div>
     <PlantLibrary selection={selection} setSelection={setSelection} />
     <footer className="plant-foot"><Leaf size={16} />{translate("Tür profilleri genel yetiştirme bilgisi verir. Parsel için karar verirken yerel koşulları ve toprak analizini kullan.")}</footer>
   </div>;

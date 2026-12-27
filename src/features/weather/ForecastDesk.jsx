@@ -8,6 +8,15 @@ import { dailyForecast } from "./forecast-data";
 import { DailyOutlook, ForecastRhythm, WindCompass } from "./ForecastVisuals";
 import "./forecast-desk.css";
 
+function CombinedForecast({points,selected,onTime}){
+ const series=[["Sıcaklık","°C","#d97706",p=>p.values.air_temperature],["Rüzgâr","m/sn","#326e82",p=>p.values.wind_speed],["Yağış","mm","#16816d",p=>p.periods.find(row=>row.hours===1)?.values.precipitation_amount]];
+ const width=760,x=i=>20+720*i/Math.max(1,points.length-1),current=Math.max(0,points.findIndex(p=>p.time===selected.time));
+ if(!points.length)return null;
+ return <figure className="la-weather-combined"><figcaption>24 saat · sıcaklık, rüzgâr ve yağış</figcaption><svg viewBox="0 0 760 210" role="img" aria-label="Birleşik hava tahmin grafiği" onPointerMove={e=>{if(e.pointerType==="mouse"){const rect=e.currentTarget.getBoundingClientRect();const i=Math.max(0,Math.min(points.length-1,Math.round(((e.clientX-rect.left)/rect.width*width-20)/720*(points.length-1))));onTime(points[i].time)}}}>
+ {series.map(([label,unit,color,read],j)=>{const vals=points.map(read),usable=vals.filter(Number.isFinite);if(!usable.length)return null;const lo=Math.min(...usable),hi=Math.max(...usable),y=v=>j*64+45-(v-lo)/Math.max(.001,hi-lo)*27;
+ return <g key={label}><text x="20" y={j*64+12} fill={color} fontSize="11">{label} · {number(read(points[current]))} {unit}</text><path d={"M20 "+(j*64+50)+"H740"} stroke="#dce8e3"/><path d={vals.reduce((d,v,i)=>Number.isFinite(v)?d+(Number.isFinite(vals[i-1])?" L":" M")+x(i)+" "+y(v):d,"")} stroke={color} fill="none" strokeWidth="2.5"/>{Number.isFinite(vals[current])&&<circle cx={x(current)} cy={y(vals[current])} r="4" fill={color}/>}</g>})}
+ <path d={"M"+x(current)+" 14V182"} stroke="#12464b" strokeDasharray="4 4"/><text x="20" y="207" fontSize="11">{time(points[0].time)}</text><text x="740" y="207" textAnchor="end" fontSize="11">{time(points.at(-1).time)}</text></svg><label>Seçili saat · {time(points[current].time)}<input aria-label="Birleşik hava grafiği saati" type="range" min="0" max={points.length-1} value={current} onChange={e=>onTime(points[+e.target.value].time)}/></label></figure>;
+}
 export default function ForecastDesk({ fields, onNavigate, initialFieldId = "", onCropField }) {
   const drawn = fields.filter(field => field.geometry);
   const [fieldId,setFieldId]=useState(initialFieldId), [forecast,setForecast]=useState(null), [error,setError]=useState("");
@@ -85,6 +94,7 @@ export default function ForecastDesk({ fields, onNavigate, initialFieldId = "", 
           <div key={label}><Symbol size={28} strokeWidth={1.3}/><span><small>{t(label)}</small><strong>{Number.isFinite(value)?number(value):t("Veri yok")}<em>{Number.isFinite(value)?unit:""}</em></strong></span></div>)}
         <small className="forecast-ribbon-source">{data.demo?t("Sentetik senaryo"):"MET Norway · "+t("Tahmin")}</small>
       </section>
+      <CombinedForecast points={nextDay} selected={selected} onTime={setSelectedTime}/>
       <DailyOutlook days={days} selected={selected} onTime={setSelectedTime}/>
       <div className="forecast-field-planning">
         <WindCompass selected={selected}/>

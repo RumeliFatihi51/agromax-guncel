@@ -11,7 +11,7 @@ test("sample twin changes water timing and energy costs and opens a parcel draft
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await page.goto("/#twin");
   await expect(page.getByRole("heading", { name: "Tarlanın dijital ikizi" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Parsel modeli ve kaynakları" })).toBeVisible();

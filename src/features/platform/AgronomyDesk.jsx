@@ -1,3 +1,4 @@
+import {usePlaybackKeys} from "../../components/ui/BodyVisuals";
 import {useEffect,useState} from "react";
 import {ArrowDownToLine,ArrowUpRight,ChartNoAxesCombined,FlaskConical,Layers3,Sprout} from "lucide-react";
 import {api} from "../../api";
@@ -35,7 +36,7 @@ function Numeric({label,value,onChange,min,max,step="any",required=true}){
 function Metrics({items}){
   return <dl className="ag-metrics">{items.map(([label,value,note])=><div key={label}><dt>{label}</dt><dd>{value}</dd>{note&&<span>{note}</span>}</div>)}</dl>;
 }
-function Chart({lines,title,unit,index,labels}){
+function Chart({lines,title,unit,index,labels,onIndex}){
   const values=lines.flatMap(row=>row.values.filter(Number.isFinite));
   if(!values.length)return null;
   const length=Math.max(...lines.map(row=>row.values.length));
@@ -45,16 +46,17 @@ function Chart({lines,title,unit,index,labels}){
   const ticks=[0,.25,.5,.75,1],dates=[...new Set([0,Math.floor((length-1)/2),length-1])];
   return <figure className="ag-chart">
     <figcaption><strong>{title}</strong> <span>{unit}</span></figcaption>
-    <svg viewBox="0 0 690 210" role="img" aria-label={title}>
+    <svg viewBox="0 0 690 210" role="img" aria-label={title} onClick={event=>{if(onIndex){const r=event.currentTarget.getBoundingClientRect();onIndex(Math.max(0,Math.min(length-1,Math.round(((event.clientX-r.left)/r.width*690-58)/606*(length-1)))));}}}>
       {ticks.map(a=><g key={a}><line x1="58" x2="664" y1={y(min+a*range)} y2={y(min+a*range)} className="ag-grid"/>
         <text x="50" y={y(min+a*range)+4} textAnchor="end">{f(min+a*range,2)}</text></g>)}
       {dates.map(i=><text key={i} x={x(i)} textAnchor="middle" y="197">{labels[i]}</text>)}
-      {lines.map((line,k)=><polyline key={line.name} points={line.values.map((n,i)=>x(i)+","+y(n)).join(" ")}
+      {lines.map((line,k)=><path key={line.name} d={line.values.reduce((d,n,i)=>Number.isFinite(n)?d+(Number.isFinite(line.values[i-1])?" L":" M")+x(i)+" "+y(n):d,"")}
         stroke={colors[k]} fill="none" strokeWidth="2.7" vectorEffect="non-scaling-stroke"/>)}
       {index!==undefined&&<line x1={x(index)} x2={x(index)} y1="25" y2="175" className="ag-cursor"/>}
-      {index!==undefined&&lines.map((line,k)=>line.values[index]===undefined?null:
+      {index!==undefined&&lines.map((line,k)=>!Number.isFinite(line.values[index])?null:
         <circle key={line.name} cx={x(index)} cy={y(line.values[index])} r="5" fill={colors[k]} stroke="white" strokeWidth="2"/>)}
     </svg>
+    {index!==undefined&&<div className="la-chart-readout">{lines.map(line=><span key={line.name}>{line.name} · {f(line.values[index],2)} {unit}</span>)}</div>}
     <div className="ag-legend">{lines.map((line,i)=><span key={line.name}><i style={{background:colors[i]}}/>{line.name}</span>)}</div>
   </figure>;
 }
@@ -150,6 +152,7 @@ function GrowthResult({data,busy,onSave}){
   const point=curve.days[Math.min(day,curve.days.length-1)],model=curve.summary,r=result.radiationDays;
   const water=record.manifest.water;
   const days=curve.days,labels=days.map(item=>item.date.slice(5));
+  usePlaybackKeys({seek:setDay,current:day,max:days.length-1});
   return <>
     <div className="ag-proof">
       <span className="ag-chip">{record.manifest.sample?t("Örnek parsel","Sample parcel"):t("Araştırma koşusu","Research run")}</span>
@@ -170,13 +173,13 @@ function GrowthResult({data,busy,onSave}){
         </div>
       </div>
       <ol className="ag-stages">{model.stageDates.map(({stage,date})=><li key={stage} data-active={stage===point.stage}>
-        <strong>{tr(stages,stage)}</strong><span>{date??"—"}</span></li>)}</ol>
+        <button className="la-stage-button" disabled={!date} onClick={()=>{const next=days.findIndex(item=>item.date===date);if(next>=0)setDay(next);}}><strong>{tr(stages,stage)}</strong><span>{date??"—"}</span></button></li>)}</ol>
       <label className="ag-range"><strong>{point.date} · {f(point.gdd)} GDD</strong><span>Kc {f(point.kc,2)} · {t("Su açığı","Water deficit")} {f(point.depletion)} mm</span>
         <input type="range" min="0" max={days.length-1} value={day} aria-label={t("Fenoloji zaman çizelgesi","Phenology timeline")} onChange={e=>setDay(Number(e.target.value))}/></label>
       <div className="ag-chart-grid">
-        <Chart title={t("Biyokütle dağılımı","Biomass partition")} unit="t/ha" index={day} labels={labels}
+        <Chart title={t("Biyokütle dağılımı","Biomass partition")} unit="t/ha" index={day} labels={labels} onIndex={setDay}
           lines={[{name:t("Toprak üstü","Shoot"),values:days.map(item=>item.shoot/1000)},{name:t("Kök","Root"),values:days.map(item=>item.roots/1000)}]}/>
-        <Chart title={t("Stres ve kritik evre hafızası","Stress and critical-stage memory")} unit="%" index={day} labels={labels}
+        <Chart title={t("Stres ve kritik evre hafızası","Stress and critical-stage memory")} unit="%" index={day} labels={labels} onIndex={setDay}
           lines={[{name:t("Kritik stres hafızası","Critical memory"),values:days.map(item=>item.criticalMemory*100)},
             {name:t("Günlük birleşik stres","Daily combined stress"),values:days.map(item=>item.stress*100)},{name:t("Azot kısıtı","Nitrogen limitation"),values:days.map(item=>(1-item.nFactor)*100)}]}/>
       </div>
@@ -267,6 +270,7 @@ function SoilResult({data,field,onNavigate}){
   const [label,unit,value]=poolMetrics[metric];
   const variant=result.strategies.find(row=>row.strategy===selected),step=variant.years[at];
   const {plan,recipe,mrv}=record.manifest,threshold=result.thresholds;
+  usePlaybackKeys({seek:setAt,current:at,max:variant.years.length-1});
   return <>
     <div className="ag-proof">
       <span className="ag-chip">{record.manifest.sample?t("Örnek parsel","Sample parcel"):t("Uzun vadeli araştırma senaryosu","Long-term research scenario")}</span>
@@ -277,17 +281,17 @@ function SoilResult({data,field,onNavigate}){
       <span>{result.missing.map(key=>tr(assay,key)).join(" · ")}</span></div>}
     {result.sampleIncompatible&&<p className="ag-notice">{t("MRV karbon numunesi seçili tahlille aynı derinlik, hacim ağırlığı ve iri parça oranına sahip olmalı.",
       "The MRV carbon sample and selected assay must have matching depth, bulk density and coarse fraction.")}</p>}
-    <Metrics items={[[t("Başlangıç karbonu","Baseline carbon"),f(result.baseline.carbon,2)+" Mg C/ha",result.measured.includes("soc")?t("Kaynaklı numune","Sourced sample"):t("Referans varsayım","Reference assumption")],
-      [t("Yıl sonu pH","End-of-year pH"),f(step.ph,2),step.year],[t("Yıl sonu tuzluluk","End-of-year salinity"),f(step.ec,2)+" dS/m",t("Araştırma göstergesi","Research proxy")],
-      [t("Seçili yıl uyarıları","Selected-year alerts"),String(step.risks.length),step.risks.map(id=>tr(risks,id)).join(" · ")]]}/>
-    <section className="ag-card">
+    <section className="ag-card soil-strategy-card">
       <div className="ag-card-head"><h2>{t("Yıllara göre strateji karşılaştırması","Strategy comparison by year")}</h2>
         <label className="ag-inline">{t("Grafik ölçütü","Chart metric")}<select value={metric} onChange={e=>setMetric(e.target.value)}>
           {Object.entries(poolMetrics).map(([key,[item]])=><option key={key} value={key}>{t(...item)}</option>)}</select></label>
       </div>
-      <Chart title={t(...label)} {...{unit}} index={at} labels={variant.years.map(row=>row.year)} lines={result.strategies.map(item=>({
+      <div className="la-soil-scene">
+      <figure className="la-soil-profile"><svg viewBox="0 0 195 241" role="img" aria-label="İncelenen toprak derinliği"><defs><pattern id="la-soil-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#b5a48b" strokeWidth="1"/></pattern></defs><rect x="45" y="18" width="141" height="206" fill="url(#la-soil-hatch)" stroke="#b7a98f"/><rect x="45" y="18" width="141" height={206*result.baseline.values.depthCm/Math.max(120,result.baseline.values.depthCm)} fill="#855b39"/>{[0,30,60,90,120].filter(v=>v<=Math.max(120,result.baseline.values.depthCm)).map(v=><g key={v}><path d={"M35 "+(18+206*v/Math.max(120,result.baseline.values.depthCm))+"H186"} stroke="#b8a98d" strokeDasharray="2 4"/><text x="31" y={22+206*v/Math.max(120,result.baseline.values.depthCm)} textAnchor="end">{v}</text></g>)}<text x="114" y="12" textAnchor="middle">cm</text></svg><figcaption><strong>{result.baseline.values.depthCm} cm</strong> · İncelenen katman. Taralı bölge için ayrı derinlik ölçümü yok. {plan.lab?"Tahlil kayıtlı.":"Referans profil."}</figcaption></figure>
+      <Chart title={t(...label)} {...{unit}} index={at} onIndex={setAt} labels={variant.years.map(row=>row.year)} lines={result.strategies.map(item=>({
         name:tr(strategies,item.strategy),values:item.years.map(value),
       }))}/>
+      </div>
       <label className="ag-range"><strong>{step.year} · {tr(crops,step.crop)}</strong>
         <span>{t("Modelde besin alım oranı","Modeled nutrient uptake fraction")} {pct(step.uptakeFactor)}</span>
         <input type="range" min="0" max={variant.years.length-1} value={at} aria-label={t("Toprak sağlığı zaman çizelgesi","Soil health timeline")} onChange={e=>setAt(Number(e.target.value))}/></label>
@@ -297,6 +301,9 @@ function SoilResult({data,field,onNavigate}){
           <td>{f(item.carbonDelta,2)}</td><td>{f(item.final.ec,2)}</td><td>{f(item.final.ph,2)}</td><td>{item.firstRisk??"—"}</td></tr>)}
       </tbody></table></div>
     </section>
+    <Metrics items={[[t("Başlangıç karbonu","Baseline carbon"),f(result.baseline.carbon,2)+" Mg C/ha",result.measured.includes("soc")?t("Kaynaklı numune","Sourced sample"):t("Referans varsayım","Reference assumption")],
+      [t("Yıl sonu pH","End-of-year pH"),f(step.ph,2),step.year],[t("Yıl sonu tuzluluk","End-of-year salinity"),f(step.ec,2)+" dS/m",t("Araştırma göstergesi","Research proxy")],
+      [t("Seçili yıl uyarıları","Selected-year alerts"),String(step.risks.length),step.risks.map(id=>tr(risks,id)).join(" · ")]]}/>
     <section className="ag-card">
       <div className="ag-card-head"><h2>{t("Kütle dengesi","Mass balance")} · {step.year}</h2>
         <select aria-label={t("Bütçe stratejisi","Budget strategy")} value={selected} onChange={e=>setSelected(e.target.value)}>
@@ -354,6 +361,8 @@ function Workbench({page,field,onNavigate}){
     {error&&<p className="ag-notice ag-error" role="alert">{error}</p>}
     {!meta&&!error&&<p role="status">{t("Parsel kaynakları yükleniyor…","Loading parcel sources…")}</p>}
     {meta&&<>
+      {data&&(kind==="growth"?<GrowthResult key={data.record.id} {...{data,busy}} onSave={data.current&&meta.canRun?onSave:null}/>:
+        <SoilResult key={data.record.id} {...{data,field,onNavigate}}/>)}
       <div className="ag-workbench">
         {kind==="growth"?<GrowthForm {...{meta,submit,busy}}/>:<SoilForm {...{meta,submit,busy}}/>}
         <aside className="ag-card ag-archive"><h2>{t("Çalışma arşivi","Run archive")}</h2>
@@ -371,8 +380,7 @@ function Workbench({page,field,onNavigate}){
       </div>
       {busy&&<p role="status" className="ag-proof">{t("Çalışma işleniyor…","Processing run…")}</p>}
       {data?.current===false&&<p className="ag-notice">{t("Eski parsel sınırı. Bu sonuç arşivde görüntüleniyor.","Previous field boundary. This is an archived result.")}</p>}
-      {data&&(kind==="growth"?<GrowthResult key={data.record.id} {...{data,busy}} onSave={data.current&&meta.canRun?onSave:null}/>:
-        <SoilResult key={data.record.id} {...{data,field,onNavigate}}/>)}
+
     </>}
   </>;
 }
@@ -386,8 +394,6 @@ export default function AgronomyDesk({page,fields,location,onNavigate}){
         <p>{isGrowth?t("Aynı parselde çeşit, hava ve yönetim değiştikçe büyüme nasıl değişiyor?","Compare how cultivar, weather and management change growth on the same parcel."):
           t("Münavebe, örtü bitkisi ve gübreleme kararlarının toprak stoklarını yıllar içinde nasıl değiştirdiğini izle.","See how rotation, cover crops and nutrient management change soil stocks over time.")}</p>
       </div>
-      <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={e=>onNavigate(page,e.target.value)}>
-        {!field&&<option value="">{t("Parsel seç","Select parcel")}</option>}{parcels.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
     </header>
     {field?<Workbench key={page+field.id} {...{page,field,onNavigate}}/>:
       <p className="ag-notice">{t("Sınırı kayıtlı bir işletme parseli seç.","Select a workspace parcel with a saved boundary.")}</p>}

@@ -49,12 +49,12 @@ html.agromax-ui .agromax-renewed .season-home-hero .season-home-cta {background:
 .ag-samples {display:flex;gap:4px;overflow:auto;padding:4px;scrollbar-width:thin}
 html.agromax-ui .agromax-renewed .ag-samples button {flex:1 0 44px;min-height:44px;padding:4px;font-size:12px;border:0;border-radius:10px;background:transparent;color:#345758}
 html.agromax-ui .agromax-renewed .ag-samples button:is(:hover,[aria-pressed=true]) {background:#164d44;color:white}
-html.agromax-ui .living-shell.season-top-shell.agromax-renewed .studio-topbar.agromax-topbar {
+html.agromax-ui .living-shell.season-top-shell.agromax-renewed:not(.agromax-2027-shell) .studio-topbar.agromax-topbar {
   background:linear-gradient(108deg,#092821,#173d34 58%,#102f2a);color:#fff;border:none;min-height:76px;
 }
-html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar :is(.agromax-icon-button,.season-home-nav button,.studio-topbar-actions button,.agromax-search-trigger kbd) {color:#f3faed;background:transparent;border-color:transparent}
-html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar .studio-topbar-actions :is(.agromax-search-trigger,button:hover){background:#ffffff12;border-color:#ffffff26}
-html.agromax-ui .agromax-renewed .studio-topbar.agromax-topbar :is(.season-home-nav button[aria-current=page],.agromax-profile-trigger){color:#112d24;background:#dff3ac;border-radius:30px}
+html.agromax-ui .agromax-renewed:not(.agromax-2027-shell) .studio-topbar.agromax-topbar :is(.agromax-icon-button,.season-home-nav button,.studio-topbar-actions button,.agromax-search-trigger kbd) {color:#f3faed;background:transparent;border-color:transparent}
+html.agromax-ui .agromax-renewed:not(.agromax-2027-shell) .studio-topbar.agromax-topbar .studio-topbar-actions :is(.agromax-search-trigger,button:hover){background:#ffffff12;border-color:#ffffff26}
+html.agromax-ui .agromax-renewed:not(.agromax-2027-shell) .studio-topbar.agromax-topbar :is(.season-home-nav button[aria-current=page],.agromax-profile-trigger){color:#112d24;background:#dff3ac;border-radius:30px}
 .agromax-renewed :is(.season-home-nav,.agromax-subnav){position:relative;isolation:isolate}
 .agromax-renewed :is(.season-home-nav,.agromax-subnav)::before {
  content:"";position:absolute;inset:50% auto auto 0;translate:var(--tab-start,0) -50%;height:42px;width:var(--tab-size,0);border-radius:24px;background:#ffffff19;pointer-events:none;opacity:0;z-index:-1;

@@ -61,7 +61,7 @@ export function duplicateFlags(images:ImagePrint[],others:ImagePrint[]){
   return [...flags];
 }
 export function communicationFlags(raw:string){
-  const text=raw.normalize("NFKC").replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g,"");
+  const text=raw.normalize("NFKC").replace(/\p{Cf}/gu,"").replace(/\b(h\s*t\s*t\s*p\s*s?)\s*:\s*\/\s*\//gi,m=>m.replace(/\s/g,"")).replace(/\bT\s*[.\-]?\s*R(?=\s*[.\-]?\s*\d)/gi,"TR");
   return [
     ...( /\bTR(?:[\s.-]*\d){24}\b/i.test(text)?["iban"]:[]),
     ...( /(?<!\d)(?:\+?90[\s().-]*|0[\s().-]*)?(?:\(?[2-5]\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2})(?!\d)/.test(text)?["phone"]:[]),

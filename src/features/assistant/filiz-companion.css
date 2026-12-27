@@ -55,15 +55,15 @@ html.agromax-ui .agromax-renewed .studio-topbar .filiz-companion-trigger {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 11px;
-  background: #e6eee0;
-  color: #203b30;
+  background: var(--os27-surface-alt, #e6eee0);
+  color: var(--os27-ink, #203b30);
 }
 .filiz-companion-emblem {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
-  background: #d4e4cb;
+  background: var(--os27-teal-soft, #d4e4cb);
   border-radius: 14px;
 }
 .filiz-companion-panel h2 { font-size: 19px; margin: 1px 0 0; line-height: 1.15; color: inherit; }

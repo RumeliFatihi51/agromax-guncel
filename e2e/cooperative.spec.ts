@@ -41,13 +41,13 @@ test("cooperative triage, cross-farm assignment, SLA, and signed provider delive
     const desk=page.locator(".coop-desk");
     const heading=desk.getByRole("heading",{name:"Kooperatif Merkezi"});
     await expect(heading).toBeVisible();
-    await expect(heading).toHaveCSS("color","rgb(243, 251, 255)");
+    await expect(heading).toHaveCSS("color","rgb(24, 50, 46)");
     await expect(desk.getByRole("navigation",{name:"Kooperatif görünümleri"})).toHaveCSS("display","grid");
     await expect(desk.getByText(name,{exact:true})).toHaveCount(0);
     await data(await farm.post(endpoint+"/grants",{data:{hub:main.org,scope:"dispatch"}}));
     await desk.getByRole("button",{name:"Yenile",exact:true}).click();
     await expect(desk.getByText(name,{exact:true})).toBeVisible();
-    await desk.getByLabel("Sıralama görünümü").selectOption("farms");
+    await desk.getByRole("radio",{name:"Çiftlikler",exact:true}).check();
     const rank=desk.getByRole("list",{name:"Sıralanan çiftlikler"});
     await rank.getByRole("listitem").filter({hasText:farmInfo.name}).getByRole("button",{name:"Parselleri aç"}).click();
     await expect(desk.getByText(name,{exact:true})).toBeVisible();

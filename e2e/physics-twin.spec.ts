@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { expect,test } from "@playwright/test";
 
 test("4D terrain compares two plans, preserves a recorded budget and opens a scoped Filiz finding",async({page,baseURL,playwright},info)=>{
@@ -10,6 +11,7 @@ test("4D terrain compares two plans, preserves a recorded budget and opens a sco
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
   await page.goto("/#twin?field="+field);
   const tabs=page.getByRole("navigation",{name:"Bölüm sekmeleri"});
+  await revealWorkspaceNavigation(page,"section");
   await tabs.getByRole("button",{name:"4D Fizik İkizi",exact:true}).click();
   await expect(page).toHaveURL(/#physics-twin/);
   const api="/api/v1/fields/"+field+"/physics-twin";

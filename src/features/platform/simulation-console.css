@@ -12,7 +12,7 @@
 .agromax-ui .sim-controls :is(input,select) {box-sizing:border-box;width:100%;min-width:0;min-height:38px;padding:5px 7px;background:#102922;border:1px solid #537366;color:var(--sim-ink);border-radius:5px;color-scheme:dark}
 .sim-console button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):not(.parcel-map button) {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid #648a76;border-radius:5px;padding:6px 9px;background:#254a3d;color:var(--sim-ink);font:inherit;font-size:.84rem;cursor:pointer}
 .sim-console button:disabled {opacity:.45;cursor:default}
-.sim-console button.sim-run {background:#c8e6a3!important;color:#172f24!important;font-weight:800}
+.sim-console button.sim-run {background:#c8e6a3!important;color:var(--os27-ink, #172f24)!important;font-weight:800}
 .sim-schedule {max-height:300px;overflow:auto;display:grid;gap:8px}
 .sim-schedule fieldset {min-width:0;margin:0;border:1px solid var(--sim-border);padding:7px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
 .sim-schedule fieldset button {grid-column:1/-1}

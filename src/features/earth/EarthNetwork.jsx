@@ -1,3 +1,4 @@
+import { formatTry } from "../../i18n/currency.js";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ClipboardCheck, Droplets, FlaskConical, History, Layers3, ShieldCheck, Sparkles, Sprout } from "lucide-react";
 import { api } from "../../api";
@@ -65,7 +66,7 @@ function SciencePanel({study,archive}) {
       </div>)}</div>
       {report?.records?.length?<details><summary>{t("Ölçüm zincirlerini aç")}</summary><ul className="earth-proofs">{report.records.map(row=>
         <li key={row.run+"/"+row.day}><p>{row.day} · {fmt(row.grossMm)} mm {t("kayıtlı sulama")} · {fmt(row.observedMm)} mm {t("ölçülen su açığı")}</p>
-          <p>{t("Model maliyeti")} {row.estimatedCostMinor!=null?fmt(row.estimatedCostMinor/100)+" ₺":"—"} · {t("Model su hacmi")} {row.estimatedVolumeM3!=null?fmt(row.estimatedVolumeM3)+" m³":"—"}</p><small>{t("Koşum")} {row.run} · {t("Ölçüm")} {row.measurement} · {t("Sulama")} {row.irrigation}</small></li>)}</ul></details>
+          <p>{t("Model maliyeti")} {row.estimatedCostMinor!=null?formatTry(row.estimatedCostMinor/100):"—"} · {t("Model su hacmi")} {row.estimatedVolumeM3!=null?fmt(row.estimatedVolumeM3)+" m³":"—"}</p><small>{t("Koşum")} {row.run} · {t("Ölçüm")} {row.measurement} · {t("Sulama")} {row.irrigation}</small></li>)}</ul></details>
         :<p className="earth-caption">{t("Bu eşleşme grubunda doğrulanmış müdahale zinciri bulunamadı.")}</p>}
       <p className="earth-caption">{t("Senaryonun stres günü, su ve maliyet farklarını Dijital İkiz’de aynı başlangıçtan karşılaştır.")}</p>
     </section>

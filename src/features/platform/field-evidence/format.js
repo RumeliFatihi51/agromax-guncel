@@ -1,3 +1,4 @@
+import { formatTry } from "../../../i18n/currency.js";
 
 export const armKeys = ["reference","alternative"];
 export const roundKeys = ["baseline","followup"];
@@ -68,13 +69,13 @@ export function kindLabel(key,t) {
 export function formatter(locale,t) {
   const number = new Intl.NumberFormat(locale,{maximumFractionDigits:3});
   return {
-    num:(value,suffix="")=>value==null?t("Bekleniyor","Pending"):number.format(value)+suffix,
+    num:(value,suffix="")=>value==null?t("Bekleniyor","Pending"):(suffix===" ₺"?formatTry(value):number.format(value)+suffix),
     when:value=>value ? new Intl.DateTimeFormat(locale,{
       dateStyle:"medium",
       timeStyle:"short",
       timeZone:"Europe/Istanbul",
     }).format(new Date(value)) : t("Bekleniyor","Pending"),
-    signed:(value,suffix="")=>value==null?t("Bekleniyor","Pending"):(value>0?"+":"")+number.format(value)+suffix,
+    signed:(value,suffix="")=>value==null?t("Bekleniyor","Pending"):(value>0?"+":"")+(suffix===" ₺"?formatTry(value):number.format(value)+suffix),
   };
 }
 

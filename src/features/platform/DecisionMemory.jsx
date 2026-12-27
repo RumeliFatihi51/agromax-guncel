@@ -1,3 +1,4 @@
+import { formatTry } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { Activity, ArrowUpRight, CirclePause, History, RefreshCw, Sprout } from "lucide-react";
 import { api } from "../../api";
@@ -142,9 +143,9 @@ export default function DecisionMemory({fieldId,selection,page,canWrite,onNaviga
     return options.slice(0,12).map(row=> {
       const pieces=[
         row.water?.delta!=null ? t("Su","Water")+" "+fmt(row.water.delta)+" m³":null,
-        row.cost?.delta!=null ? t("Gider","Cost")+" "+fmt(row.cost.delta/100)+" ₺":null,
+        row.cost?.delta!=null ? t("Gider","Cost")+" "+formatTry(row.cost.delta/100,true):null,
         row.worstStress?.delta!=null ? t("Stres günü","Stress days")+" "+fmt(row.worstStress.delta):null,
-        row.margin?.delta!=null ? t("Marj","Margin")+" "+fmt(row.margin.delta/100)+" ₺":null,
+        row.margin?.delta!=null ? t("Marj","Margin")+" "+formatTry(row.margin.delta/100,true):null,
       ].filter(Boolean);
       return pieces.length>0&&<p key={row.key||row.title}>{row.title||label(row.key)} · {pieces.join(" · ")}</p>;
     });
@@ -226,7 +227,7 @@ export default function DecisionMemory({fieldId,selection,page,canWrite,onNaviga
             {event.payload.action&&<p>{label(event.payload.action)}</p>}
             {event.payload.actual&&<p>{t("Planlanan → gerçekleşen","Planned → actual")} · {fmt(event.payload.planned?.minutes)} → {fmt(event.payload.actual.minutes)} {t("dk","min")}
               {" · "+fmt(event.payload.planned?.water)+" → "+fmt(event.payload.actual.water)+" m³"}
-              {" · "+fmt(event.payload.planned?.cost)+" → "+fmt(event.payload.actual.cost)+" ₺"}</p>}
+              {" · "+formatTry(event.payload.planned?.cost)+" → "+formatTry(event.payload.actual.cost)}</p>}
             {event.payload.before&&<p>{t("Önceki kaynak","Previous source")} · {event.payload.before} → {event.payload.after}</p>}
             {event.errorCode&&<p>{event.errorCode} · {event.attempts} {t("deneme","attempts")}</p>}
             {event.kind==="recovery"&&<p>{t("İlk olay","Original event")} · <code>{event.payload.root}</code></p>}

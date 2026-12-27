@@ -58,12 +58,13 @@ export const modules = [
 const legacyPages=new Set(['overview','flight','drone-control','architect','field-studio','terra-brain','plant-studio','fields','field-insights','history','weather','tasks','notifications','assistant','integrations',...platformPages]);
 export const availableModules=(commercial=false)=>commercial?modules:modules.filter(([id])=>legacyPages.has(id));
 export const workspaceSections = [
-  {id:"fields", label:["Tarlalar","Fields"], pages:["fields","field-insights","satellite","macro","health-watch","data-cube","regional-intelligence","temporal","history","weather"]},
+  {id:"overview", label:["Genel Bakış","Overview"], pages:["overview","active-ai"]},
+  {id:"fields", label:["Tarlalar","Fields"], pages:["fields","field-insights","satellite","weather","regional-intelligence","health-watch","macro","history","temporal","reports"]},
   {id:"architect", label:["Architect","Architect"], pages:["field-studio","intelligence","vision","calibration","earth-network","evidence","terra-brain","contradictions","investigation"], aliases:["architect"], extra:["contradictions","investigation"]},
-  {id:"twin", label:["Dijital İkiz","Digital Twin"], pages:["twin","solar","war-room","physics-twin","growth-twin","soil-twin","microclimate","scenarios","season-finance","economics","impact","finance"]},
-  {id:"tasks", label:["Saha","Fieldwork"], pages:["tasks","fleet","station-mesh","clearing","cooperative","operations","prescriptions","application-center","sensors","live-scout","access","flight","drone-control","drones","reports","mrv"], extra:["drones","reports","mrv"]},
+  {id:"twin", label:["Dijital İkiz","Digital Twin"], pages:["twin","physics-twin","war-room","scenarios","growth-twin","soil-twin","data-cube","microclimate","sensors","solar","season-finance","impact","economics","finance","mrv"], extra:["economics","finance","mrv"]},
+  {id:"tasks", label:["Saha","Fieldwork"], pages:["tasks","operations","prescriptions","application-center","fleet","station-mesh","clearing","flight","drone-control","live-scout","access","cooperative","drones"], extra:["drones"]},
   {id:"assistant", label:["Filiz","Filiz"], pages:["assistant","plant-studio"]},
-  {id:"settings", label:["İşletme","Workspace"], pages:["settings","integrations","platform"]},
+  {id:"settings", label:["İşletme","Workspace"], pages:["settings","integrations","platform","origins","notifications"]},
 ];
 export const workspaceSection = page => workspaceSections.find(section => section.pages.includes(page) || section.aliases?.includes(page));
 export const operationPages=['seasons','irrigation','nutrition','protection','soil','evaluations'];

@@ -10,7 +10,7 @@ test('platform capabilities, persistent drafts, immutable versions and review-on
   test.setTimeout(180000);
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/?account=existing');await page.getByLabel('E-posta adresiniz').fill(`${info.project.name}@example.invalid`);await page.getByLabel('Şifreniz',{exact:true}).fill('browser-fixture-password-123');await page.getByRole('button',{name:'Platforma giriş yap'}).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   await navigate(page,'Platform merkezi');await expect(page.locator('.px-feature-card')).toHaveCount(14);
   await page.screenshot({path:`data/browser-results/${info.project.name}-platform-hub.png`,fullPage:true});
   for(const {id,title} of platformFeatures.filter(feature=>feature.id!=="fields")) {

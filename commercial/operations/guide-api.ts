@@ -1,3 +1,4 @@
+import {reportInterpretations} from "./guide-visual";
 import {evidence} from "./guide-evidence";
 import {stationRoutes} from "../station/api";
 import {liveScoutRoutes} from "./live-scout-api";
@@ -27,7 +28,7 @@ export async function guideRoutes(w:WorkspaceRequest){
  const scope={field:id,org,actor,legacy:false};
  const data=await scoped(w.options.store,org,async tx=>{
   const f=await verifyScope(tx,scope);
-  const keys=[org,id,f.geometryVersion];
+  const keys:[string,string,string]=[org,id,f.geometryVersion];
   const sources:string[]=["Sınır "+keys[2]];
   async function get(label:string,table:string,kind?:string):Promise<any>{
    const row:any=(await tx.query("select * from field_learning."+table+" where org_id=$1 and field_id=$2 and geometry=$3"+(kind?" and kind=$4":"")+" order by created_at desc,id desc limit 1",kind?[...keys,kind]:keys)).rows[0];
@@ -49,7 +50,8 @@ export async function guideRoutes(w:WorkspaceRequest){
   const sinks=terrain?drainage(terrain.manifest.surface).filter(c=>c&&Number(c.depressionMm)>0).length:null;
   const more=await evidence(tx,keys,terrain,growth,["owner","manager"].includes(w.context.role),await get("Yerel hava","environment_runs","climate"));
   sources.push(...more.errors,"Parsel ve saha kayıtları "+fingerprint(JSON.parse(JSON.stringify(more))));
-  return {...more,id,name:f.name,demo:f.demo===true,geometry:f.geometryVersion,sources,sinks,
+  const ai=await reportInterpretations(tx,keys,!!f.demo,["owner","manager"].includes(w.context.role));
+  return {...more,ai,shape:f.geometry,id,name:f.name,demo:f.demo===true,geometry:f.geometryVersion,sources,sinks,
    growth:replay(growth),soil:replay(soil),profile:growth?.manifest.input.profiles,reference:growth?.summary.reference,
    cube:(await get("Birleşik gözlem","environment_runs","cube"))?.summary,
    finance:await get("Sezon","season_finance_runs"),roi:await get("Bütçe","roi_mrv_reports","roi"),

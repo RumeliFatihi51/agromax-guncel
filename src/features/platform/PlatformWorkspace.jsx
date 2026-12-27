@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import Panorama from "../cinema/Panorama";
 import SpatialEntry from "../spatial/SpatialEntry";
 import { getLocale, translate } from "../../i18n/locale.js";
@@ -41,7 +42,7 @@ const IntelligenceViewer = lazy(() => import('../spatial/IntelligenceViewer'));
 const spatialLoading = <div className="studio-module-loading" role="status">{translate("3D çalışma alanı hazırlanıyor…")}</div>;
 const date=value=>value?new Date(value).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'medium',timeStyle:'short'}):'—';
 const num=value=>Number.isFinite(value)?value.toLocaleString('tr-TR',{maximumFractionDigits:3}):'—';
-const money=calculation=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:calculation.currency}).format(calculation.totalMinor/100);
+const money=calculation=>currencyFormatter('tr-TR', {currency:calculation.currency}).format(calculation.totalMinor/100);
 const recordKinds={scenarios:'scenario',economics:'scenario',investigation:'investigation',prescriptions:'prescription',drones:'drone',temporal:'observation'};
 const kindLabels={scenario:'Senaryo',investigation:'Saha incelemesi',prescription:translate("Reçete taslağı"),drone:'Cihaz profili',observation:translate("Saha gözlemi")};
 const statuses={draft:'Taslak',review_requested:translate("İnceleme istendi"),archived:translate("Arşivlendi")};
@@ -218,16 +219,18 @@ export default function PlatformWorkspace({page,fields,tasks,onTask,initialField
       <button className="primary" disabled={!canWrite || !context} onClick={() => setEditor({})}><Plus size={17}/>{local("Yeni reçete taslağı", "New prescription draft")}</button>
       {workspaceActions}
     </BlueWorkspaceHeader>}
-    {!decisionPage && !prescriptionsPage && page!=='access' && !(missionPage && field?.geometry) && <PageHeading eyebrow={page==='platform'?'AGROMAX PLATFORMU':`${feature?.group==='assure'?translate("DOĞRULAMA VE RAPOR"):feature?.group==='decide'?'KARAR VE UYGULAMA':translate("GÖZLEM VE ARAZİ")} / ${String(feature?.number||0).padStart(2,'0')}`} title={page==='platform'?translate("Araziden karara, tek çalışma alanı."):feature?.title} description={page==='platform'?translate("14 temel yeteneğin araçları, kaynakları ve hazırlık durumu."):feature?.summary}>
+    {!decisionPage && !prescriptionsPage && page!=='access' && !(missionPage && field?.geometry) && <PageHeading eyebrow={page==='platform'?'AGROMAX PLATFORMU':`${feature?.group==='assure'?translate("DOĞRULAMA VE RAPOR"):feature?.group==='decide'?'KARAR VE UYGULAMA':translate("GÖZLEM VE ARAZİ")} / ${String(feature?.number||0).padStart(2,'0')}`} title={page==='platform'?translate("Platform çalışma alanları"):feature?.title} description={page==='platform'?translate("14 temel yeteneğin araçları, kaynakları ve hazırlık durumu."):feature?.summary}>
       {page==='temporal'&&fields.length?null:workspaceActions}
     </PageHeading>}
     {error&&<div className="error" role="alert">{error}<button className="text-button" onClick={()=>setReload(n=>n+1)}>{translate("Yeniden dene")}</button></div>}
     {page==='platform'?<>
-      <Suspense fallback={spatialLoading}><SpatialAtlas field={field} fields={fields} onField={setFieldId} onNavigate={onNavigate}/></Suspense>
+
+      {bootstrap?.features?.length>0&&<div className="os27-platform-metrics">{Object.entries(bootstrap.features.reduce((counts,item)=>({...counts,[item.stage]:(counts[item.stage]??0)+1}),{})).map(([stage,count])=><article key={stage}><small>{platformStages[stage]??stage}</small><strong>{count}</strong></article>)}</div>}
       <div className="px-catalog-toolbar"><h2>{translate("Platform araçları")}<span>{translate("14 yetenek")}</span></h2><label><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Yetenek ara" aria-label={translate("Platform araçlarında ara")}/></label></div>
       <FeatureAtlas features={bootstrap?.features||[]} query={query} onNavigate={onNavigate}/>
       {bootstrap&&!bootstrap.features.some(item=>`${item.title} ${item.summary}`.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR')))&&<p role="status">{translate("Aramana uygun yetenek bulunamadı.")}</p>}
       <Notice>{translate("Altyapı ve taslak aşamasındaki araçların kapsamı hazırlık ve incelemeyle sınırlıdır.")}</Notice>
+      <Suspense fallback={spatialLoading}><SpatialAtlas field={field} fields={fields} onField={setFieldId} onNavigate={onNavigate}/></Suspense>
     </>:<>
       {page!=='access' && !(missionPage && field?.geometry) && <div className="px-context-bar workspace-context">
         {page!=='access'&&<label>{translate("Parsel")}<select aria-label="Platform parseli" value={activeId} onChange={e=>setFieldId(e.target.value)} disabled={!fields.length}>{fields.length?fields.map(item=><option key={item.id} value={item.id}>{item.name}</option>):<option value="">{translate("Henüz parsel yok")}</option>}</select></label>}
@@ -325,7 +328,7 @@ function SourceState({ state }) {
 function SourceCards({sources}) {return <section className="px-sources">{sources.map(source=><article className="px-surface" key={source.id}><header><SourceState state={source.state}/><Layers3 size={20}/></header><h2>{source.name}</h2><p>{source.detail}</p>{source.docs&&<a href={source.docs} target="_blank" rel="noreferrer">{translate("Resmî kaynak")}<ArrowUpRight size={14}/></a>}</article>)}</section>;}
 function Checks({context,onNavigate}) {
   const levels = { critical: 'Kritik', review: translate("İnceleme"), info: 'Bilgi' };
-  return <div className="px-checks">{context.issues.length ? context.issues.map(issue =>
+  return <div className="px-checks"><div className="px-check-composition" aria-label={translate("Kayıt kontrol dağılımı")}>{Object.entries(levels).map(([key,label])=><div key={key} data-tone={key}><strong>{context.issues.filter(issue=>issue.level===key).length}</strong><span>{label}</span></div>)}</div>{context.issues.length ? context.issues.map(issue =>
     <article key={issue.code + (issue.reference || '')}>
       <Info size={18} aria-hidden="true"/><div><small>{levels[issue.level]}</small><strong>{issue.title}</strong>
         <p>{issue.detail}</p>{issue.reference && <small title={issue.reference}>{translate("Kayıt")}{issue.reference.slice(0, 8)}</small>}</div>
@@ -346,7 +349,7 @@ function FeatureAtlas({features, query, onNavigate}) {
       const entries = visible.filter((item) => item.group === group);
       return entries.length ? <section className="feature-atlas-chapter" key={group}
         style={{ animationDelay: `${index * 36}ms` }}>
-        <h3>{label}</h3>
+        <div className="feature-atlas-rail"><h3>{label}</h3><span>{entries.length} {translate("çalışma alanı")}</span></div>
         <div className="px-feature-grid">{entries.map((item) => {
           const Icon = I[item.icon] || Layers3;
           return <button className="px-feature-card" key={item.id} onClick={()=>onNavigate(item.id)}>

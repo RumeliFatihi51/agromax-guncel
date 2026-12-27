@@ -81,7 +81,7 @@ test("promo films select a lightweight phone cut and keep a poster when motion i
     await expect(video).toHaveClass("is-playing");
     expect(await video.evaluate((element: HTMLVideoElement) => element.duration)).toBeLessThanOrEqual(4.1);
     if (route === "overview") {
-      await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
     }
     await page.screenshot({ path: info.outputPath(`${route}-film.png`) });
   }

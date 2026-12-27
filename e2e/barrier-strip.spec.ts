@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { expect, test } from "@playwright/test";
 
 test("manual barrier survives transfer, review, approval and export", async ({ page, baseURL, playwright }, info) => {
@@ -11,16 +12,17 @@ test("manual barrier survives transfer, review, approval and export", async ({ p
   }));
   await page.addInitScript(() => localStorage.setItem("agromax.locale", "tr"));
   await page.goto("/#fields?field=" + field);
+  await revealWorkspaceNavigation(page,"section");
   await page.getByRole("navigation", { name: "Bölüm sekmeleri" }).getByRole("button", { name: "Salgın ve Zararlı Radarı" }).click();
   await page.getByRole("button", { name: "Bariyer şeridi çiz" }).click();
   const editor = page.getByRole("region", { name: "Bariyer şeridi" });
-  const layer = editor.locator(".leaflet-overlay-pane svg path").first();
-  await expect(layer).toBeVisible();
-  const map = editor.locator(".leaflet-container");
+  await editor.getByRole("button",{name:"Kuşbakışı"}).click();
+  const map = editor.locator(".photoreal-terrain canvas");
+  await expect(map).toBeVisible();
   await map.evaluate(element => element.scrollIntoView({block:"center"}));
-  const parcel = (await layer.boundingBox())!;
-  for (const [x,y] of [[.2,.37],[.8,.37],[.8,.55],[.2,.55]]) {
-    await page.mouse.click(parcel.x + x * parcel.width, parcel.y + y * parcel.height);
+  const viewport = (await map.boundingBox())!;
+  for (const [x,y] of [[.42,.43],[.58,.43],[.58,.56],[.42,.56]]) {
+    await page.mouse.click(viewport.x + x * viewport.width, viewport.y + y * viewport.height);
   }
   await expect(editor).toContainText("4 köşe");
   await editor.getByRole("button", { name: "Şeridi kapat" }).click();

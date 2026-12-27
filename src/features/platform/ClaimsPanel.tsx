@@ -71,7 +71,7 @@ export default function ClaimsPanel({ fieldId, page, canWrite }: { fieldId: stri
             <ul className="claim-index" aria-label={translate("Gözlem iddiaları")}>
               {claims.map(({ id, metric, evidence }) => (
                 <li key={id}><button type="button" aria-pressed={id === selected.id} onClick={() => setSelectedId(id)}>
-                  <strong>{metric}{translate("· Dönem farkı")}{number(evidence.delta)}</strong>
+                  <strong>{metric} {translate("· Dönem farkı")} {number(evidence.delta)}</strong>
                   <span>{evidence.range.to.slice(0, 10)} · {evidence.warnings.length}{translate("uyarı")}</span>
                 </button></li>
               ))}

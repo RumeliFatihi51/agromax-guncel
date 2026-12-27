@@ -18,7 +18,7 @@ async function login(page: Page, account: string) {
   await page.getByLabel("E-posta adresiniz").fill(account + "@example.invalid");
   await page.getByPlaceholder("Şifrenizi girin").fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Merhaba/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^Genel Bakış & Aktif Zekâ Merkezi/ })).toBeVisible();
 }
 
 test("paired scenarios share the terrain and select the same date; drone layers stay private and aligned", async ({ page, browser }, info) => {

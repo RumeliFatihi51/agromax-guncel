@@ -17,7 +17,7 @@
   gap: 17px;
   text-align: left;
   padding: 20px;
-  background: #fff;
+  background: var(--os27-surface, #fff);
   border: 1px solid var(--workspace-line);
   border-radius: 15px;
   min-width: 0;
@@ -56,7 +56,7 @@
   gap: 8px;
 }
 .workspace-metric-top {
-  color: #53655b;
+  color: var(--os27-muted, #53655b);
   font-size: 12px;
   font-weight: 600;
 }
@@ -69,7 +69,7 @@
   flex-shrink: 0;
 }
 .workspace-metric-value {
-  color: #243d30;
+  color: var(--os27-ink, #243d30);
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -81,7 +81,7 @@
   line-height: 1.1;
 }
 .workspace-metric-value small {
-  color: #6c796e;
+  color: var(--os27-muted, #6c796e);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
@@ -89,9 +89,9 @@
 .workspace-metric-bottom {
   font-size: 10px;
   line-height: 1.6;
-  color: #677360;
+  color: var(--os27-muted, #677360);
   padding-top: 12px;
-  border-top: 1px solid #edf0eb;
+  border-top: 1px solid var(--os27-line, #edf0eb);
 }
 .workspace-metric-bottom svg {
   color: var(--metric-accent);
@@ -110,7 +110,7 @@
 .overview-map-card,
 .overview-agenda,
 .overview-parcels {
-  background: #fff;
+  background: var(--os27-surface, #fff);
   border: 1px solid var(--workspace-line);
   border-radius: 17px;
   min-width: 0;
@@ -175,11 +175,11 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #68796b;
+  color: var(--os27-muted, #68796b);
   font-size: 11px;
 }
 .overview-map-foot button {
-  color: #315c43;
+  color: var(--os27-ink, #315c43);
   background: transparent;
   font-size: 11px;
   font-weight: 700;
@@ -196,20 +196,20 @@
 .overview-icon-button {
   width: 34px;
   height: 34px;
-  border: 1px solid #dfe6db;
-  color: #315c43;
-  background: #f7f9f4;
+  border: 1px solid var(--os27-line, #dfe6db);
+  color: var(--os27-ink, #315c43);
+  background: var(--os27-surface, #f7f9f4);
   border-radius: 9px;
 }
 .overview-icon-button:hover {
-  background: #eaf2de;
+  background: var(--os27-surface-alt, #eaf2de);
 }
 .overview-agenda .workspace-empty {
   flex: 1;
   padding: 34px 24px;
 }
 .overview-agenda .workspace-empty-icon {
-  background: #f8f1e4;
+  background: var(--os27-surface-alt, #f8f1e4);
   color: #9b7a40;
 }
 .overview-task-list {
@@ -221,7 +221,7 @@
   align-items: flex-start;
   gap: 12px;
   padding: 19px 0;
-  border-bottom: 1px solid #edf0eb;
+  border-bottom: 1px solid var(--os27-line, #edf0eb);
   cursor: pointer;
 }
 .overview-task-list input {
@@ -239,33 +239,33 @@
   font-size: 12px;
   line-height: 1.6;
   font-weight: 600;
-  color: #2d4536;
+  color: var(--os27-ink, #2d4536);
   overflow-wrap: anywhere;
 }
 .overview-task-list small {
   font-size: 10px;
   margin-top: 6px;
-  color: #758375;
+  color: var(--os27-muted, #758375);
 }
 .overview-card-footer {
-  background: #fff;
-  color: #315c43;
+  background: var(--os27-surface, #fff);
+  color: var(--os27-ink, #315c43);
   padding: 16px 21px;
   width: 100%;
-  border-top: 1px solid #e9ede6;
+  border-top: 1px solid var(--os27-line, #e9ede6);
   justify-content: space-between;
   font-size: 11px;
   font-weight: 650;
 }
 .overview-card-footer:hover {
-  background: #f6f9f1;
+  background: var(--os27-surface, #f6f9f1);
 }
 .overview-agenda-note {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding: 13px 21px;
-  background: #f8faf6;
+  background: var(--os27-surface, #f8faf6);
 }
 .overview-agenda-note > span {
   width: 5px;
@@ -276,7 +276,7 @@
   margin-top: 6px;
 }
 .overview-agenda-note p {
-  color: #74816e;
+  color: var(--os27-muted, #74816e);
   font-size: 10px;
   line-height: 1.8;
 }
@@ -292,13 +292,13 @@
   display: flex;
   justify-content: flex-start;
   gap: 13px;
-  background: #fff;
+  background: var(--os27-surface, #fff);
   text-align: left;
-  border-top: 1px solid #edf0eb;
-  color: #6c7d6d;
+  border-top: 1px solid var(--os27-line, #edf0eb);
+  color: var(--os27-muted, #6c7d6d);
 }
 .overview-parcel-list > button:hover {
-  background: #f8faf5;
+  background: var(--os27-surface, #f8faf5);
 }
 .overview-parcel-list .parcel-preview {
   width: 48px;
@@ -313,26 +313,26 @@
 .overview-parcel-name strong {
   display: block;
   font-size: 12px;
-  color: #294531;
+  color: var(--os27-ink, #294531);
   font-weight: 650;
   overflow-wrap: anywhere;
 }
 .overview-parcel-name small {
   display: block;
-  color: #788572;
+  color: var(--os27-muted, #788572);
   font-size: 10px;
   margin-top: 5px;
 }
 .overview-parcel-area {
   font-size: 15px;
   font-weight: 650;
-  color: #344e3a;
+  color: var(--os27-ink, #344e3a);
   white-space: nowrap;
 }
 .overview-parcel-area small {
   font-size: 10px;
   font-weight: 450;
-  color: #7d8977;
+  color: var(--os27-muted, #7d8977);
   margin-left: 4px;
 }
 .overview-parcel-status {
@@ -357,8 +357,8 @@
   background: #eff5e7;
 }
 .overview-guide {
-  background: #eaf0dd;
-  border: 1px solid #dce6c9;
+  background: var(--os27-surface-alt, #eaf0dd);
+  border: 1px solid var(--os27-line, #dce6c9);
   border-radius: 17px;
   padding: 24px;
   position: relative;
@@ -395,24 +395,24 @@
   height: 65px;
 }
 .overview-guide-art > span {
-  color: #365a35;
+  color: var(--os27-ink, #365a35);
   font-size: 22px;
   font-weight: 750;
   letter-spacing: -1px;
 }
 .overview-guide > .workspace-eyebrow {
-  color: #637b49;
+  color: var(--os27-muted, #637b49);
   font-size: 8px;
 }
 .overview-guide h2 {
-  color: #284b32;
+  color: var(--os27-ink, #284b32);
   font-size: 22px;
   letter-spacing: -0.7px;
   margin: 9px 0 12px;
   line-height: 1.4;
 }
 .overview-guide p {
-  color: #667b55;
+  color: var(--os27-muted, #667b55);
   font-size: 12px;
   line-height: 1.9;
   max-width: 290px;

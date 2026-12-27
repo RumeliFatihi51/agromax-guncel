@@ -1,3 +1,4 @@
+import { formatTry } from "../../i18n/currency.js";
 import {useState} from "react";
 import {api} from "../../api";
 
@@ -51,7 +52,7 @@ export default function ForecastScenario({endpoint,report}) {
         <thead><tr><th>Gösterge</th><th>Saklanan tahmin</th><th>Alternatif</th><th>Alternatif − tahmin</th></tr></thead>
         <tbody>{metrics.map(([label,key,unit])=><tr key={key}><th scope="row">{label}</th>
           {[result.baseline,result.alternative,result.difference].map((item,index)=>
-            <td key={index}>{number(key==="costMinor"?item[key]/100:item[key])} {unit}</td>)}</tr>)}</tbody>
+            <td key={index}>{key==="costMinor"?formatTry(item[key]/100,index===2):number(item[key])+" "+unit}</td>)}</tr>)}</tbody>
       </table></div>
       <details><summary>İki planın günlük su açığı</summary><div className="intel-table-scroll"><table>
         <thead><tr><th>Tarih</th><th>Tahmin (mm)</th><th>Alternatif (mm)</th><th>Alternatif yağış (mm)</th><th>Alternatif sulama (mm)</th></tr></thead>

@@ -1,3 +1,10 @@
+const normalizedCode=value=>String(value??"").normalize("NFKC").trim().toLocaleLowerCase("tr").replace(/\s+/g," ");
+export function matchesProduct(plan,product){
+ const id=plan.product_id??plan.productId;
+ if(id)return id===product.id;
+ const code=normalizedCode(plan.productCode??plan.name);
+ return !!code&&(code===normalizedCode(product.id)||code===normalizedCode(product.name));
+}
 export function prioritize(field,signal={},regional,health,vision,market,catalog,now=Date.now()){
  const rows=new Map(),id=field.id;
  function add(page,priority,source,reason,options={}){
@@ -26,7 +33,7 @@ export function prioritize(field,signal={},regional,health,vision,market,catalog
    const product=catalog?.products.find(x=>x.id===lot.product);
    if(!product||lot.own||!lot.verified||lot.mode!=="spot"||lot.stock<p.quantity||lot.price*p.quantity>=p.costMinor||
     product.unit!==({L:"litre",l:"litre",kg:"kg"})[p.unit]||product.branch!==(p.kind==="nutrition"?"Gübre ve toprak düzenleyici":"Bitki koruma ve biyolojik girdiler")||
-    !p.name.toLocaleLowerCase("tr").includes(product.name.toLocaleLowerCase("tr")))continue;
+    !matchesProduct(p,product))continue;
    add("trade",50,"2A × Spot pazar",product.name+" için reçete bütçesinin altında birim fiyat. Lot büyüklüğü ve uygunluğu incele.",{view:"lot",plan:lot.id});
   }
  }

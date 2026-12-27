@@ -52,6 +52,7 @@ function geometries(group) {
       : { type: "MultiPolygon", coordinates: polygons };
 }
 export default function ParcelMap({
+  pinNorth = false,
   fields = [],
   geometry = null,
   editable = false,
@@ -59,6 +60,8 @@ export default function ParcelMap({
   onSelect,
   onDrawing,
   image = null,
+  comparisonImage = null,
+  comparisonPosition = 50,
   height = 520,
   children,
   compact = false,
@@ -78,6 +81,7 @@ export default function ParcelMap({
     draft = useRef(),
     saved = useRef(),
     imageLayer = useRef(),
+    comparisonLayer = useRef(),
     history = useRef([]),
     position = useRef(0),
     skip = useRef(false),
@@ -93,7 +97,6 @@ export default function ParcelMap({
     [drawingHint, setDrawingHint] = useState(""),
     [tileError, setTileError] = useState(false),
     [tilesLoading, setTilesLoading] = useState(true),
-    [tilesSlow, setTilesSlow] = useState(false),
     [tileRevision, setTileRevision] = useState(0),
     [base, setBase] = useState("satellite"),
     [archiveFallback, setArchiveFallback] = useState(false),
@@ -302,7 +305,6 @@ export default function ParcelMap({
     if (!map) return;
     setTileError(false);
     setTilesLoading(true);
-    setTilesSlow(false);
     baseLayer.current?.remove();
     const config = base === "road" ? basemaps.road : archiveFallback ? basemaps.archive
       : labels && mapboxEnabled ? satelliteWithLabels : defaultBasemap;
@@ -310,36 +312,36 @@ export default function ParcelMap({
     baseLayer.current = tile;
     let errors = 0;
     let loaded = false;
-    const slow = window.setTimeout(() => {
-      if (!loaded) setTilesSlow(true);
+    const reportTileFailure = () => {
+      setTileError(true);
+      if (base === "satellite" && !loaded) {
+        if (mapboxEnabled && !archiveFallback) {
+          setNotice(translate("Mapbox Satellite yüklenemedi. 2016 Sentinel-2 mozaiği açılıyor."));
+          setArchiveFallback(true);
+        } else {
+          setNotice(translate("Uydu mozaiği yüklenemedi. Yol haritası açıldı."));
+          setBase("road");
+        }
+      }
+    };
+    const deadline = window.setTimeout(() => {
+      if (!loaded) reportTileFailure();
     }, 12000);
     tile.on("loading", () => setTilesLoading(true));
     tile.on("load", () => setTilesLoading(false));
     tile.on("tileerror", () => {
-      if (++errors >= 3) {
-        setTileError(true);
-        if (base === "satellite" && !loaded) {
-          if (mapboxEnabled && !archiveFallback) {
-            setNotice(translate("Mapbox Satellite yüklenemedi. 2016 Sentinel-2 mozaiği açılıyor."));
-            setArchiveFallback(true);
-          } else {
-            setNotice(translate("Uydu mozaiği yüklenemedi. Yol haritası açıldı."));
-            setBase("road");
-          }
-        }
-      }
+      if (++errors === 3) reportTileFailure();
     });
     tile.on("tileload", () => {
       loaded = true;
       errors = 0;
       setTileError(false);
       setTilesLoading(false);
-      setTilesSlow(false);
-      window.clearTimeout(slow);
+      window.clearTimeout(deadline);
     });
     tile.addTo(map);
     return () => {
-      window.clearTimeout(slow);
+      window.clearTimeout(deadline);
       tile.remove();
     };
   }, [base, labels, tileRevision, archiveFallback]);
@@ -452,6 +454,19 @@ export default function ParcelMap({
       }
     };
   }, [image, animateImagery]);
+  useEffect(()=>{
+    if(!comparisonImage||!instance.current)return;
+    const bounds=comparisonImage.bounds;
+    const next=L.imageOverlay(comparisonImage.url,[[bounds[1],bounds[0]],[bounds[3],bounds[2]]],{opacity:1,interactive:false,className:"la-raster-comparison"}).addTo(instance.current);
+    comparisonLayer.current=next;
+    draft.current?.bringToFront();
+    saved.current?.bringToFront();
+    return ()=>{next.remove();comparisonLayer.current=null;};
+  },[comparisonImage,image]);
+  useEffect(()=>{
+    const node=comparisonLayer.current?.getElement();
+    if(node)node.style.clipPath="inset(0 "+(100-comparisonPosition)+"% 0 0)";
+  },[comparisonImage,comparisonPosition,image]);
   function activate(next) {
     stop();
     const map = instance.current;
@@ -647,6 +662,7 @@ export default function ParcelMap({
     >
       <div className="leaflet-container-host" ref={element} />
       {children && <div className="map-overlay-content">{children}</div>}
+      {pinNorth && <span className="north-marker parcel-map-north" title="Kuzey"><Compass size={21}/><b>K</b></span>}
       <div className="map-control-deck">
         {!compact && (
           <MapSearch
@@ -719,10 +735,10 @@ export default function ParcelMap({
           </button>
         </div>
         <div className="map-utilities">
-          <span className="north-marker" title="Kuzey">
+          {!pinNorth && <span className="north-marker" title="Kuzey">
             <Compass size={21} />
             <b>K</b>
-          </span>
+          </span>}
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -831,15 +847,10 @@ export default function ParcelMap({
         <div className="canopy-map-loading" role="status">
           <LoaderCircle size={16} className="spin" aria-hidden="true" />
           <span>
-            {tilesSlow
-              ? translate("Görüntü bağlantısı bekleniyor…")
-              : base === "satellite"
-                ? translate("Uydu görüntüsü yükleniyor…")
-                : translate("Harita yükleniyor…")}
+            {base === "satellite"
+              ? translate("Uydu görüntüsü yükleniyor…")
+              : translate("Harita yükleniyor…")}
           </span>
-          {tilesSlow && (
-            <button type="button" onClick={() => setTileRevision((n) => n + 1)}>{translate("Yeniden dene")}</button>
-          )}
         </div>
       )}
       {notice && (

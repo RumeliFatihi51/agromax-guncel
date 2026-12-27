@@ -1,3 +1,4 @@
+import { ArrowDownLeft, ArrowUpRight, CalendarCheck, LockKeyhole } from "lucide-react";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import {useEffect,useState} from "react";
 import {api} from "../../api";
@@ -146,8 +147,13 @@ export default function ClearingDesk({fields,location}){
     {error&&<p role="alert" className="clearing-error">{error}</p>}
     {!data&&!error&&<p role="status">{t("Kaynak kayıtları yükleniyor…","Loading resource records…")}</p>}
     {data&&<>
-      <section className="clearing-sheet">
-        <h2>{t("Gizlilik ve işletme rızası","Privacy and business consent")}</h2>
+      <div className="clearing-activity">
+        <div><ArrowUpRight size={23}/><span>{t("Etkin arz ilanı","Active offers")}</span><strong>{data.entries.filter(row=>row.side==="offer"&&row.active).length}</strong></div>
+        <div><ArrowDownLeft size={23}/><span>{t("Etkin talep","Active requests")}</span><strong>{data.entries.filter(row=>row.side==="request"&&row.active).length}</strong></div>
+        <div><CalendarCheck size={23}/><span>{t("Onaylı rezervasyon","Confirmed bookings")}</span><strong>{data.bookings.filter(row=>row.state==="confirmed").length}</strong></div>
+      </div>
+      <section className="clearing-sheet clearing-consent"><figure className="clearing-editorial-photo"><img src="/visuals/workspace-quality/clearing.webp" alt={t("Temsili tarımsal depo ve silo","Illustrative farm silo and storage")}/><figcaption>{t("Temsili görsel","Illustration")}</figcaption></figure>
+        <div className="clearing-consent-head"><LockKeyhole size={25}/><h2>{t("Gizlilik ve işletme rızası","Privacy and business consent")}</h2><span data-active={data.share.allowed}>{data.share.allowed?t("Paylaşım açık","Sharing enabled"):t("Paylaşım kapalı","Sharing disabled")}</span></div>
         <p>{t("Bölgesel özetler bantlar halinde paylaşılır. Eşleştirmede işletme adı, parsel kimliği ve koordinat yayımlanmaz. Rıza geri çekilirse açık ilanlar kapanır ve bekleyen rezervasyonlar iptal edilir.",
           "Regional totals are shared in bands. Matches omit business names, parcel IDs and coordinates. Withdrawal closes active offers and cancels pending reservations.")}</p>
         {data.canManage&&(data.share.allowed?<button className="secondary" type="button" disabled={busy} onClick={()=>send("consent",{allowed:false,expected:data.share.version})}>

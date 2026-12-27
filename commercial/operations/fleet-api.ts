@@ -1,3 +1,6 @@
+import {lockTradeResources} from "./trade-market-engine";
+import {syncCapacity} from "./automation";
+import {readInsights} from "./insight-read";
 import {canReadDesktopDemoArchive} from "../desktop-demo-archive.js";
 import { z } from "zod";
 import type { WorkspaceRequest } from "../core/api";
@@ -147,6 +150,11 @@ export async function fleetRoutes({path,method,context,options,body}:WorkspaceRe
     throw bad("Bu filo işlemi desteklenmiyor.",405);
   requirePermission(context,post?(section==="assets"?"organization.manage":"calculate"):"read");
   return scoped(options.store,org,async tx=>{
+    if(post&&section==="assets"&&body.id){
+      // Same ordering as market-to-clearing mutations, so a reservation and a maintenance edit cannot deadlock.
+      await lockTradeResources(tx,["org:"+org]);
+      await tx.query("select id from field_learning.clearing_gate where id=1 for update");
+    }
     if(post)await tx.query("select id from organizations where id=$1 for no key update",[org]);
     if(!section||section==="plans"&&!id&&!post){
       const items=(await tx.query(`select ${header},manifest #>> '{intent,title}' as title,result->>'state' as state
@@ -163,7 +171,8 @@ export async function fleetRoutes({path,method,context,options,body}:WorkspaceRe
         const out=await tx.query("update field_learning.fleet_assets set data=$4::jsonb,version=version+1,updated_at=clock_timestamp() where org_id=$1 and id=$2 and version=$3 returning id",
           [org,command.id,command.expected,data]);
         if(!out.rows.length)throw bad("Araç kaydı değişti. Filo envanterini yenile.",409);
-        return send({id:command.id});
+        const capacity=await syncCapacity(tx,org,command.id,command.expected!+1,command.data.enabled);
+        return send({id:command.id,capacity});
       }
       const [limit]=(await tx.query("select count(*)::int as n from field_learning.fleet_assets where org_id=$1",[org])).rows;
       if(Number(limit?.n)>=80)throw bad("Toplam 80 filo aracı sınırına ulaşıldı.",409);
@@ -175,7 +184,7 @@ export async function fleetRoutes({path,method,context,options,body}:WorkspaceRe
       const parcel=await verifyScope(tx,scopeFor(org,actor,id!));
       if(!parcel.geometry||parcel.demo&&!canReadDesktopDemoArchive(context.actor,method))throw missing();
       const items=await catalog(tx,org,id!,parcel);
-      return send({items:items.map(({shape:_,...item})=>item)});
+      return send({advisories:await readInsights(tx,org,id!,parcel.geometryVersion,["station-mesh","microclimate","clearing"]),items:items.map(({shape:_,...item})=>item)});
     }
     if(id&&!post){
       const row=await load(tx,org,id);

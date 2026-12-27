@@ -20,7 +20,7 @@ html.agromax-ui .season-top-shell.studio-page-field-studio .studio-content { pad
 .scene-live .field-studio-weather-now svg { width:24px; height:24px; }
 .signature-toolrail { position:absolute; z-index:7; left:18px; top:104px; display:grid; padding:4px; gap:4px; border:1px solid var(--scene-line); border-radius:14px; background:#193729ed; backdrop-filter:blur(16px); box-shadow:0 8px 25px #0b231c25; }
 .signature-toolrail button { position:relative; width:42px; height:44px; display:grid; place-items:center; border:0; border-radius:9px; color:#e4edd9; background:transparent; }
-.signature-toolrail button:hover, .signature-toolrail button[aria-pressed=true] { background:#dce7ae; color:#19392b; }
+.signature-toolrail button:hover, .signature-toolrail button[aria-pressed=true] { background:#dce7ae; color:var(--os27-ink, #19392b); }
 .signature-toolrail button span { position:absolute; left:52px; top:5px; width:max-content; max-width:210px; background:#193729; color:#f4f6e9; border:1px solid var(--scene-line); padding:8px 12px; font-size:11px; border-radius:8px; opacity:0; visibility:hidden; pointer-events:none; transform:translateX(-4px); transition:opacity 180ms,transform 180ms; }
 .signature-toolrail button:is(:hover,:focus-visible) span { opacity:1; visibility:visible; transform:none; }
 .scene-live .field-studio-drawer { top:100px; right:68px; bottom:auto; width:264px; max-height:calc(100% - 232px); padding:16px; border-radius:16px; color:#edf1e4; background:#173829f0; border-color:#c3d5b83b; backdrop-filter:blur(20px); box-shadow:0 15px 45px #0c221b35; animation:signature-panel-in 220ms ease-out; }

@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import Panorama from "../cinema/Panorama";
 import { useEffect, useState } from "react";
 import { ArrowDownUp, CalendarDays, Coins, Download, Droplet, Layers3, MessageCircle, Save, Wheat } from "lucide-react";
@@ -8,7 +9,7 @@ import { balanceInput, runWaterBalance } from "../../../commercial/simulation/wa
 import "./scenario-desk.css";
 
 const number = (value, digits = 1) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: digits }).format(value);
-const money = value => new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 }).format(value);
+const money = value => currencyFormatter("tr-TR", { currency: "TRY", maximumFractionDigits: 2 }).format(value);
 const dateLabel = (date, year = false) => new Intl.DateTimeFormat("tr-TR", {
   day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC",
 }).format(new Date(date));

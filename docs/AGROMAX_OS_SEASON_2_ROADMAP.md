@@ -110,3 +110,15 @@ Bu fikir ürün listesine alındı. İlk büyük inovasyon seçimi olarak planla
 Üretici parselini kaydeder. AgroMax uydu gözlemlerini, harita ve arazi yüksekliğini, meteorolojiyi, varsa toprak profili, sulama ve saha ölçümlerini kaynak ve çözünürlükleriyle birlikte değerlendirir. Architect üzerinde ölçülmüş arazi ve parsel sınırı korunarak boş proje görünümü açılır. Kullanıcı ürün, ağaç, sıra, yol ve sulama altyapısını kendi tasarımına yerleştirir.
 
 Filiz tasarım seçeneklerini açıklar ve alternatif çizer. Terra Brain, seçilen ürün veya ağacın ilgili bölgeye uygunluğunu sürümlü hesapla inceler. Çilek dâhil her tür için uygunluk yalnızca desteklenen ürün profili, bölge ve gerekli veriler varsa değerlendirilir. Eksik ölçüm ve belirsizlik görünür. Sulama seçenekleri su kaynağı, topoğrafya, ürün gereksinimi, kapasite ve maliyetle karşılaştırılır. Kullanıcı tasarımlar arasında geçer, değişiklikleri saklar ve uygulama sonrası saha doğrulamasını aynı projeye bağlar.
+
+## Tur 2B + Faz 3 · Açık kabul listesi
+
+- [ ] Gerçek yerel OCR sağlayıcısını bağla; kantar, laboratuvar ve ilan görsellerinde çıkarım doğruluğunu ve manuel incelemeye geçişi sınayarak doğrula.
+- [ ] Sekiz yeni modül için bağımsız işletme, sezon ve saha sonuçları topla; öğrenen adayları holdout ile kıyasla, yayın eşiği ve olasılık kalibrasyonunu doğrula.
+- [ ] Gerçek moderatör kararlarını etiketle; yanıltıcı ilan, mesaj, teklif manipülasyonu ve masum örneklerde yanlış alarm ile geri alma kontrollerini yap.
+- [ ] Görüntü ve NPK/tuzluluk verilerinin doz, verim ve gelir etkisini bağımsız agronomik ölçümlerle kalibre et; doğrulanmış katsayıları 2A, 2C ve 3.3 motorlarına bağla.
+- [ ] Fiziksel Pixhawk, istasyon, şarj, canlı rüzgâr/batarya telemetrisi ve LoRaWAN donanımıyla keşif taslağı ve güvenlik kilitlerini saha koşullarında doğrula.
+- [ ] Filo arızasının 5B kapasite ilanlarına yansımasını eşzamanlı rezervasyon koşullarında ayrıca doğrula.
+- [ ] Faz 4 kapsamındaki üretim güvenliği ve ölçeklenme işleri ayrı sırada ele alınacak.
+
+Ayrıntılı uygulama ve test kanıtları: [Tur 2B ve Faz 3 teslim raporu](AGROMAX_TUR2B_FAZ3_TESLIM.md).

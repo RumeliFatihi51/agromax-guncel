@@ -2,7 +2,17 @@ import {intent,meaning} from "../../shared/dialogue.mjs";
 import type {SqlClient} from "../db/store";
 import {fingerprint} from "../terra-brain/kernel";
 import {issue} from "./trade-core";
+import type {RiskEvidence} from "./moderation-v2";
+import {communicationFlags} from "./trade-policy";
 const normalize=(s:string)=>s.normalize("NFKC").toLocaleLowerCase("tr").replace(/\p{Cf}/gu,"").replace(/[^\p{L}\d]+/gu," ").trim();
+const fold=(s:string)=>s.normalize("NFKD").toLocaleLowerCase("tr").replace(/[\p{Cf}\p{M}]/gu,"").replace(/ı/g,"i").replace(/\b[\p{L}\d]+\b/gu,w=>/[a-z]/i.test(w)?w.replace(/[013457]/g,c=>({"0":"o","1":"i","3":"e","4":"a","5":"s","7":"t"})[c]??c):w).replace(/[^a-z0-9]+/g," ").trim();
+const compactRules:[RegExp,number,string][]=[
+ [/ruhsatsiz|yasakli|korsan|kacakurun/,96,"Ruhsat veya yasaklı ürün beyanı"],
+ [/sahteorganik|sertifikasizorganik|organikdiyesat/,95,"Yanıltıcı organik beyanı"],
+ [/gerizekali|serefsiz|senioldur|hakareted/,98,"Hakaret veya tehdit"],
+ [/sahteteklif|fiyatisisir|ihaleyiayarla/,97,"Teklif manipülasyonu"],
+ [/kaporagonder|kaporayatir|ibanagonder|whatsapptanyaz/,75,"Platform dışı ödeme veya iletişim isteği"]
+];
 const tokens=(s:string)=>[...new Set([...normalize(s).split(" "),...meaning(s).map(t=>"concept:"+t)].filter(t=>t.length>=3).map(t=>fingerprint(t)))];
 type Example={text:string;bad:boolean;org:string};
 type Model={version:string;weights:Record<string,number>;test:number;train:number;errors:number;baseline:number;digest:string};
@@ -15,17 +25,25 @@ const rules:[RegExp,number,string][]=[
  [/garantili kazanç|yüzde yüz garantili|belgesiz|kapora gönder/,65,"Yanıltıcı vaat veya ödeme talebi"]
 ];
 export function rate(text:string,model?:Model|null,previous:string[]=[]){
- const clean=normalize(text), reasons:string[]=[];
+ const clean=normalize(text), reasons:string[]=[],evidence:RiskEvidence[]=[];
  const semantic=intent(text,previous);
  let score=semantic.score;reasons.push(...semantic.evidence);
  for(const [pattern,value,reason] of rules)if(pattern.test(clean.replace(/(korsan|ruhsatsız|yasaklı|sahte organik) (değil|içermez|satmıyoruz|yok)/g,""))){
    reasons.push(reason);score=Math.max(value,score);
  }
+ const folded=fold(text).replace(/(ruhsatsiz|yasakli|korsan|sahte organik) (degil|icermez|satmiyoruz|yok)/g,"").replace(/ /g,"");
+ for(const [pattern,value,reason] of compactRules)if(pattern.test(folded)){
+  if(!reasons.includes(reason))reasons.push(reason);score=Math.max(value,score);
+  evidence.push({code:"normalized_rule",value,threshold:50,description:reason});
+ }
+ for(const flag of communicationFlags(text)){
+  evidence.push({code:flag,value:55,threshold:50,description:"Platform dışı iletişim işareti: "+flag});
+ }
  if(model){
    const logit=tokens(text).reduce((v,t)=>v+(model.weights[t]??0),0);
    if(logit>1.5){score=Math.max(score,72);reasons.push("Öğrenilmiş örüntü");}
  }
- return {text,score,reasons,tags:semantic.tags,version:model?.version??"rules-1"};
+ return {text,score,reasons,evidence,tags:semantic.tags,version:model?.version??"rules-2"};
 }
 export function fit(rows:Example[],active?:Model|null){
  const unique=new Map(rows.map(x=>[normalize(x.text),x]));
@@ -49,6 +67,7 @@ export async function state(tx:SqlClient):Promise<State>{
  return (await tx.query("select learning from trade.admission_gate where id=1")).rows[0].learning as State;
 }
 export async function learn(tx:SqlClient,action:string,version=""){
+ await tx.query("select id from trade.admission_gate where id=1 for update");
  const s=await state(tx);
  if(action==="publish"){
   if(!s.candidate||version!==s.candidate.version||s.candidate.errors>s.candidate.baseline)throw issue("Aday uygun değil.");
@@ -65,5 +84,5 @@ export async function learn(tx:SqlClient,action:string,version=""){
 }
 export async function status(tx:SqlClient){
  const s=await state(tx),c=s.candidate;
- return {labels:s.labels??0,version:s.active?.version??"rules-1",rollback:"previous" in s,candidate:c&&{...c,weights:undefined}};
+ return {labels:s.labels??0,version:s.active?.version??"rules-2",rollback:"previous" in s,candidate:c&&{...c,weights:undefined}};
 }

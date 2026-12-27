@@ -168,7 +168,7 @@ test("water-balance persistence, linked evidence, and reference screens", async 
       await page.getByLabel("Grafik indeksi").selectOption("NDRE");
       await expect(page.getByText("Katman yüklenemedi veya uygun veri yok.")).toHaveCount(0);
       await page.goBack();
-      await expect(page.getByRole("heading",{name:/^Merhaba/,level:1})).toBeVisible();
+      await expect(page.getByRole("heading",{name:/^Genel Bakış & Aktif Zekâ Merkezi/,level:1})).toBeVisible();
     }
     for (const [width,height] of viewports) {
       await page.setViewportSize({width:width!,height:height!});
@@ -212,7 +212,7 @@ test("water-balance persistence, linked evidence, and reference screens", async 
   expect(JSON.stringify(evidence.measurementsAndInterventions)).toContain(note);
   await page.getByRole("banner").getByRole("button", { name: "Hesap ve işletme", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Çıkış yap" }).click();
-  await expect(page.getByRole("heading", {name:/^Merhaba/,level:1})).toBeVisible();
+  await expect(page.getByRole("heading", {name:/^Genel Bakış & Aktif Zekâ Merkezi/,level:1})).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("agromax-offline-v1"))).toBeNull();
   expect(failures).toEqual([]);
 });

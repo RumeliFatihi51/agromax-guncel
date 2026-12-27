@@ -199,7 +199,7 @@
   border:1px solid transparent;
   border-radius:10px;
   background:var(--econ-blue);
-  color:#295067;
+  color:var(--os27-ink, #295067);
   overflow-wrap:anywhere;
   font-size:.85rem;
 }
@@ -217,7 +217,7 @@
   grid-template-columns:minmax(0,1fr);
   gap:13px;
 }
-.econ-editor {padding:14px;border:1px solid var(--econ-border);border-radius:13px;background:#f5f7ef;}
+.econ-editor {padding:14px;border:1px solid var(--econ-border);border-radius:13px;background:var(--os27-surface-alt, #f5f7ef);}
 .econ-inline-form {padding:10px;background:var(--econ-warm);border-radius:10px;}
 .econ-inline-form > button {justify-self:start;}
 .econ-form-grid {
@@ -248,7 +248,7 @@
   min-width:0;
   min-height:40px;
   padding:7px 9px;
-  border:1px solid #cad6c8;
+  border:1px solid var(--os27-line, #cad6c8);
   border-radius:8px;
   color:var(--econ-ink);
   background:var(--econ-paper);
@@ -271,7 +271,7 @@
   line-height:1.5;
 }
 .econ-check input {width:17px;height:17px;margin:2px 0 0;flex:0 0 auto;accent-color:var(--econ-deep);}
-.econ-disclosure {min-width:0;border:1px solid var(--econ-border);border-radius:10px;background:#f8f7ef;}
+.econ-disclosure {min-width:0;border:1px solid var(--econ-border);border-radius:10px;background:var(--os27-surface-alt, #f8f7ef);}
 .econ-disclosure > summary {
   min-height:40px;
   cursor:pointer;
@@ -293,7 +293,7 @@
   border-radius:12px;
   background:var(--econ-paper);
 }
-.econ-tariff-card[data-active="true"] {border-color:#83a997;background:#f0f7ec;}
+.econ-tariff-card[data-active="true"] {border-color:#83a997;background:var(--os27-surface-alt, #f0f7ec);}
 .econ-desk :is(.econ-times-list,.econ-weather,.econ-scenario-rows,.econ-appointment-list,.econ-history-list,.econ-source-list,
 .econ-source-list ul,.econ-price-rows,.econ-cost-receipts,.econ-records),
 .econ-field-calendar ul {
@@ -346,7 +346,7 @@
   font-size:.79rem;
   color:var(--econ-ink);
 }
-.econ-table-scroll :is(th,td) {padding:6px 8px;border-bottom:1px solid #e1e4d7;text-align:start;vertical-align:middle;}
+.econ-table-scroll :is(th,td) {padding:6px 8px;border-bottom:1px solid var(--os27-line, #e1e4d7);text-align:start;vertical-align:middle;}
 .econ-table-scroll :is(thead,tr[data-active="true"]) {background:var(--econ-green);}
 .econ-table-scroll th small {display:block;font-weight:500;}
 .zone-desk .econ-desk .econ-table-link {
@@ -386,7 +386,7 @@
   display:grid;
   gap:5px;
   background:var(--econ-blue);
-  color:#2d5266;
+  color:var(--os27-ink, #2d5266);
   border-radius:9px;
   padding:9px;
   font-size:.81rem;
@@ -411,7 +411,7 @@
   min-width:0;
   border:1px solid var(--econ-border);
   border-radius:8px;
-  background:#f5f7f0;
+  background:var(--os27-surface-alt, #f5f7f0);
   font-size:.75rem;
   text-align:center;
 }
@@ -513,7 +513,7 @@
 .econ-capacity-list li {display:flex;align-items:center;justify-content:space-between;gap:7px;padding:6px;border-bottom:1px solid var(--econ-border);}
 .econ-capacity-list small {display:block;}
 .econ-review-list > li {display:grid;gap:7px;padding:10px;border:1px solid var(--econ-border);border-radius:10px;}
-.econ-import-preview {padding:10px;border:1px solid #a8c6b2;border-radius:11px;background:#edf4ea;}
+.econ-import-preview {padding:10px;border:1px solid var(--os27-line, #a8c6b2);border-radius:11px;background:var(--os27-surface-alt, #edf4ea);}
 .econ-inline-note > svg {float:left;margin:3px 7px 0 0;}
 .econ-flow-days .econ-stage-column::after {display:none;}
 .econ-board-days {display:grid;gap:7px;}

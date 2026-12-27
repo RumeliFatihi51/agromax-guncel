@@ -83,6 +83,9 @@ test("Filiz validates screen sources, preserves account scope, and binds the con
       ...question, screenContext: { ...question.screenContext, analysis: newest },
     }), (error: DomainError) => error.code === "IDEMPOTENCY_CONFLICT");
 
+    const localReply=await assistantRoutes({db:store.db,context,url:new URL("/api/v1/assistant/ask",options.baseURL),path:"/api/v1/assistant/ask",options:{...options,assistantModel:undefined},body:question,method:"POST",request:new Request(options.baseURL+"/api/v1/assistant/ask",{method:"POST",headers:{"Idempotency-Key":uid()}})});
+    assert.equal(localReply?.status,200);
+    const local=await localReply!.json();assert.ok(local.facts.some((fact:{source:string})=>fact.source==="analysis:"+selected));assert.equal(local.action,null);
     const task = { kind: "task", payload: { name: "Check the crop cover", fieldId: field, date: day, analysisId: selected } };
     await assert.rejects(call("/api/v1/assistant/proposals", { ...context, role: "viewer" }, task),
       (error: DomainError) => error.status === 403);
@@ -203,3 +206,4 @@ test("Filiz persists only sufficiently recent and comparable vegetation signals,
     assert.equal(notices[0]!.jobId, ids[3]);
   } finally { await store.close(); }
 });
+

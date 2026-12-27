@@ -12,3 +12,18 @@ export async function seedFleet(api:APIRequestContext,suffix:string,count=2){
   }
   return ids;
 }
+
+
+export async function seedFleetGallery(api:APIRequestContext,field:string){
+  const gallery=[
+    {kind:"tractor",name:"Prova · Traktör"},
+    {kind:"survey_drone",name:"Prova · Keşif drone’u",energyUnit:"kWh",energyCapacity:3,reserve:.5,areaPerHour:18},
+    {kind:"spray_drone",name:"Prova · İlaçlama drone’u",energyUnit:"kWh",energyCapacity:5,reserve:1,liquidTank:25,areaPerHour:8},
+    {kind:"rover",name:"Prova · Yer aracı",energyUnit:"kWh",energyCapacity:6,reserve:1,maxWind:10,areaPerHour:2},
+    {kind:"pivot",name:"Prova · Pivot",energyUnit:"kWh",waterFlow:42,transit:0,fields:[field],areaPerHour:3},
+  ];
+  for(const vehicle of gallery){
+    const response=await api.post("/api/v1/fleet/assets",{data:{data:{...fleetAsset,...vehicle}}});
+    expect(response.status(),(await response.text()).slice(0,350)).toBe(201);
+  }
+}

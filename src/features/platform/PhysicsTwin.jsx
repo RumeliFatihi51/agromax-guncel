@@ -1,3 +1,4 @@
+import {usePlaybackKeys} from "../../components/ui/BodyVisuals";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import { useEffect,useState } from "react";
 import { api } from "../../api";
@@ -87,12 +88,14 @@ function Results({study,field,onNavigate}){
   const [selected,setSelected]=useState(valid[Math.floor(valid.length/2)]);
   const [hour,setHour]=useState(1),[playing,play]=useState(false);
   const [azimuth,turn]=useState(25),[flat,setFlat]=useState(false),[metric,setMetric]=useState("pond");
+  const [cameraPose,setCameraPose]=useState(null);
   useEffect(()=>{
     if(!playing)return;
     if(hour>=input.hours){play(false);return;}
     const timer=setTimeout(()=>setHour(hour+1),350);
     return ()=>clearTimeout(timer);
   },[playing,hour,input.hours]);
+  usePlaybackKeys({seek:j=>{play(false);setHour(j)},current:hour,max:input.hours,toggle:()=>{if(hour===input.hours)setHour(0);play(value=>!value)}});
   const cell=surface.cells[selected],route=result.topology[selected];
   const frames=result.runs.map(run=>run.frames[hour]);
   const date=new Date(Date.parse(input.start)+hour*3600000).toISOString().slice(0,16).replace("T"," ");
@@ -114,12 +117,12 @@ function Results({study,field,onNavigate}){
       <label>{t("Bakış açısı","Camera angle")}<input type="range" min="0" max="360" value={azimuth} onChange={event=>turn(Number(event.target.value))}/></label>
       <button type="button" className="secondary" aria-pressed={flat} onClick={()=>setFlat(!flat)}>
         {flat?t("3D arazi","3D terrain"):t("Üstten görünüm","Top view")}</button>
-      <span>{metric==="pond"?t("Yeşil · kuru yüzey / Mavi · su","Green · dry surface / Blue · water"):t("Yeşil · düşük açık / Turuncu · yüksek açık","Green · low deficit / Orange · high deficit")}</span>
+      <span>{metric==="pond"?t("Uydu zemini · mavi göllenme, açık mavi akış","Aerial base · blue ponding, light blue flow"):t("Yeşil · düşük açık / Turuncu · yüksek açık","Green · low deficit / Orange · high deficit")}</span>
     </div>
     <div className="physics-pair">{frames.map((frame,i)=><article key={i} className="physics-scene">
       <header><h3>{i===0?t("A · İlk plan","A · First plan"):t("B · İkinci plan","B · Second plan")}</h3>
         <span>{fmt(input.plans[i].mm)} mm</span></header>
-      <TerrainScene {...{surface,frame,metric,azimuth,flat}} capacity={result.capacity} selected={selected} onSelect={setSelected}
+      <TerrainScene {...{surface,frame,metric,azimuth,flat}} geometry={current?field.geometry:undefined} topology={result.topology} cameraPose={cameraPose} onCamera={setCameraPose} capacity={result.capacity} selected={selected} onSelect={setSelected}
         label={i===0?t("A planının 3D arazisi","Plan A 3D terrain"):t("B planının 3D arazisi","Plan B 3D terrain")}/>
       <SoilSection {...{surface,frame,selected}} layers={input.layers}/>
     </article>)}</div>
@@ -170,9 +173,20 @@ function ParcelTwin({field,archiveId,onNavigate}){
   const root="v1/fields/"+field.id+"/physics-twin";
   useEffect(()=>{
     const controller=new AbortController();
-    api(root,undefined,undefined,{signal:controller.signal}).then(setOverview).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
-    if(archiveId)api(root+"/"+archiveId,undefined,undefined,{signal:controller.signal}).then(setStudy).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
-    else setStudy(null);
+    setStudy(null);
+    async function load(){
+      try {
+        const value=await api(root,undefined,undefined,{signal:controller.signal});
+        if(controller.signal.aborted)return;
+        setOverview(value);
+        const latest=archiveId||value.archive.find(row=>row.geometry===value.geometry)?.id;
+        if(latest){
+          const saved=await api(root+"/"+latest,undefined,undefined,{signal:controller.signal});
+          if(!controller.signal.aborted)setStudy(saved);
+        }
+      } catch(e){if(!controller.signal.aborted)setError(e.message);}
+    }
+    load();
     return ()=>controller.abort();
   },[root,archiveId]);
   async function run(input){
@@ -186,13 +200,13 @@ function ParcelTwin({field,archiveId,onNavigate}){
   return <>
     {error&&<p className="physics-error" role="alert">{error}</p>}
     {!overview&&!error&&<p role="status">{t("Arazi ve saha kayıtları okunuyor…","Reading terrain and field records…")}</p>}
+    {study&&<Results key={study.record.id} {...{study,field,onNavigate}}/>}
     {overview?.canRun&&<StudyForm {...{overview,busy}} onRun={run}/>}
     {overview&&!overview.canRun&&<p>{t("Yeni senaryo başlatmak için hesaplama yetkisi gerekir.","Calculation permission is required to start a new scenario.")}</p>}
     {overview?.archive.length>0&&<details className="physics-box"><summary>{t("Kayıtlı çalışmalar","Archived runs")}</summary>
       <ul>{overview.archive.map(row=><li key={row.id}><button type="button" className="text-button"
         onClick={()=>onNavigate("physics-twin",field.id,{analysis:row.id})}>{row.start} · {row.id.slice(0,8)}</button></li>)}</ul>
     </details>}
-    {study&&<Results key={study.record.id} {...{study,field,onNavigate}}/>}
   </>;
 }
 export default function PhysicsTwin({fields,location,onNavigate}){
@@ -202,10 +216,6 @@ export default function PhysicsTwin({fields,location,onNavigate}){
     <header className="physics-hero">
       <div><h1>{t("4D Fizik İkizi","4D Physics Twin")}</h1>
         <p>{t("Yağış ve iki sulama planının yüzeyde ve kök bölgesinde bıraktığı izi saat saat izle.","Follow rainfall and two irrigation plans through the surface and root zone, hour by hour.")}</p></div>
-      <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={event=>onNavigate("physics-twin",event.target.value)}>
-        {!field&&<option value="">{t("Parsel seç","Choose a parcel")}</option>}
-        {eligible.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}
-      </select></label>
     </header>
     {field?<ParcelTwin key={field.id} {...{field,onNavigate}} archiveId={location.analysis}/>:
       <p>{t("Sınırı kayıtlı bir işletme parseli seç.","Choose a workspace parcel with a saved boundary.")}</p>}

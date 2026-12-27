@@ -1,8 +1,11 @@
+import ChoiceRail from "../../components/ui/ChoiceRail";
+import FileIntake from "../../components/ui/FileIntake";
+import { formatTry } from "../../i18n/currency.js";
 import Panorama from "../cinema/Panorama";
 import { translate, getLocale } from "../../i18n/locale.js";
 import FieldDataGuidance from "../assistant/FieldDataGuidance";
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, Beaker, Database, Download, FileText, MapPin } from "lucide-react";
+import { Activity, ArrowUpRight, Beaker, Database, Download, FileText, MapPin, CloudRain, Droplets, CalendarRange, Layers3, Waves } from "lucide-react";
 import { api, apiBinary } from "../../api";
 import ParcelMap from "../fields/ParcelMap";
 import "./terra-brain.css";
@@ -87,7 +90,7 @@ export default function TerraBrain({ fields, initialField, initialRun, latest, c
         <label>{translate("Sezon başlangıç yılı")}<input type="number" min={1980} max={2100} value={season}
           onChange={event => { setSeason(event.target.value); setOpeningId(""); }} /></label>
       </div>
-      {!field.demo && <FieldDataGuidance key={field.id+":"+getLocale()} fieldId={field.id}
+      {!field.demo && <FieldDataGuidance compact key={field.id+":"+getLocale()} fieldId={field.id}
         locale={getLocale()} canWrite={canWrite} onOpen={page=>onNavigate(page,field.id)}/>}
       <nav className="terra-nav" aria-label={translate("Araştırma çalışma alanı")}>
         {[["data", "Veri ve harita", Database], ["experiment", "Deney ve tahmin", Beaker],
@@ -334,13 +337,16 @@ function ImportForm({ onUpload, onError, busy }) {
     } catch (error) { onError(error); }
   }}>
     <h2>{translate("Saha verisi ekle")}</h2>
-    <label>{translate("Veri türü")}<select value={kind} onChange={event => setKind(event.target.value)}>
-      {Object.entries(kinds).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
-    </select></label>
-    <button className="secondary" type="button" onClick={() => saveFile(
-      new Blob([kinds[kind][1] + "\n"], { type: "text/csv;charset=utf-8" }), "terra-" + kind + "-v1.csv")}>
-      <Download size={15} />{translate("CSV şablonu")}</button>
-    <label>{translate("UTF‑8 CSV")}<input name="csv" type="file" accept=".csv,text/csv" required /></label>
+    <ChoiceRail label={translate("Veri türü")} value={kind} onChange={setKind} options={Object.entries(kinds).map(([id,[label]])=>({
+      id,label,icon:({soil:Layers3,weather:CloudRain,forecast_weather:CalendarRange,irrigation:Droplets,moisture:Waves})[id],
+    }))}/>
+    <div className="terra-file-row">
+      <FileIntake label={translate("UTF‑8 CSV")} hint="CSV · UTF-8 · 200 KB" name="csv" accept=".csv,text/csv" required disabled={busy}/>
+      <button className="secondary" type="button" onClick={() => saveFile(
+        new Blob([kinds[kind][1] + "\n"], { type: "text/csv;charset=utf-8" }), "terra-" + kind + "-v1.csv")}>
+        <Download size={15} />{translate("CSV şablonu")}</button>
+    </div>
+    <div className="form-provenance">
     <label>{translate("Kaynak adı")}<input name="source" maxLength={160} required /></label>
     <label>{translate("Ölçüm veya hesap yöntemi")}<input name="method" maxLength={160} required /></label>
     {kind !== "moisture" && kind !== "forecast_weather" && <label>{translate("Kaynak türü")}<select name="origin">
@@ -349,7 +355,8 @@ function ImportForm({ onUpload, onError, busy }) {
     </select></label>}
     <label>{kind === "forecast_weather" ? translate("Tahmin yayın tarihi") : translate("Kaynak gözlem tarihi")}
       <input type="date" name="observed" required /></label>
-    <label className="terra-check"><input type="checkbox" name="permission" required />{translate("Veriyi araştırmada kullanma iznim var.")}</label>
+    </div>
+    <label className="terra-check workflow-confirm"><input type="checkbox" name="permission" required />{translate("Veriyi araştırmada kullanma iznim var.")}</label>
     <div className="terra-actions"><button className="secondary" value="check" disabled={busy}>{translate("Dosyayı kontrol et")}</button>
       <button className="primary" value="save" disabled={busy}>{translate("İşleme al")}</button></div>
   </form>;
@@ -465,7 +472,7 @@ function BalanceResult({ result, optimization, example }) {
     {optimization && <details className="terra-sources">
       <summary>{translate("Sulama takvimi taraması ·")}{optimization.evaluated}{translate("aday")}{optimization.truncated ? translate(" · Kısmi tarama") : ""}</summary>
       {optimization.best && <>
-        <p>{translate("En az stresli uygun aday ·")}{optimization.best.stressDays}{translate("stres günü ·")}{n(optimization.best.volumeM3)}{translate("m³ ·")}{n(optimization.best.costMinor / 100)} ₺</p>
+        <p>{translate("En az stresli uygun aday ·")}{optimization.best.stressDays}{translate("stres günü ·")}{n(optimization.best.volumeM3)}{translate("m³ ·")}{formatTry(optimization.best.costMinor / 100)}</p>
         {optimization.best.irrigation.length ? <ul>{optimization.best.irrigation.map(row =>
           <li key={row.date}>{row.date} · {n(row.grossMm)}{translate("mm")}</li>)}</ul> : <p>{translate("Seçilen aday sulama içermiyor.")}</p>}
       </>}

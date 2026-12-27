@@ -1,3 +1,5 @@
+import ChoiceRail from "../../components/ui/ChoiceRail";
+import { currencyFormatter } from "../../i18n/currency.js";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { api, apiBinary } from "../../api";
 import { getLocale } from "../../i18n/locale";
@@ -12,6 +14,8 @@ const types={
 const states={draft:["Taslak","Draft"],approved:["Onaylandı","Approved"],completed:["Tamamlandı","Completed"],cancelled:["İptal","Cancelled"]};
 const colors=["#317fbc","#31a775","#d8842b","#8c67bd"];
 const value=(form,key)=>form.get(key)===""||form.get(key)==null?null:Number(form.get(key));
+const riskLabels={approvedTargetPolygons:"Onaylı hedef bölgeler",laboratoryEc:"Toprak elektriksel iletkenliği",mineralN:"Mineral azot",phosphorus:"Fosfor",potassium:"Potasyum",criticalMemory:"Kritik evre stres hafızası",matchedYieldDownside:"Eşleşen verim düşüşü"};
+const riskNumber=s=>Number.isFinite(s.value)?s.value.toLocaleString(getLocale()==="tr"?"tr-TR":"en-GB",{maximumFractionDigits:3}):"—";
 const money=(form,key)=>{const amount=value(form,key);return amount===null?null:Math.round(amount*100);};
 const id=()=>crypto.randomUUID().replaceAll("-","");
 
@@ -20,7 +24,7 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
   const t=(tr,en)=>locale==="en"?en:tr;
   const l=pair=>t(...pair);
   const amount=(n,unit="")=>n==null?"—":new Intl.NumberFormat(locale,{maximumFractionDigits:4}).format(n)+(unit?" "+unit:"");
-  const price=(n,currency)=>n==null?"—":new Intl.NumberFormat(locale,{style:"currency",currency}).format(n/100);
+  const price=(n,currency)=>n==null?"—":currencyFormatter(locale, {currency}).format(n/100);
   const path=`v1/fields/${field.id}/application-plans`;
   const [data,setData]=useState(null),[failure,setFailure]=useState(""),[busy,setBusy]=useState(false);
   const [revision,refresh]=useState(0),[selected,setSelected]=useState(initialPlan);
@@ -117,6 +121,7 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
     {failure&&<p role="alert">{failure}</p>}
     {!data&&!failure&&<p role="status">{t("Parsel planları yükleniyor…","Loading parcel plans…")}</p>}
     {data&&<>
+      {data.riskReview&&<details open={data.riskReview.reviewRequired}><summary>Görüntü, toprak ve gelişim · reçete kontrolü</summary><div className="application-risk-grid">{data.riskReview.signals.map(s=><article key={s.metric} className="application-risk-item"><small>{riskLabels[s.metric]??"Kaynak göstergesi"}</small><strong>{riskNumber(s)} <em>{s.unit}</em></strong><span>{s.verified?"Onaylı saha kaydı":"İnceleme gerekli"}</span><p>{s.note}</p></article>)}</div>{data.riskReview.unknown.map(s=><p key={s}>Eksik: {s}</p>)}<p>Mevcut doz ve onay kuralları uygulanır.</p></details>}
       {!compact&&<div className="application-grid">
         <div>
           <Suspense fallback={<p role="status">{t("Bölge haritası açılıyor…","Opening zone map…")}</p>}>
@@ -142,11 +147,12 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
           </details>
         </div>
         {canWrite&&<form key={editing?.id??branch?.hash??"new"} onSubmit={saveDraft}>
-          {branch&&!editing&&<p>4D simülasyon taslağı · {branch.date} · {branch.mm} mm · {branch.hash} · Tarihi ve dozu sahada doğrulayın. Otomatik uygulama yapılmaz.</p>}
+          {branch&&!editing&&<p>4D simülasyon taslağı · {branch.date} · {branch.mm} mm · Tarihi ve dozu sahada doğrulayın. Otomatik uygulama yapılmaz.</p>}
           <h3>{editing?t("Taslağı düzenle","Edit draft"):t("Yeni uygulama planı","New application plan")}</h3>
-          <label>{t("İş türü","Work type")}<select value={kind} onChange={event=>setKind(event.target.value)}>
-            {Object.entries(types).filter(([key])=>editing?.plan.origin!=="manual-barrier"||key==="protection").map(([key,labels])=><option key={key} value={key}>{l(labels)}</option>)}</select></label>
-          <label>{t("Plan adı","Plan name")}<input name="name" minLength={3} maxLength={100} required defaultValue={editing?.plan.name??(branch?"4D sulama · "+branch.hash:healthCheck?"Bitki sağlığı saha kontrolü":undefined)}/></label>
+          <ChoiceRail label={t("İş türü","Work type")} value={kind} onChange={setKind}
+            options={Object.entries(types).filter(([id])=>editing?.plan.origin!=="manual-barrier"||id==="protection").map(([id,labels])=>({id,label:l(labels)}))}/>
+
+          <label>{t("Plan adı","Plan name")}<input name="name" minLength={3} maxLength={100} required defaultValue={editing?.plan.name??(branch?"4D sulama · "+branch.date:healthCheck?"Bitki sağlığı saha kontrolü":undefined)}/></label>
           <div className="application-pair"><label>{t("Plan günü","Scheduled date")}<input name="day" type="date" min={data.today} required defaultValue={editing?.plan.day??(branch?.date>=data.today?branch.date:data.today)}/></label>
           <label>{t("Para birimi","Currency")}<select name="currency" defaultValue={editing?.plan.currency??"TRY"}>
             {["TRY","EUR","USD"].map(currency=><option key={currency}>{currency}</option>)}</select></label></div>
@@ -212,7 +218,7 @@ export default function ApplicationDesk({field,canWrite,onNavigate,compact=false
         }}>{t("Taslağı düzenle","Edit draft")}</button>}
         {row.state==="draft"&&row.current&&canWrite&&data.canApprove&&<form onSubmit={event=>command(event,"approve",row)}>
           <label>{t("İnceleyen kişi veya yetkili uzman","Reviewer or qualified specialist")}<input name="reviewer" required minLength={3} maxLength={240}/></label>
-          <label className="application-check"><input type="checkbox" name="confirm" required/>
+          <label className="application-check workflow-confirm"><input type="checkbox" name="confirm" required/>
             {t("Bölgeleri ve dayanakları inceledim. Bu planı saha uygulaması için onaylıyorum.","I reviewed the zones and sources and approve this plan for field work.")}</label>
           <button type="submit" className="primary" disabled={busy||row.issues.length>0}>{t("Planı onayla","Approve plan")}</button>
         </form>}

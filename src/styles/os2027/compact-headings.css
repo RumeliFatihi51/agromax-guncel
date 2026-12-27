@@ -1,0 +1,133 @@
+/* The workspace title is a row. Page illustrations belong to the workspace body. */
+html.agromax-ui .agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content#main-content :is(
+  header:has(> h1, > div > h1), .os27-overview-heading, .os27-active > .os27-heading,
+  .parcel-detail-heading, .parcel-desk-toolbar, .regional-hero, .health-watch > .hw-row:first-child,
+  .mc > .mc-line:first-child, .work-center-header, .physics-hero, .twin-workbench-hero,
+  .wr > .wr-row:first-child, .scn-hero, .ag-header, .environment-header,
+  .sol > .sol-line:first-child, .season-finance-hero, .rm-hero, .fleet-hero,
+  .clearing-hero, .live-scout-hero, .coop-hero, .filiz-stage, .px-heading,
+  .terra-hero, .evidence-hero, .analysis-story-brief, .plant-hero
+):has(h1) {
+  min-height: 44px !important;
+  height: auto !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 0 !important;
+  margin-block: 0 8px !important;
+  color: #18322e !important;
+  animation: none !important;
+}
+html.agromax-ui .agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content#main-content
+:is(header:has(> h1, > div > h1), .parcel-desk-toolbar, .parcel-detail-heading, .regional-hero, .hw-row, .mc-line,
+.wr > .wr-row:first-child, .sol > .sol-line:first-child, .work-center-header, .analysis-story-brief, .px-heading, .plant-hero):has(h1) h1 {
+  color: #18322e !important;
+  font-size: clamp(21px, 2.2vw, 29px) !important;
+  line-height: 1.1 !important;
+  margin: 0 !important;
+  text-shadow: none !important;
+}
+html.agromax-ui .agromax-renewed.agromax-2027:not(.studio-page-drone-control) #main-content#main-content
+:is(header:has(> h1, > div > h1), .work-center-header, .physics-hero, .wr > .wr-row:first-child, .fleet-hero,
+.analysis-story-brief, .plant-hero):has(h1) :is(p, small, label) {
+  color: #425d55 !important;
+  margin-block: 3px 0 !important;
+  text-shadow: none !important;
+  font-size: 13px !important;
+}
+.agromax-2027:not(.studio-page-drone-control) #main-content :is(.ag-header-icon,.workspace-eyebrow,.fw-overline,.px-kicker):has(+ h1) { display: none; }
+.agromax-2027:not(.studio-page-drone-control) #main-content :where(header, .hw-row, .mc-line, .sol-line, .wr-row):has(h1) :is(div,section) > small:has(+ h1) {display:none}
+html.agromax-ui .agromax-2027:not(.studio-page-drone-control) #main-content#main-content { padding-top: 8px; }
+.agromax-2027:not(.studio-page-drone-control) #main-content#main-content .lifecycle-copilot[data-compact=true] {
+  padding: 2px 8px;
+  margin: 0 0 6px;
+  border: 1px solid #d3e2da;
+  border-radius: 8px;
+  background: #f8fbf9;
+  box-shadow: none;
+}
+.agromax-2027 .lc-compact-bar {
+  display: flex !important;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap !important;
+}
+.agromax-2027 .lc-compact-bar button { min-height: 28px !important; padding: 2px 8px !important; white-space: nowrap; flex: none; font-size: 12px; }
+.agromax-2027 .lc-compact-label { color: #234f44; flex: none; font-size: 12px; }
+.agromax-2027 .lc-compact-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font-size: 12px; }
+
+.agromax-2027 .la-filiz-flow { margin: 0; padding: 12px; }
+.agromax-2027 .la-filiz-flow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.agromax-2027 .la-filiz-flow li:nth-child(even)::after { display: none; }
+.agromax-2027 .la-filiz-flow button { overflow-wrap: normal; word-break: normal; width: 100%; }
+.agromax-2027 .la-filiz-flow button small { overflow-wrap: anywhere; }
+.agromax-2027 .la-filiz-flow .la-filiz-impacts { grid-template-columns: 1fr; }
+.agromax-2027 .sol-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.agromax-2027 .sol-comparison { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.agromax-2027 .sol-comparison > article { margin: 0; }
+.agromax-2027 .sol-results > article:first-child { margin: 0; }
+.agromax-2027 .sol-results > article:first-child > svg { max-height: 190px; width: 100%; }
+.agromax-2027 .sol-results .sol-gain { padding-block: 8px; margin: 0; }
+.agromax-2027 .sol-results .sol-gain h2 { margin-block: 2px; }
+html.agromax-ui .agromax-2027.studio-page-overview #main-content#main-content .os27-kpis article[data-visual=true] {
+  grid-template-columns: minmax(0,1fr) 80px;
+  min-width: 0;
+}
+.agromax-2027 .os27-kpis article[data-visual=true] > svg { display: none; }
+.agromax-2027 .os27-kpis article[data-visual=true] > figure { grid-area: 1 / 2 / 3 / 3; width: 80px; }
+.agromax-2027 .os27-kpis article[data-visual=true] figure svg {
+  display: block; width: 100%; height: auto; padding: 0; background: none; border-radius: 0;
+}
+.agromax-2027 .os27-kpis article[data-visual=true] figcaption { font-size: 10px; line-height: 1.2; }
+.agromax-2027 .soil-strategy-card .la-soil-profile svg { max-height: 216px; }
+.agromax-2027 .soil-strategy-card .ag-chart svg { max-height: 230px; }
+.agromax-2027.studio-page-soil-twin #main-content .ag-desk > :is(.ag-proof,.ag-notice,.ag-metrics) { margin-block: 6px; padding-block: 6px; }
+.agromax-2027.studio-page-soil-twin #main-content .ag-metrics > div { padding-block: 9px; }
+
+@media (max-width: 640px) {
+  .agromax-2027 .lc-compact-label { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agromax-2027 .la-filiz-flow ol, .agromax-2027 .sol-comparison { grid-template-columns: minmax(0,1fr); }
+  .agromax-2027 .la-filiz-flow li::after { display: none; }
+  html.agromax-ui .agromax-2027.studio-page-overview #main-content#main-content .os27-kpis article[data-visual=true] { grid-template-columns: minmax(0,1fr) 68px; }
+  .agromax-2027 .os27-kpis article[data-visual=true] > figure { width: 68px; }
+}
+.agromax-2027 .sol-layout { grid-template-areas: "results controls"; margin-top: 6px; }
+.agromax-2027 .sol-controls { grid-area: controls; }
+.agromax-2027 .sol-results { grid-area: results; }
+.agromax-2027 .sol-comparison { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.agromax-2027 .sol-comparison svg { width: 100%; max-height: 210px; }
+.agromax-2027 .sol-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.agromax-2027 .sol-summary > article { margin: 0; }
+.agromax-2027 .sol-summary .sol-gain { align-content: center; }
+.agromax-2027 .soil-strategy-card { margin-top: 0 !important; }
+.agromax-2027.studio-page-soil-twin #main-content#main-content .ag-desk { gap: 8px; }
+.agromax-2027.studio-page-soil-twin #main-content#main-content .ag-desk > :is(.ag-proof,.ag-notice) { margin: 0; padding: 5px 10px; }
+.agromax-2027 .wr-branch-controls > form { margin-top: 9px; }
+.agromax-2027 #main-content .wr > .wr-panel:first-of-type { padding-block: 8px; }
+.agromax-2027 #main-content .wr-track { height: 24px; }
+html.agromax-ui .agromax-2027.studio-page-plant-studio #main-content#main-content .plant-hero { display: block; }
+html.agromax-ui .agromax-2027.studio-page-plant-studio #main-content#main-content .plant-hero-copy { padding: 0 !important; }
+.agromax-2027 .plant-hero .plant-kicker { display: none; }
+.agromax-2027 .plant-studio > .plant-film { max-height: 280px; margin-block: 12px; }
+.agromax-2027 .parcel-detail-nav { padding-block: 0 4px; }
+.agromax-2027 .parcel-detail-nav button { min-height: 32px; padding-block: 4px; }
+@media (max-width: 640px) {
+  .agromax-2027 .sol-comparison,.agromax-2027 .sol-summary { grid-template-columns: minmax(0, 1fr); }
+}
+.agromax-2027 .sol-layout > .sol-results { grid-area: results; grid-template-columns: minmax(0, 1fr); }
+.agromax-2027 .sol-layout > .sol-controls { grid-area: controls; }
+.agromax-2027 .sol-comparison > article { margin: 0; }
+.agromax-2027 .sol-summary .sol-gain { grid-column: auto !important; }
+.agromax-2027 .sol-comparison .la-waterfall { min-width: 0; }
+.agromax-2027 .soil-strategy-card .ag-card-head { margin-block: 0 7px; }
+@media (min-width: 921px) {
+  .agromax-2027 .physics-scene canvas { height: clamp(215px, 30vh, 280px); }
+  .agromax-2027 .wr :is(.wr-pair,.wr-single) canvas { width: min(100%, 610px); height: auto; }
+  .agromax-2027.studio-page-fields .satellite-scene .parcel-map { max-height: 300px; }
+}
+
+@media (max-width: 920px) {
+  .agromax-2027 .sol-layout { grid-template-areas: "results" "controls"; }
+}

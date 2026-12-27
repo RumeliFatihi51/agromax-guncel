@@ -1,3 +1,4 @@
+import {profileForCrop} from "./crop-intelligence/catalog";
 import { addDays } from "./water-pilot";
 import { scoped } from "../terra-brain/service";
 import type { SqlClient, Store } from "../db/store";
@@ -54,7 +55,7 @@ export async function enrollRegional(tx:SqlClient,org:string,field:string,geomet
   const share=await consent(tx,org);
   if(!share.allowed)throw conflict("Önce işletme paylaşım izni gerekli.");
   const [report]=(await tx.query(`select r.id,r.field_id as field,r.geometry,r.season,r.issued_at as "issuedAt",r.manifest,r.result,
-    f.body::jsonb->>'name' as name from field_learning.pilot_reports r
+    f.body::jsonb->>'name' as name, f.body::jsonb->>'crop' as crop from field_learning.pilot_reports r
     join farm_records f on (f.user_id,f.id)=(r.org_id,r.field_id)
     where r.org_id=$1 and r.field_id=$2 and r.geometry=$3 and not r.synthetic and r.issued_at<=$4
     order by r.issued_at desc,r.id desc limit 1`,[org,field,geometry,now])).rows;
@@ -63,7 +64,10 @@ export async function enrollRegional(tx:SqlClient,org:string,field:string,geomet
   if(!subject||subject.day!==now.toISOString().slice(0,10)||subject.physical===null)
     throw new DomainError("REGIONAL_INPUT_REQUIRED","Güncel sınırda bugüne ait tam su dengesi ve üç günlük fizik tahmini gerekli.",422);
   const [x0,y0,x1,y1]=subject.footprint;
-  const profile=profileFor({...subject.profile,soil,longitude:(x0+x1)/2,latitude:(y0+y1)/2});
+  const crop=profileForCrop(report?.crop);
+  if(crop!=="winter-wheat-fao56-v1")
+    throw new DomainError("REGIONAL_CROP_DATA_REQUIRED","Bu ürün için kayıtlı ve doğrulanmış bölgesel su pilotu henüz yok. Ürün araştırması ve gelişim takvimi gerekli.",422);
+  const profile=profileFor({...subject.profile,crop:String(report.crop),soil,longitude:(x0+x1)/2,latitude:(y0+y1)/2});
   const [row]=(await tx.query(`insert into field_learning.regional_cases
     (org_id,field_id,id,report_id,geometry,consent_version,season,cohort,profile,satellite,local_alert)
     values($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11)

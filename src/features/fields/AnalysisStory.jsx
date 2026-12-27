@@ -43,11 +43,11 @@ export default function AnalysisStory({ fields, fieldId, archiveId, onNavigate, 
     return () => controller.abort();
   }, [id, archiveId, key, field?.geometry]);
 
-  return <StoryContent key={key} {...{fields, field, archiveId, current, onFieldChange, onNavigate, onTask}}
+  return <StoryContent key={JSON.stringify([id,archiveId])} {...{fields, field, archiveId, current, onFieldChange, onNavigate, onTask, revision}}
     onRetry={() => setRetry(value => value + 1)} />;
 }
 
-function StoryContent({ fields, field, archiveId, current, onFieldChange, onNavigate, onTask, onRetry }) {
+function StoryContent({ fields, field, archiveId, current, onFieldChange, onNavigate, onTask, onRetry, revision }) {
   const analysis = current?.analysis;
   const geometry = archiveId ? current?.geometry : field?.geometry;
   const mapFields = useMemo(() => field && geometry ? [{...field, geometry}] : [], [field, geometry]);
@@ -119,7 +119,7 @@ function StoryContent({ fields, field, archiveId, current, onFieldChange, onNavi
       </select></label>
       {archiveId && field && <button className="secondary" onClick={() => onFieldChange(field.id)}>{t("Son analize dön", "Back to latest analysis")}</button>}
     </div>
-    {!archiveId && field?.geometry && <FarmerGuide key={field.id} id={field.id}/>}
+    {!archiveId && field?.geometry && <FarmerGuide key={field.id} id={field.id} revision={revision}/>}
     <section className="analysis-story-hero">
       <div className="analysis-story-map">
         <ParcelMap fields={mapFields} activeFieldId={field?.id} focusInset={0.38} compact height="var(--story-map-height)" image={layer.image} />

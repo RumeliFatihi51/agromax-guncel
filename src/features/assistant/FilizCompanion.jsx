@@ -1,3 +1,4 @@
+import { formatTry } from "../../i18n/currency.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, BookOpen, ClipboardList, FileText, RefreshCw, Satellite, Sprout, X } from "lucide-react";
 import { api } from "../../api";
@@ -155,7 +156,7 @@ export default function FilizCompanion({ page, selection, visual, fieldId, field
         </article>}
         {scenario && <article className="filiz-companion-finding">
           <strong>{t("Ekrandaki sulama karşılaştırması", "Irrigation comparison on screen")}</strong>
-          <p>{t("B − A", "B − A")} · {formatDelta.format(scenario.volume)} m³ · {formatDelta.format(scenario.stress)} {t("stres günü", "stress days")} · {formatDelta.format(scenario.cost)} ₺</p>
+          <p>{t("B − A", "B − A")} · {formatDelta.format(scenario.volume)} m³ · {formatDelta.format(scenario.stress)} {t("stres günü", "stress days")} · {formatTry(scenario.cost,true)}</p>
           <small>{scenario.sample ? t("Temsili model sonucu", "Illustrative model result") : t("Kaydedilmemiş model sonucu", "Unsaved model result")}</small>
         </article>}
         <label className="filiz-companion-picker">

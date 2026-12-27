@@ -7,3 +7,11 @@ assert.equal(run()[0].priority,95);
 assert.equal(prioritize({id:"f"}).length,0);
 });
 
+
+import {matchesProduct} from "../../shared/active.mjs";
+test("product identity excludes ambiguous substring matches",()=>{
+ assert.equal(matchesProduct({name:"Süper Üre"},{id:"ure",name:"Üre"}),false);
+ assert.equal(matchesProduct({product_id:"ure",name:"Başka açıklama"},{id:"ure",name:"Üre"}),true);
+ assert.equal(matchesProduct({name:" ÜRE "},{id:"ure",name:"Üre"}),true);
+ assert.equal(matchesProduct({product_id:"other",name:"Üre"},{id:"ure",name:"Üre"}),false);
+});

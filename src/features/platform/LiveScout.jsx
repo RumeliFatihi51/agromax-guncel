@@ -1,8 +1,9 @@
+import { BatteryMedium, Check, CircleAlert, LocateFixed, Radio, ShieldCheck } from "lucide-react";
+import PhotorealTerrainStage from "../spatial/PhotorealTerrainStage";
 import {canShowDesktopDemoArchive} from "./desktopDemoArchive.js";
 import { useCallback,useEffect,useRef,useState } from "react";
 import { api } from "../../api";
 import { getLocale } from "../../i18n/locale";
-import { geometryBounds, polygons } from "../../../shared/spatial";
 import { visionTasks } from "../../../shared/vision-tasks";
 import LiveTelemetry from "../missions/LiveTelemetry";
 import "./live-scout.css";
@@ -43,30 +44,17 @@ function useLive(path,revision,interval=0){
   return result?.path===path?result:null;
 }
 
-function ParcelMap({geometry,findings,selected,onSelect}){
-  const [west,south,east,north]=geometryBounds(geometry);
-  const cy=(north+south)/2;
-  const k=Math.cos(cy*Math.PI/180);
-  const scale=Math.min(510/Math.max(.000001,(east-west)*k),260/Math.max(.000001,north-south));
-  const project=([lon,lat])=>[300+((lon-(west+east)/2)*k)*scale,160-(lat-cy)*scale];
-  const boundary=polygons(geometry).flatMap(polygon=>polygon.map(ring=>
-    "M"+ring.map(point=>project(point).map(v=>v.toFixed(2)).join(",")).join(" L")+" Z")).join(" ");
+function ParcelMap({geometry,findings,selected,onSelect,rehearsal}){
+  const markers=findings.map((row,index)=>({point:row.point,key:row.key,label:t("Bulgu","Finding")+" "+(index+1),
+    color:row.priority==="priority"?"#f29061":"#f4d682",active:selected===row.key,pulse:true}));
+  const points=markers.map(row=>row.point);
   return <figure className="scout-map">
-    <svg viewBox="0 0 600 320" aria-label={t("Parsel sınırı ve bulgular","Parcel boundary and findings")}>
-      <defs><pattern id="scout-grid" width="26" height="26" patternUnits="userSpaceOnUse">
-        <path d="M26 0H0V26" fill="none" stroke="#c6dade" strokeWidth=".65"/></pattern></defs>
-      <rect width="600" height="320" fill="url(#scout-grid)"/>
-      <path d={boundary} fill="#bed6ce" fillRule="evenodd" stroke="#557a73" strokeWidth="1.6"/>
-      {findings.map((row,index)=>{
-        const [x,y]=project(row.point), active=selected===row.key;
-        return <g key={row.key} transform={"translate("+x+","+y+")"} role="button" tabIndex={0} aria-pressed={active}
-          aria-label={t("Bulgu","Finding")+" "+(index+1)} onClick={()=>onSelect(row.key)}
-          onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(row.key);}}}>
-          <circle r={active?16:12} fill={row.priority==="priority"?"#a74422":"#705614"} stroke="white" strokeWidth="2"/>
-          <text textAnchor="middle" dominantBaseline="central" fill="white" fontSize="11">{index+1}</text>
-        </g>;
-      })}
-    </svg><figcaption>{t("Kayıtlı parsel sınırı · işaretler görüntü bulgularıdır","Registered parcel boundary · markers are imagery findings")}</figcaption>
+    <PhotorealTerrainStage {...{geometry,markers,selected,onSelect}}
+      label={t("Parsel sınırı ve bulgular","Parcel boundary and findings")}
+      connections={rehearsal&&points.length>1?[{points,color:"#e6f6bc"}]:[]}
+      drone={rehearsal&&points.length?{points}:undefined}/>
+    <figcaption>{rehearsal?t("Prova · Görüntü bulguları ve temsili keşif geçişi","Rehearsal · Imagery findings and illustrative scout pass"):
+      t("Kayıtlı parsel sınırı ve görüntü bulguları","Registered parcel boundary and imagery findings")}</figcaption>
   </figure>;
 }
 
@@ -172,27 +160,39 @@ function ScoutField({field,onNavigate,initialSession}){
           {!!jobs.length&&<form className="live-scout-controls" onSubmit={event=>{event.preventDefault();
             void mutate("evidence",{job:new FormData(event.currentTarget).get("job")});}}>
             <label>{t("Tamamlanan görüntü analizi","Completed image analysis")}<select name="job">{jobs.map(job=>
-              <option key={job.id} value={job.id}>{t(...visionTasks[job.task].names)} · {job.id.slice(0,8)}</option>)}</select></label>
+              <option key={job.id} value={job.id}>{t(...visionTasks[job.task].names)} · {formatTime(job.createdAt)}</option>)}</select></label>
             <button className="secondary" disabled={controlsDisabled}>{t("Bulguları içe al","Import findings")}</button></form>}
         </div>}
       </section>
       <div className="live-scout-columns">
         <section className="live-scout-panel">
           <h2>{t("Parsel ve sıcak noktalar","Parcel and hotspots")}</h2>
-          {session.current&&<ParcelMap geometry={field.geometry} findings={findings} selected={selection} onSelect={select}/>}
+          {session.current&&<ParcelMap geometry={field.geometry} findings={findings} selected={selection} onSelect={select} rehearsal={rehearsal}/>}
           {session.current&&findings.length===0&&<p>{t("Bu oturumda parsel içi bulgu yok.","No in-parcel findings in this session.")}</p>}
-          {!!findings.length&&<ol className="scout-findings">{findings.map(row=><li key={row.key}>
-            <button className="text-button" aria-pressed={selection===row.key} type="button" onClick={()=>select(row.key)}>{t(...visionTasks[row.task].names)}</button>
+          {!!findings.length&&<ol className="scout-findings">{findings.map((row,index)=><li key={row.key}>
+            <button className="text-button" aria-label={t("Bulgu","Finding")+" "+(index+1)} aria-pressed={selection===row.key} type="button" onClick={()=>select(row.key)}>{t(...visionTasks[row.task].names)}</button>
             {" · "}{row.priority==="priority"?t("Öncelikli inceleme","Priority review"):t("Operatör incelemesi","Operator review")}
             {" · "}{row.score==null?t("Bölge güven puanı yok","No region confidence score"):Math.round(row.score*100)+"%"}
           </li>)}</ol>}
         </section>
         <section className="live-scout-panel">
-          <h2>{t("Güvenlik ve operatör onayı","Safety and operator approval")}</h2>
-          <p>{t("Bağlantı, sınır ve batarya kontrolleri geçildikten sonra yetkili operatör bulguyu inceler.",
-            "An authorized operator reviews findings after connection, boundary and battery checks pass.")}</p>
+          <header className="scout-safety-heading"><ShieldCheck size={23}/><div>
+            <h2>{t("Güvenlik ve operatör onayı","Safety and operator approval")}</h2>
+            <p>{closed?t("Oturum kapatıldı","Session closed"):canApprove?t("Kontroller geçti","Checks passed"):t("Kontrol gerekli","Checks required")}</p>
+          </div></header>
+          <ol className="scout-safety-checks">
+            {[
+              [Radio,t("Bağlantı","Connection"),session.connected,t("Telemetri bağlı","Telemetry connected"),t("Canlı sinyal bekleniyor","Waiting for signal")],
+              [LocateFixed,t("Parsel sınırı","Parcel boundary"),session.current&&pulse?.inside,t("Konum kayıtlı sınır içinde","Position inside current boundary"),!session.current?t("Sınır sürümü değişti","Boundary revision changed"):pulse?t("Konum sınır dışında","Position is outside"):t("Konum bekleniyor","Waiting for location")],
+              [BatteryMedium,t("Batarya","Battery"),pulse?.battery!=null&&pulse.battery>=25,pulse?.battery+"% · "+t("Alt sınır %25","25% minimum"),pulse?.battery==null?t("Batarya bilgisi bekleniyor","Waiting for battery reading"):pulse.battery+"% · "+t("Alt sınır %25","25% minimum")],
+              [ShieldCheck,t("Operatör incelemesi","Operator review"),reviewed,t("Prova kaydedildi","Rehearsal recorded"),!overview?.canReview?t("Onay yetkisi gerekiyor","Approval access required"):!selected?t("Haritadan bir bulgu seç","Select a finding on the map"):t("Operatör işlemi bekleniyor","Waiting for operator action")],
+            ].map(([Icon,label,passed,ok,wait])=><li key={label} data-passed={!!passed}>
+              <Icon size={18} aria-hidden="true"/><div><strong>{label}</strong><span>{passed?ok:wait}</span></div>
+              {passed?<Check size={15} aria-hidden="true"/>:<CircleAlert size={15} aria-hidden="true"/>}
+            </li>)}
+          </ol>
           {selected&&<p>{t("Seçili bulgu","Selected finding")} · <strong>{t(...visionTasks[selected.task].names)}</strong>
-            {selected.model&&<span> · {t("Model","Model")} {selected.model.slice(0,8)}</span>}</p>}
+            {selected.model&&<span> · {t("Model bulgusu","Model finding")}</span>}</p>}
           {overview?.canReview&&selected&&current&&<form key={selected.key} className="live-scout-controls" onSubmit={event=>{
             event.preventDefault();const form=new FormData(event.currentTarget);
             if(rehearsal)void decide("rehearse",{kind:form.get("kind")});
@@ -232,9 +232,6 @@ export default function LiveScout({fields,location,onNavigate}){
   return <div className="live-scout">
     <header className="live-scout-hero"><div><h1>{t("Canlı Keşif ve Müdahale Provası","Live Scout and Response Rehearsal")}</h1>
       <p>{t("Akıştaki bulguları aynı oturumda incele ve saha kontrolüne hazırla.","Review incoming findings and prepare a field inspection in the same session.")}</p></div>
-      <label>{t("Parsel","Parcel")}<select value={field?.id??""} onChange={event=>onNavigate("live-scout",event.target.value)}>
-        {!field&&<option value="">{t("Parsel seç","Select a parcel")}</option>}{options.map(row=><option key={row.id} value={row.id}>{row.name}</option>)}
-      </select></label>
     </header>
     {field?<ScoutField key={field.id+":"+(location.view??"")} initialSession={/^[a-f0-9]{32}$/.test(location.view??"")?location.view:undefined} {...{field,onNavigate}}/>:<p>{t("Sınırı kayıtlı bir parsel seç.","Select a parcel with a saved boundary.")}</p>}
   </div>;

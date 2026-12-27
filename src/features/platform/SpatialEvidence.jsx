@@ -1,6 +1,8 @@
-import { useEffect,useState } from "react";
+import { useEffect,useMemo,useState } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
-import { polygons, project } from "../../../shared/spatial";
+import { polygons, unproject, metricFrame } from "../../../shared/spatial";
+import GeospatialMap from "../spatial/GeospatialMap";
+import polygonClipping from "polygon-clipping";
 import { api } from "../../api";
 import RegionAttribution from "./RegionAttribution";
 import RegionMemory from "./RegionMemory";
@@ -17,45 +19,33 @@ const loadMessages={
   failed:"Uydu katmanları alınamadı.",
   superseded:"Parsel sınırı değişti. Yeni sınır için değerlendirme bekleniyor.",
 };
-function Plot({ geometry,grid,regions,selected,setSelected,clip,spectral }) {
-  const [west,south,east,north]=grid.bounds;
-  const boundsWidth=east-west, boundsHeight=north-south;
-  const scale=302/Math.max(boundsWidth,boundsHeight);
-  const width=boundsWidth*scale,height=boundsHeight*scale;
-  const left=(332-width)/2, top=(332-height)/2;
-  const toSvg=([longitude,latitude])=>{
-    const [x,y]=project([longitude,latitude]);
-    return [left+(x-west)*scale,top+(north-y)*scale];
-  };
-  const path=polygons(geometry).flatMap(poly=>poly.map(ring=>ring.map((p,i)=>[i===0?"M":"L",...toSvg(p)].join(" ")).join(" ")+" Z")).join(" ");
-  return <svg className="learning-zone-map" role="img" aria-label="Kayıtlı parsel sınırı ve gerileme bölgeleri" viewBox="0 0 332 332">
-    <defs><clipPath id={clip}><path d={path} clipRule="evenodd"/></clipPath></defs>
-    <path d={path} fill="#cddaca" fillRule="evenodd"/>
-    <g clipPath={"url(#"+clip+")"}>{regions.map(region=><g key={region.id} fill={region.id===selected ? "#a64329" : "#e0a26d"}>
-      {region.cellRuns.map(([row,first,last])=><rect key={row+"/"+first} x={left+first*width/grid.width}
-        y={top+row*height/grid.height} width={(last-first+1)*width/grid.width} height={height/grid.height}/>)}
-    </g>)}</g>
-    {!!spectral?.length&&<g clipPath={"url(#"+clip+")"} fill="#3b6e92" opacity=".82">
-      {spectral.flatMap(region=>region.cooccurringRuns.map(([row,first,last])=><rect key={region.id+"/"+row+"/"+first}
-        x={left+first*width/grid.width} y={top+row*height/grid.height} width={(last-first+1)*width/grid.width} height={height/grid.height}/>))}
-    </g>}
-    <path d={path} fill="none" stroke="#315748" strokeWidth="2"/>
-    {regions.map((region,i)=>{
-      const [x,y]=toSvg(region.point);
-      return <g key={region.id} onClick={()=>setSelected(region.id)} aria-hidden="true" className="learning-zone-pin" transform={`translate(${x} ${y})`}>
-        <circle r="10" fill={region.id===selected ? "#492c1f" : "#315748"} stroke="#fff" strokeWidth="1.5"/>
-        <text textAnchor="middle" dy="4" fill="#fff" fontSize="12">{i+1}</text>
-      </g>;
-    })}
-    {regions.filter(region=>region.id===selected && region.comparison).map(region=>{
-      const [x,y]=toSvg(region.comparison.point);
-      return <g key={region.id} aria-hidden="true" transform={`translate(${x} ${y})`}>
-        <circle r="10" fill="#e6efe1" stroke="#315748" strokeWidth="1.5"/>
-        <text textAnchor="middle" dy="4" fill="#315748" fontSize="12">R</text>
-      </g>;
-    })}
-    <text x="20" y="26" fontSize="12" fill="#315748">K ↑</text>
-  </svg>;
+function Plot({geometry,grid,regions,selected,setSelected,clip,spectral}) {
+  const frame=useMemo(()=>metricFrame(geometry),[geometry]);
+  const features=useMemo(()=>{
+    const [west,south,east,north]=grid.bounds;
+    const dx=(east-west)/grid.width,dy=(north-south)/grid.height;
+    const source=polygons(geometry);
+    function footprints(runs,color){
+      const geometry=runs.flatMap(([row,first,last])=>{
+        const x=west+first*dx,xx=west+(last+1)*dx,y=north-row*dy,yy=y-dy;
+        const rectangle=[[x,y],[xx,y],[xx,yy],[x,yy],[x,y]].map(unproject);
+        return polygonClipping.intersection([rectangle],source).map(coordinates=>({
+          type:"Feature",geometry:{type:"Polygon",coordinates},properties:{color}
+        }));
+      });
+      return geometry;
+    }
+    return [...regions.flatMap(region=>footprints(region.cellRuns,region.id===selected?"#b85d34":"#e2a764")),
+      ...(spectral??[]).flatMap(region=>footprints(region.cooccurringRuns,"#397ca3"))];
+  },[geometry,grid,regions,selected,spectral]);
+  const markers=regions.map(region=>({id:region.id,coordinate:region.point}));
+  const reference=regions.find(region=>region.id===selected)?.comparison?.point;
+  const pointMarkers=reference?[...markers,{id:"reference",coordinate:reference}]:markers;
+  return <div className="learning-zone-map quality-spatial-map" role="img" aria-label="Kayıtlı parsel sınırı ve gerileme bölgeleri">
+    <GeospatialMap field={{id:clip,geometry}} frame={frame} mode="map" terrain={true} studioOverlay={features}
+      markers={pointMarkers} selection={regions.find(row=>row.id===selected)?.point}
+      onPoint={({marker})=>{if(marker&&marker.id!=="reference")setSelected(marker.id)}}/>
+  </div>;
 }
 
 function PairedMeasurement({ job,region,fieldId,canWrite,onRefresh }) {
@@ -125,6 +115,7 @@ function ArchiveScan({fieldId,geometryVersion,onRefresh}) {
 export default function SpatialEvidence({ job,geometry,fieldId,onNavigate,canWrite,onRefresh,priority,geometryVersion,regionalVisit,onSaveZone }) {
   const [selected,setSelected]=useState("");
   const [showSpectral,setShowSpectral]=useState(false);
+  const [spatialOpen,setSpatialOpen]=useState(false);
   useEffect(()=>{if (priority && priority.job===job?.id) setSelected(String(priority.id));},[priority,job?.id]);
   const archive=canWrite && geometryVersion && <ArchiveScan {...{fieldId,geometryVersion,onRefresh}}/>;
   if (!job) return <details id="learning-spatial-evidence"><summary><LocateFixed size={17}/> Parsel içi değişim</summary>
@@ -132,7 +123,7 @@ export default function SpatialEvidence({ job,geometry,fieldId,onNavigate,canWri
   const result=job.result;
   const region=result?.regions?.find(row=>row.id===selected) ?? result?.regions?.[0];
   const observations=job.manifest.frames;
-  return <details id="learning-spatial-evidence" className="learning-spatial">
+  return <details id="learning-spatial-evidence" className="learning-spatial" onToggle={event=>setSpatialOpen(event.currentTarget.open)}>
     <summary><LocateFixed size={17}/> Parsel içi değişim{result?.state==="ready" ? " · "+result.totalRegions+" bölge" : ""}</summary>
     <p>{observations.map(frame=>frame.day).join(" · ")} · NDVI · {job.manifest.provider}</p>
     {job.state!=="ready" && <p role="status">{job.reason==="provider_unconfigured" ? "İşçide bu raster sağlayıcısının bağlantısı yapılandırılmamış." : loadMessages[job.state]}</p>}
@@ -142,9 +133,9 @@ export default function SpatialEvidence({ job,geometry,fieldId,onNavigate,canWri
       <p>Ortak geçerli kapsam %{trNumber(result.commonCoverage*100)} · {result.commonPixels} piksel · {result.grid.resolution.map(value=>trNumber(value)).join(" × ")} m</p>
       <p>Son görüntüde, iki önceki tarihe göre azalma görülen pikseller ortak alanın %{trNumber(result.broadDeclineShare*100)}’ini oluşturuyor.</p>
       {region ? <div className="learning-zone-layout">
-        <Plot geometry={geometry} grid={result.grid} regions={result.regions}
+        {spatialOpen&&<Plot geometry={geometry} grid={result.grid} regions={result.regions}
           selected={region.id} setSelected={setSelected} clip={"learning-zone-"+fieldId}
-          spectral={showSpectral&&result.spectral?.state==="ready"?result.spectral.regions:null}/>
+          spectral={showSpectral&&result.spectral?.state==="ready"?result.spectral.regions:null}/>}
         <div>
           <ol className="learning-zone-list">{result.regions.map((row,i)=><li key={row.id}><button type="button" aria-pressed={row.id===region.id}
             onClick={()=>setSelected(row.id)}>Bölge {i+1} · {trNumber(row.meanChange,3)} NDVI · {row.pixels} piksel</button></li>)}</ol>

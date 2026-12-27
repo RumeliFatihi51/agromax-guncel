@@ -4,17 +4,17 @@
 .flight-planner > header p { margin: 6px 0; }
 .flight-planner > header label { display: grid; gap: 6px; width: min(100%, 290px); }
 .flight-planner > header select { width: 100%; min-width: 0; }
-.flight-desktop-app { display: flex; align-items: start; flex-wrap: wrap; gap: 12px; padding: 14px; margin-bottom: 16px; border: 1px solid #cbd2c0; border-radius: 10px; background: #f4f5eb; color: #234031; }
+.flight-desktop-app { display: flex; align-items: start; flex-wrap: wrap; gap: 12px; padding: 14px; margin-bottom: 16px; border: 1px solid var(--os27-line, #cbd2c0); border-radius: 10px; background: var(--os27-surface-alt, #f4f5eb); color: var(--os27-ink, #234031); }
 .flight-desktop-app > div { flex: 1 1 14rem; min-width: 0; }
 .flight-desktop-app p { margin: 4px 0 6px; }
 .flight-desktop-app summary { cursor: pointer; }
 .flight-desktop-launch { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; background: #254b36; color: white; text-decoration: none; }
 .flight-desktop-app :is(a, summary):focus-visible { outline: 2px solid #375d42; outline-offset: 3px; }
 .flight-planner-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr); gap: 20px; align-items: start; }
-.flight-planner-map, .flight-planner-settings { min-width: 0; border: 1px solid #d6d4c1; border-radius: 12px; overflow: hidden; background: #faf7ed; }
+.flight-planner-map, .flight-planner-settings { min-width: 0; border: 1px solid var(--os27-line, #d6d4c1); border-radius: 12px; overflow: hidden; background: var(--os27-surface-alt, #faf7ed); }
 .flight-planner-map { position: sticky; top: 12px; }
 .flight-planner-map-note, .flight-planner-settings { padding: 18px; }
-.flight-planner-map-note p { margin: 6px 0; color: #526047; }
+.flight-planner-map-note p { margin: 6px 0; color: var(--os27-muted, #526047); }
 .flight-planner .qgc-plan p { font-size: .84rem; }
 .flight-planner .qgc-plan label { font-size: .85rem; }
 .flight-planner .qgc-input-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

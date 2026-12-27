@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -19,13 +20,15 @@ test("workspace navigation keeps the chosen field and exposes secondary tools", 
   expect(field).toBeTruthy();
 
   const nav = page.getByRole("navigation", { name: "Ana gezinme" });
+  await revealWorkspaceNavigation(page,"primary");
   await nav.getByRole("button", { name: "Tarlalar", exact: true }).click();
   const tabs = page.getByRole("navigation", { name: "Bölüm sekmeleri" });
+  await revealWorkspaceNavigation(page,"section");
   const weather = tabs.getByRole("button", { name: "Hava durumu", exact: true });
   await expect(tabs.getByRole("button", { name: "Parseller", exact: true })).toHaveAttribute("aria-current", "page");
   await weather.click();
   await expect(page).toHaveURL(new RegExp("#weather.*" + field));
-  await expect(weather).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".agromax-subnav button[aria-current=page]")).toHaveText("Hava durumu");
   await expect(page.locator("main h1").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Tüm araçlar" }).click();
@@ -37,11 +40,17 @@ test("workspace navigation keeps the chosen field and exposes secondary tools", 
   await expect(directory).toHaveCount(0);
   await expect(page.locator("main h1")).toHaveText("Araştırma");
 
-  await nav.getByRole("button", { name: "Saha", exact: true }).click();
-  await page.locator(".agromax-more-tabs summary").click();
-  await page.locator(".agromax-more-tabs").getByRole("button", { name: "MRV", exact: true }).click();
+  await revealWorkspaceNavigation(page,"primary");
+  await nav.getByRole("button", { name: "Dijital İkiz", exact: true }).click();
+  if(await page.locator(".agromax-section-menu").isVisible()){
+    await revealWorkspaceNavigation(page,"section");
+    await tabs.getByRole("button",{name:"MRV",exact:true}).click();
+  }else{
+    await page.locator(".agromax-more-tabs summary").click();
+    await page.locator(".agromax-more-tabs").getByRole("button",{name:"MRV",exact:true}).click();
+  }
   await expect(page).toHaveURL(/#mrv/);
-  await expect(page.getByRole("navigation", { name: "Bölüm sekmeleri" }).getByRole("button", { name: "MRV" }))
+  await expect(page.locator(".agromax-subnav button[aria-current=page]").filter({hasText:"MRV"}))
     .toHaveAttribute("aria-current", "page");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 });

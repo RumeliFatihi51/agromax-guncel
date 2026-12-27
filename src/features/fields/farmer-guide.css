@@ -1,15 +1,15 @@
-.analysis-story .farmer-guide{grid-column:1/-1;min-width:0;padding:clamp(14px,2vw,32px);margin:16px 0 28px;background:#edf4f5;color:#153b43;border-radius:24px;overflow-wrap:anywhere;text-align:left}
+.analysis-story .farmer-guide{grid-column:1/-1;min-width:0;padding:clamp(14px,2vw,32px);margin:16px 0 28px;background:var(--os27-surface-alt, #edf4f5);color:var(--os27-ink, #153b43);border-radius:24px;overflow-wrap:anywhere;text-align:left}
 .farmer-guide header,.fg-grid article>div,.fg-strip{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .farmer-guide header div{flex:1 1 260px;min-width:0}
-.farmer-guide h2,.farmer-guide h3{color:#143f47;letter-spacing:-.03em;line-height:1.2;margin:8px 0;font-size:clamp(21px,2vw,30px)}
+.farmer-guide h2,.farmer-guide h3{color:var(--os27-ink, #143f47);letter-spacing:-.03em;line-height:1.2;margin:8px 0;font-size:clamp(21px,2vw,30px)}
 .farmer-guide h3{font-size:21px}
-.farmer-guide small,.fg-grid b{font:700 12px system-ui;letter-spacing:.08em;color:#376977}
-.farmer-guide button{border:1px solid #bad0d4;background:white;color:#17434b;border-radius:12px;padding:12px 16px;cursor:pointer;white-space:normal}
+.farmer-guide small,.fg-grid b{font:700 12px system-ui;letter-spacing:.08em;color:var(--os27-muted, #376977)}
+.farmer-guide button{border:1px solid var(--os27-line, #bad0d4);background:white;color:var(--os27-ink, #17434b);border-radius:12px;padding:12px 16px;cursor:pointer;white-space:normal}
 .farmer-guide header button:last-child{background:#12464b;color:white}
 .fg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:14px}
-.fg-grid article{min-width:0;padding:22px;border-radius:17px;background:white;border:1px solid #dae6e7}
+.fg-grid article{min-width:0;padding:22px;border-radius:17px;background:white;border:1px solid var(--os27-line, #dae6e7)}
 .fg-grid article:last-child{grid-column:1/-1}
-.farmer-guide p{font-size:16px;line-height:1.55;color:#294650;margin:12px 0}
+.farmer-guide p{font-size:16px;line-height:1.55;color:var(--os27-ink, #294650);margin:12px 0}
 .fg-grid article>div{justify-content:space-between}
 .farmer-guide [data-level]{--ink:#486277;background:#e8eef4;color:var(--ink);padding:5px 11px;border-radius:18px;font-size:13px}
 .farmer-guide [data-level="Acil"]{--ink:#a32b35;background:#ffe3e6}

@@ -1,3 +1,4 @@
+import {profileForCrop,type CropConfiguration,stageAt} from "./crop-intelligence/catalog";
 import { createHash } from "node:crypto";
 import { dayNumber } from "./engine";
 import { addDays } from "./water-pilot";
@@ -7,15 +8,26 @@ export const regionalPolicy={k:5,freezeDays:7,signalDays:14,halfLife:7,minWeight
   minimumSeasons:2,minimumPairs:40,minimumNegatives:20,maximumFalseAlarm:.25,bound:.35} as const;
 export const textures=["sand","loam","clay"] as const;
 export type Texture=typeof textures[number];
-export type MatchProfile={crop:"winter_wheat";stage:string;soil:Texture;rain:string;heat:string;irrigation:string;block:string};
+export type MatchProfile={crop:string;stage:string;soil:Texture;rain:string;heat:string;irrigation:string;block:string};
 export type PeerCase={org:string;field:string;id:string;geometry:string;version:number;season:number;cohort:string;
   profile:MatchProfile;satellite:boolean;localAlert:boolean;enrolledAt:string;reviewedAt:string|null;
   outcome:{day:string;state:"confirmed"|"cleared";measurement:string}|null};
 export type EvidenceBand=string|null;
 export const heldOut=(org:string)=>createHash("sha256").update(regionalMethod+"/holdout/"+org).digest()[0]!<115;
 export const weekFor=(day:string)=>addDays(day,-((new Date(day+"T00:00:00Z").getUTCDay()+6)%7));
-export function profileFor(input:{age:number;soil:Texture;rain:number;gdd:number;irrigation:number;latitude:number;longitude:number}):MatchProfile {
-  return {crop:"winter_wheat",stage:input.age<45?"establishment":input.age<105?"vegetative":input.age<155?"reproductive":"late",
+export function profileFor(input:{age:number;soil:Texture;rain:number;gdd:number;irrigation:number;latitude:number;longitude:number;
+  crop?:string;configuration?:CropConfiguration;day?:string}):MatchProfile {
+  const crop=profileForCrop(input.crop??"winter_wheat");
+  if(!crop)throw new Error("Kayıtlı ürün için bölgesel araştırma profili bulunamadı.");
+  let stage:string;
+  if(input.configuration?.id===crop && input.day){
+    const current=stageAt(input.configuration,input.day);
+    if(!current)throw new Error("Gözlem tarihi kayıtlı ürün sezonunun dışında.");
+    stage=current.key;
+  }else if(crop==="winter-wheat-fao56-v1"){
+    stage=input.age<45?"establishment":input.age<105?"vegetative":input.age<155?"reproductive":"late";
+  }else throw new Error("Bu ürün için kaynaklı gelişim takvimi gerekli.");
+  return {crop:crop==="winter-wheat-fao56-v1"?"winter_wheat":crop,stage,
     soil:input.soil,rain:input.rain<8?"dry":input.rain<25?"moderate":"wet",heat:input.gdd<25?"cool":input.gdd<65?"mild":"warm",
     irrigation:input.irrigation===0?"none":input.irrigation<25?"light":"substantial",
     block:Math.floor(input.latitude)+"/"+Math.floor(input.longitude)};

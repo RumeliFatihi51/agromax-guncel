@@ -1,3 +1,4 @@
+import { ChevronDown, RefreshCw, Sprout } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { api } from "../../api";
 import type { readFieldEvidence } from "../../../commercial/field-data/evidence";
@@ -15,10 +16,11 @@ const kinds = {
   calculated:["Hesap / model","Calculation / model"], user_statement:["Saha kaydı","Field record"],
 };
 
-export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeasure}:{
-  fieldId:string; locale:"tr"|"en"; canWrite?:boolean; onOpen?:(page:string)=>void; onMeasure?:()=>void;
+export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeasure,compact=false}:{
+  fieldId:string; locale:"tr"|"en"; canWrite?:boolean; compact?:boolean; onOpen?:(page:string)=>void; onMeasure?:()=>void;
 }) {
   const titleId=useId();
+  const [expanded,setExpanded]=useState(false);
   const [view,setView]=useState<(Assessment & {previous:string|null})|null>(null);
   const [failed,setFailed]=useState(false);
   const [refresh,setRefresh]=useState(0);
@@ -75,11 +77,17 @@ export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeas
     const source=check.eligible.find(item=>item.id===form.get("source"));
     if(source)void mutate(()=>api(`${path}/${check.id}/complete`,{source:source.id,digest:source.digest,note:form.get("note")},"POST"));
   }
-  return <section className="filiz-data-guidance" aria-labelledby={titleId}>
-    <header>
+  return <section className={compact?"filiz-data-guidance filiz-data-compact":"filiz-data-guidance"} aria-labelledby={titleId}>
+    {compact ? <div className="field-guidance-strip">
+      <h3 id={titleId}><Sprout size={16} aria-hidden="true"/> Filiz</h3>
+      <p role="status">{failed?t("Saha bilgisi alınamadı.","Field information unavailable."):current?.next.text??t("Saha kayıtları inceleniyor…","Checking field records…")}</p>
+      <button type="button" className="secondary" aria-expanded={expanded} aria-controls={titleId+"-details"} onClick={()=>setExpanded(value=>!value)}>{expanded?t("Kapat","Close"):t("İncele","Inspect")} <ChevronDown size={14}/></button>
+      <button type="button" className="secondary" onClick={()=>setRefresh(value=>value+1)}><RefreshCw size={14}/> {t("Yenile","Refresh")}</button>
+    </div> : <header>
       <h3 id={titleId}>{t("Filiz’in saha değerlendirmesi","Filiz field assessment")}</h3>
       <button type="button" className="secondary" onClick={()=>setRefresh(value=>value+1)}>{t("Yenile","Refresh")}</button>
-    </header>
+    </header>}
+    <div id={titleId+"-details"} hidden={compact&&!expanded}>
     {failed && <p role="status">{t("Güncel kayıtlar alınamadı. Yeniden deneyebilirsin.","Current records are unavailable. You can retry.")}</p>}
     {!current && !failed && <p role="status">{t("Saha kayıtları inceleniyor…","Checking field records…")}</p>}
     {current && <>
@@ -88,7 +96,7 @@ export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeas
         <strong>{current.next.text}</strong>
         {view.previous && <p className="filiz-data-previous">{t("Öneri güncellendi. Önceki adım","Recommendation updated. Previous step")} · {view.previous}</p>}
       </div>
-      <small>{t("Değerlendirme sürümü","Assessment version")} · <code>{current.revision.slice(0,12)}</code></small>
+      <small>{t("Güncel saha değerlendirmesi","Current field assessment")}</small>
       {canWrite && view.canFollowUp && current.geometry &&
         !checks.some(item=>item.currentBoundary && item.before.revision===current.revision) &&
         <button type="button" className="secondary" disabled={busy||failed} onClick={()=>void mutate(()=>api(path,
@@ -123,7 +131,7 @@ export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeas
               <strong>{states[change.from][language]} → {states[change.to][language]}</strong></li>)}
           </ul>}
           {outcome.note && <p>{outcome.note}</p>}
-          <small>{t("Sürüm","Version")} · {check.before.revision.slice(0,12)} → {outcome.after.revision.slice(0,12)}</small>
+          <small>{t("Önceki ve güncel değerlendirme saha kontrolüne kaydedildi.","The prior and current assessments are saved with the field check.")}</small>
         </> : check.currentBoundary && <>
           {check.eligible.length===0 && <p>{t("Bu kontrol açıldıktan sonra kaydedilen uygun bir ölçüm bekleniyor.",
             "Waiting for a suitable measurement recorded after this check opened.")}</p>}
@@ -154,5 +162,6 @@ export default function FieldDataGuidance({fieldId,locale,canWrite,onOpen,onMeas
         </ul>}
       </details>
     </>}
+    </div>
   </section>;
 }

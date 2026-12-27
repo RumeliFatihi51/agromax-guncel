@@ -1,3 +1,4 @@
+import { currencyFormatter } from "../../i18n/currency.js";
 import SpatialEntry from "../spatial/SpatialEntry";
 import { lazy, Suspense } from "react";
 import { useEffect, useState } from "react";
@@ -68,7 +69,7 @@ export default function DynamicTwinDesk({field,fieldId,page,onNavigate,canWrite,
   const url="v1/fields/"+fieldId+"/learning/dynamic-twin";
   const workspaceRevision=useWorkspaceSync();
   const number=(value,digits=1)=>value==null?"—":new Intl.NumberFormat(tr?"tr-TR":"en-GB",{maximumFractionDigits:digits}).format(value);
-  const money=value=>value==null?"—":new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"currency",currency:"TRY"}).format(value/100);
+  const money=value=>value==null?"—":currencyFormatter(tr?"tr-TR":"en-GB", {currency:"TRY"}).format(value/100);
   const day=date=>new Intl.DateTimeFormat(tr?"tr-TR":"en-GB",{month:"short",day:"numeric",timeZone:"UTC"}).format(new Date(date));
   useEffect(()=>{
     const controller=new AbortController();

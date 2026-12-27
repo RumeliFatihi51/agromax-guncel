@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import {expect,test} from "@playwright/test";
 
 test("health watch keeps weather rehearsal separate from reported observations",async({page,baseURL},info)=>{
@@ -11,6 +12,7 @@ test("health watch keeps weather rehearsal separate from reported observations",
  let writes=0;
  page.on("request",r=>{if(r.url().includes(api)&&r.method()!=="GET")writes++});
  await page.goto("/#fields?field="+field);
+ await revealWorkspaceNavigation(page,"section");
  await page.getByRole("navigation",{name:"Bölüm sekmeleri"}).getByRole("button",{name:"Salgın ve Zararlı Radarı",exact:true}).click();
  await expect(page.locator(".hw-map")).toBeVisible();
  const width=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
@@ -25,7 +27,7 @@ test("health watch keeps weather rehearsal separate from reported observations",
  await page.getByRole("button",{name:"Gözlemler",exact:true}).click();
  await page.getByText("2A saha kontrolü taslağı").click();
  await expect(page.locator(".application-desk input[name=name]")).toHaveValue("Bitki sağlığı saha kontrolü");
- await expect(page.locator(".application-desk form select").first()).toHaveValue("scouting");
+ await expect(page.locator(".application-desk form input[value=scouting]")).toBeChecked();
  expect(writes).toBe(0);
  await page.goBack();
  await expect(page.locator(".hw-map")).toBeVisible();

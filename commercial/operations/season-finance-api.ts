@@ -1,3 +1,5 @@
+import {fieldRisk} from "./field-risk";
+import {readInsights} from "./insight-read";
 import {canReadDesktopDemoArchive} from "../desktop-demo-archive.js";
 import { z } from "zod";
 import type { WorkspaceRequest } from "../core/api";
@@ -120,7 +122,7 @@ export async function seasonFinanceRoutes({context,options,path,method,url,body}
     const parcel=await verifyScope(tx,owner,command?.geometry);
     if(!parcel.geometry||(parcel.demo&&!canReadDesktopDemoArchive(context.actor,method)))throw missing();
     const basis=[...params,parcel.geometryVersion];
-    if(command)return {manifest:await freeze(tx,basis,parcel,command)};
+    if(command){const manifest=await freeze(tx,basis,parcel,command);const days=manifest.water.input.days;return {manifest:{...manifest,riskSignals:await fieldRisk(tx,[owner.org,owner.field,parcel.geometryVersion],!!parcel.demo,{from:days[0]!.date,through:days.at(-1)!.date})}};}
     if(id){
       const [record]=(await tx.query(`select ${columns},manifest,result from field_learning.season_finance_runs
         where org_id=$1 and field_id=$2 and id=$3`,[...params,id])).rows;
@@ -143,7 +145,7 @@ export async function seasonFinanceRoutes({context,options,path,method,url,body}
        ${rainSource} order by created_at desc,id desc limit 30`,basis)).rows;
     const archive=(await tx.query(`select ${columns} from field_learning.season_finance_runs
       where org_id=$1 and field_id=$2 order by created_at desc,id desc limit 30`,params)).rows;
-    return {overview:{geometry:parcel.geometryVersion,waters,roi,hybrid,rainfall,archive,
+    return {overview:{advisories:await readInsights(tx,owner.org,owner.field,parcel.geometryVersion,["growth-twin","soil-twin","vision","war-room"]),geometry:parcel.geometryVersion,waters,roi,hybrid,rainfall,archive,
       canRun:["owner","manager","worker"].includes(context.role)&&context.actor.emailVerified}};
   },true);
   if(data.overview)return reply(data.overview);

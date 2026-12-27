@@ -1,3 +1,6 @@
+import ChoiceRail from "../../components/ui/ChoiceRail";
+import {Waterfall,Donut} from "../../components/ui/BodyVisuals";
+import { currencyFormatter } from "../../i18n/currency.js";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, ChartNoAxesColumnIncreasing, Download, Droplets, Leaf, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { api, apiBinary } from "../../api";
@@ -7,7 +10,7 @@ import "./roi-mrv.css";
 
 const text=(tr,en)=>getLocale()==="tr"?tr:en;
 const number=value=>Number.isFinite(value)?new Intl.NumberFormat(getLocale(),{maximumFractionDigits:3}).format(value):"—";
-const money=(v,currency)=>Number.isFinite(v)?new Intl.NumberFormat(getLocale(),{style:"currency",currency}).format(v/100):"—";
+const money=(v,currency)=>Number.isFinite(v)?currencyFormatter(getLocale(), {currency}).format(v/100):"—";
 const input=(data,key)=>String(data.get(key)??"").trim();
 const numeric=(data,key)=>input(data,key)===""?null:Number(input(data,key));
 const cents=(data,key)=>numeric(data,key)===null?null:Math.round(numeric(data,key)*100);
@@ -90,7 +93,7 @@ function MrvForm() {
       <div className="rm-pairs">{observations.map(([key,tr,en])=><div key={key}>
         <Num name={key} title={text(tr,en)}/><Source name={key+"Source"} title={text("Kaynak · "+tr,"Source · "+en)}/>
       </div>)}</div>
-      <label className="rm-check"><input type="checkbox" name="register"/>
+      <label className="rm-check workflow-confirm"><input type="checkbox" name="register"/>
         {text("Seçili bölge ve dönemdeki Reçete gerçekleşmeleri sulama kayıtlarının tamamını kapsıyor.",
           "Prescription outcomes cover all irrigation records for this zone and period.")}</label>
     </fieldset>
@@ -157,10 +160,12 @@ const table=(head,rows)=><div className="rm-scroll"><table><thead><tr>{head.map(
 function RoiResult({result,currency}) {
   const chosen=result.recommended===null?null:result.rows[result.recommended];
   return <>
+    {result.riskReview&&<details open={result.riskReview.reviewRequired}><summary>Doğrulanmış saha sinyalleri ve gelir duyarlılığı</summary>{result.riskReview.signals.map(s=><p key={s.metric}>{s.metric} · {s.value} {s.unit} · {s.note}</p>)}{result.riskReview.unknown.map(s=><p key={s}>Eksik: {s}</p>)}{result.riskReview.sensitivity?.map(s=><p key={s.index}>{result.rows[s.index]?.name} · Koşullu marj {s.outcomes.map(o=>money(o.marginMinor,currency)).join(" / ")}</p>)}</details>}
     <div className="rm-result-lead"><ChartNoAxesColumnIncreasing size={22}/>
       <div><small>{text("Düşük koşuldaki marja göre","Ranked by downside margin")}</small>
         <h3>{chosen?.name??text("Sınırları karşılayan plan yok","No plan meets all limits")}</h3></div>
       {chosen&&<strong>{money(chosen.outcomes[0].marginMinor,currency)}</strong>}</div>
+    {chosen&&Number.isFinite(chosen.outcomes[1]?.marginMinor)&&Number.isFinite(chosen.costMinor)&&<Waterfall start={chosen.outcomes[1].marginMinor+chosen.costMinor} end={chosen.outcomes[1].marginMinor} format={v=>money(v,currency)} label={chosen.name+" · Orta senaryo gelirinden marja"}/>}
     {table([text("Plan","Plan"),text("Maliyet","Cost"),text("Düşük / orta / yüksek marj","Low / central / high margin"),
       text("Orta marj farkı","Central margin change"),"ROI",text("Su / azot","Water / nitrogen"),text("Başa baş fiyatı","Break-even price"),text("Uygunluk","Feasibility")],
       result.rows.map(row=>[row.name,money(row.costMinor,currency),row.outcomes.map(o=>money(o.marginMinor,currency)).join(" / "),
@@ -184,6 +189,8 @@ function MrvResult({result,manifest}) {
   return <>
     <div className="rm-metrics">{cards.map(([Icon,tr,en,value,unit])=><article key={tr}><Icon size={19}/>
       <p>{text(tr,en)}</p><strong>{units(value,unit)}</strong></article>)}</div>
+    <section className="la-water-ledger"><h4>Su kayıtları · m³</h4>{[[text("Sayaç çekimi","Metered withdrawal"),water.withdrawalM3],[text("Uygulanan su","Applied water"),water.appliedM3],[text("Model ET","Modeled ET"),water.modelEtM3]].map(([label,v])=><label key={label}>{label} · {units(v,"m³")}{Number.isFinite(v)&&<meter min="0" max={Math.max(1,...[water.withdrawalM3,water.appliedM3,water.modelEtM3].filter(Number.isFinite))} value={v}/>}</label>)}</section>
+    <Donut label="Bilinen emisyon kalemleri" items={Object.entries(emissions.terms).map(([key,value])=>({label:({electricity:"Elektrik",diesel:"Motorin",fertilizerSupply:"Gübre üretimi",directN2o:"Doğrudan N₂O"})[key]??key,value}))}/>
     {table([text("Su göstergesi","Water metric"),text("Değer","Value")],[
       [text("Model toplam evapotranspirasyonu","Modeled total evapotranspiration"),units(water.modelEtM3,"m³")],
       [text("Baz döneme göre çekim farkı","Withdrawal difference against baseline"),units(water.baselineDifferenceM3,"m³")],
@@ -283,7 +290,7 @@ export default function RoiMrvDesk({field,mode,canWrite,onNavigate,initialReport
             <option key={zone.id} value={zone.id}>{zone.id==="parcel"?text("Parsel geneli","Whole field"):zone.name+" · v"+zone.version} · {number(zone.areaM2/10000)} ha</option>)}</select></label>
           <label>{text("Dönem başlangıcı","Period start")}<input name="from" type="date" defaultValue={state.today.slice(0,8)+"01"} required/></label>
           <label>{text("Dönem bitişi","Period end")}<input name="through" type="date" defaultValue={state.today} max={mode==="mrv"?state.today:undefined} required/></label>
-          <label>{text("Para birimi","Currency")}<select value={currency} onChange={event=>setCurrency(event.target.value)}>{["TRY","EUR","USD"].map(unit=><option key={unit}>{unit}</option>)}</select></label>
+          <ChoiceRail label={text("Para birimi","Currency")} name="report-currency" value={currency} onChange={setCurrency} options={[{id:"TRY",label:"₺ TRY"},{id:"EUR",label:"€ EUR"},{id:"USD",label:"$ USD"}]}/>
         </div></fieldset>
         {mode==="roi"?<RoiForm {...{options,currency}} add={()=>{setDraft(null);setOptions(current=>[...current,crypto.randomUUID()]);}}
           remove={key=>{setDraft(null);setOptions(current=>current.filter(item=>item!==key));}}/>:<MrvForm/>}
@@ -304,7 +311,7 @@ export default function RoiMrvDesk({field,mode,canWrite,onNavigate,initialReport
         {saved?.historical&&modeTab==="archive"&&<p>{text("Eski bölge veya parsel sınırıyla hesaplanmış sürüm.","Version calculated for an earlier zone or field boundary.")}</p>}
         {report.result.procurement&&<section className="roi-sheet">
           <h3>{text("Reçeteye bağlı onaylı tedarik","Approved prescription procurement")}</h3>
-          <p>{new Intl.NumberFormat(undefined,{style:"currency",currency:report.manifest.currency}).format(report.result.procurement.totalMinor/100)}</p>
+          <p>{currencyFormatter(undefined, {currency:report.manifest.currency}).format(report.result.procurement.totalMinor/100)}</p>
           <p>{text("Onaylanan teslimat maliyetleri. Saha uygulama maliyetleri ayrı gösterilir.","Accepted delivery costs. Field application costs are tracked separately.")}</p>
           <ul>{report.result.procurement.rows.map(row=><li key={row.id}>{row.day} · {row.contract.slice(0,10)}</li>)}</ul>
         </section>}

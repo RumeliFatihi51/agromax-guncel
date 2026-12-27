@@ -124,17 +124,18 @@ export default function OfflineTools({ userId, organizationId, fields, tasks, in
   return (<>
     <ScoutSetup {...{userId,organizationId,fields,initialField}}/>
     <section className="px-surface px-section business-workspace offline-tools">
-      <h2>{translate("Çevrimdışı saha kopyası")}</h2>
+      <div className="offline-copy-header"><div><h2>{translate("Çevrimdışı saha kopyası")}</h2><p>{saved?translate("Bu cihazda kayıtlı bir kopya var."):translate("Bu cihazda parsel kopyası hazırla.")}</p></div><strong>{saved?saved.drafts.length+" bekleyen taslak":translate("Paket yok")}</strong></div>
       <p>{translate("Bir parsel özetini bu tarayıcıda saklayın. Saha notları yetkili oturumla eşitlenir.")}</p>
-      {!saved?.drafts.length && fields.length > 0 && <form onSubmit={prepare}>
+      {!saved?.drafts.length && fields.length > 0 && <form className="offline-copy-form" onSubmit={prepare}>
         <label>{translate("Çevrimdışı parsel")}<select name="field" defaultValue={saved?.field.id} required>
           {fields.map((field) => <option value={field.id} key={field.id}>{field.name}</option>)}
         </select></label>
-        <label><span><input name="tasks" type="checkbox" style={{ width: "auto" }} />{translate("Açık görevleri de sakla")}</span></label>
+        <label className="workflow-confirm"><input name="tasks" type="checkbox"/><span>{translate("Açık görevleri de sakla")}</span></label>
         <button className="primary" disabled={busy} type="submit">{translate("Bu cihazda sakla")}</button>
       </form>}
       {saved && <>
         <p>{saved.field.name} · {saved.drafts.length} {translate("eşitlenmemiş not")}</p>
+        <div className="la-sync-stages"><div><strong>Cihazda</strong><span>{saved.field.name}</span></div><div><strong>Kuyruk</strong><span>{saved.drafts.length} bekleyen taslak</span></div><div><strong>{busy?"Eşitleniyor":conflict?"Çakışma":"Sunucu"}</strong><span>{conflict?"Onay gerekli":saved.drafts.length?"Bağlantı ve yetki gerekli":"Bekleyen taslak yok"}</span></div></div>
         <div className="px-actions">
           <a href="/agromax-offline.html">{translate("Çevrimdışı saha ekranını aç")}</a>
           <button className="text-button" onClick={() => { window.location.hash = "temporal?field=" + encodeURIComponent(saved.field.id); }}>{translate("Arazi hafızasını aç")}</button>

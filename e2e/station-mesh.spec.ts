@@ -1,3 +1,4 @@
+import {revealWorkspaceNavigation} from "./workspace-navigation";
 import {expect,test} from "@playwright/test";
 
 test("station mesh saves topology, proves failover and traces an in-flight wind return",async({page,baseURL},info)=>{
@@ -8,6 +9,7 @@ test("station mesh saves topology, proves failover and traces an in-flight wind 
   }));
   await page.addInitScript(()=>localStorage.setItem("agromax.locale","tr"));
   await page.goto("/#tasks?field="+field);
+  await revealWorkspaceNavigation(page,"section");
   await page.getByRole("navigation",{name:"Bölüm sekmeleri"}).getByRole("button",{name:"Mesh ve İstasyon",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Saha Mesh & İstasyon Kontrolü"})).toBeVisible();
   await page.getByRole("combobox",{name:"İstasyon",exact:true}).selectOption("");

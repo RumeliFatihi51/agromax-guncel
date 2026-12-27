@@ -19,7 +19,7 @@ test("signature studio keeps indices, tasks and atlas navigation on the real par
   await page.getByLabel("E-posta adresiniz").fill("upgrade@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
 
   const id = "e".repeat(32);
   const neighboringName = "Kuzey tarlası " + info.project.name;
@@ -137,7 +137,7 @@ test("Mapbox Satellite shows a real agricultural area in the Field Studio", asyn
   await page.getByLabel("E-posta adresiniz").fill(info.project.name + "@example.invalid");
   await page.getByLabel("Şifreniz", { exact: true }).fill("browser-fixture-password-123");
   await page.getByRole("button", { name: "Platforma giriş yap" }).click();
-  await expect(page.getByRole("heading", { name: /^Merhaba/, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Genel Bakış & Aktif Zekâ Merkezi/, level: 1 })).toBeVisible();
   const response = await page.request.post("/api/records", { data: {
     kind: "field", name: "Trakya · harita doğrulama parseli",
     geometry: { type: "Polygon", coordinates: [[
