@@ -20,6 +20,11 @@ import os, sys, json, subprocess, importlib.metadata as metadata, hashlib, shuti
 from packaging.requirements import Requirement
 
 WORK = Path("/kaggle/working")
+# Keep downloaded archives, training caches and installed dependencies out
+# of Kaggle's published notebook outputs.
+TEMP_ROOT = Path("/kaggle/temp")
+SCRATCH = (TEMP_ROOT if TEMP_ROOT.is_dir() and os.access(TEMP_ROOT,os.W_OK) else Path(tempfile.gettempdir()))/"agromax"
+SCRATCH.mkdir(parents=True,exist_ok=True)
 REPO_URL = "https://github.com/RumeliFatihi51/agromax-guncel.git"
 REPO_REF = "main"  # Optionally pin a full commit hash.
 TASKS_TO_RUN = ["weed", "wheat_head", "flood", "disease"]
@@ -57,7 +62,7 @@ for device in GPU_IDS:
 original_torch = (torch.__version__,torchvision.__version__,torch.version.cuda)
 if len(GPU_IDS) < 2:
     print("Only one GPU available; tasks will run sequentially.")
-REPO=WORK/"agromax-src"
+REPO=SCRATCH/"agromax-src"
 if not REPO.exists():
     subprocess.run(["git","clone","--filter=blob:none","--no-checkout",REPO_URL,str(REPO)],check=True)
     subprocess.run(["git","-C",str(REPO),"sparse-checkout","init","--cone"],check=True)
@@ -92,10 +97,10 @@ for value in requirements:
 PYTHON_BIN=sys.executable
 if missing:
     import venv
-    overlay=Path(tempfile.mkdtemp(prefix="agromax-deps-",dir=WORK))
+    overlay=Path(tempfile.mkdtemp(prefix="agromax-deps-",dir=SCRATCH))
     venv.EnvBuilder(system_site_packages=True,with_pip=True).create(overlay)
     PYTHON_BIN=str(overlay/"bin"/"python")
-    constraints=WORK/"agromax-cuda-constraints.txt"
+    constraints=SCRATCH/"agromax-cuda-constraints.txt"
     protected={"torch","torchvision","torchaudio","triton","numpy"}
     pins={f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions()
           if d.metadata.get("Name","").lower() in protected or d.metadata.get("Name","").lower().startswith("nvidia-")}
@@ -114,9 +119,9 @@ from provenance import SOURCES,provenance,validate_model
 from dino import BACKBONE_HASHES
 from rfdetr_small import PRETRAIN_SHA256
 from kaggle_datasets import fetch,sha,prepare_weeds,prepare_gwhd,prepare_flood,prepare_rust
-CACHE=WORK/"agromax-cache"
+CACHE=SCRATCH/"agromax-cache"
 WEIGHTS=CACHE/"weights"
-SESSION=Path(tempfile.mkdtemp(prefix="agromax-run-",dir=WORK))
+SESSION=Path(tempfile.mkdtemp(prefix="agromax-run-",dir=SCRATCH))
 DATA=SESSION/"data"
 RUNS=SESSION/"runs"
 PACK=SESSION/"candidates"
