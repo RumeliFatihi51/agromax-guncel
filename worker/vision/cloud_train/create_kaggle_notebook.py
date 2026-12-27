@@ -70,12 +70,12 @@ revision=subprocess.check_output(["git","-C",str(REPO),"rev-parse","HEAD"],text=
 print("Training source commit",revision)
 CLOUD=REPO/"worker/vision/cloud_train"
 sys.path.insert(0,str(CLOUD))
-# Only install missing distributions. Freeze every pre-existing package in
-# pip's constraints, including CUDA, torch and torchvision.
+# Reuse Kaggle's installed packages. Isolate only missing/incompatible
+# dependencies (e.g. RF-DETR requires albumentations 1.x).
 requirements=["rasterio>=1.4,<2","shapely>=2,<3","timm>=1,<2","safetensors>=0.5,<1",
               "onnx>=1.17,<2","onnxruntime>=1.20,<2","requests>=2.32,<3",
-              "pyarrow>=17","rfdetr==1.5.2","transformers>=4,<5","peft>=0.18,<1",
-              "cryptography>=44","onnxconverter-common>=1.15,<2"]
+              "pyarrow>=17","rfdetr==1.5.2","transformers==4.57.6","peft==0.18.0",
+              "albumentations>=1,<2","cryptography>=44","onnxconverter-common>=1.15,<2"]
 missing=[]
 for value in requirements:
     requirement=Requirement(value)
@@ -85,15 +85,28 @@ for value in requirements:
         missing.append(value)
         continue
     if not requirement.specifier.contains(version,prereleases=True):
-        raise RuntimeError(f"Kaggle preinstalled {requirement.name} {version} incompatible with {value}. Use a compatible Kaggle image; existing packages were preserved.")
-constraints=WORK/"agromax-existing-packages.txt"
-constraints.write_text("\\n".join(sorted({f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions() if d.metadata.get("Name")})))
+        missing.append(value)
+        print("Compatibility overlay required:",requirement.name,version)
+# The base Python/CUDA image is never modified. The overlay inherits
+# system packages; only necessary dependencies are installed locally.
+PYTHON_BIN=sys.executable
 if missing:
-    subprocess.run([sys.executable,"-m","pip","install","--constraint",str(constraints),*missing],check=True)
-subprocess.run([sys.executable,"-c","import torch, torchvision, rfdetr, timm, onnx, rasterio; import json; print(json.dumps([torch.__version__,torchvision.__version__,torch.version.cuda]))"],check=True)
+    import venv
+    overlay=Path(tempfile.mkdtemp(prefix="agromax-deps-",dir=WORK))
+    venv.EnvBuilder(system_site_packages=True,with_pip=True).create(overlay)
+    PYTHON_BIN=str(overlay/"bin"/"python")
+    constraints=WORK/"agromax-cuda-constraints.txt"
+    protected={"torch","torchvision","torchaudio","triton","numpy"}
+    pins={f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions()
+          if d.metadata.get("Name","").lower() in protected or d.metadata.get("Name","").lower().startswith("nvidia-")}
+    constraints.write_text("\\n".join(sorted(pins)))
+    subprocess.run([PYTHON_BIN,"-m","pip","install","--constraint",str(constraints),*missing],check=True)
+    site_path=subprocess.check_output([PYTHON_BIN,"-c","import sysconfig; print(sysconfig.get_paths()['purelib'])"],text=True).strip()
+    sys.path.insert(0,site_path)
+actual=subprocess.check_output([PYTHON_BIN,"-c","import torch, torchvision, rfdetr, timm, onnx, rasterio; import json; print(json.dumps([torch.__version__,torchvision.__version__,torch.version.cuda]))"],text=True)
+assert tuple(json.loads(actual.strip().splitlines()[-1]))==original_torch
 assert original_torch == (torch.__version__,torchvision.__version__,torch.version.cuda)
-assert metadata.version("torch").split("+")[0]==original_torch[0].split("+")[0]
-assert metadata.version("torchvision").split("+")[0]==original_torch[1].split("+")[0]
+print("Original CUDA/PyTorch environment preserved.")
 """)
 code("""
 import common
@@ -178,7 +191,7 @@ def run_task(task,path):
     try:
         detector=task=="wheat_head"
         count=DRY_RUN_EPOCHS if DRY_RUN_EPOCHS is not None else (DETECTOR_EPOCHS if detector else DINO_EPOCHS)
-        args=[sys.executable,str(CLOUD/("train_detector_cloud.py" if detector else "train_dino_cloud.py")),
+        args=[PYTHON_BIN,str(CLOUD/("train_detector_cloud.py" if detector else "train_dino_cloud.py")),
               task,str(path),str(RUNS/task),"--epochs",str(count),"--seed",str(SEED),
               "--batch-size",str(DETECTOR_BATCH_SIZE if detector else DINO_BATCH_SIZE),
               "--lr",str(DETECTOR_LR if detector else DINO_LR)]
@@ -209,7 +222,7 @@ from verify_bundle import inventory,verify_bundle
 for task,path in manifests.items():
     if outcomes.get(task,{}).get("status")!="trained": continue
     target=PACK/task
-    result=subprocess.run([sys.executable,str(CLOUD/"export_and_pack.py"),str(RUNS/task),str(target)],cwd=REPO)
+    result=subprocess.run([PYTHON_BIN,str(CLOUD/"export_and_pack.py"),str(RUNS/task),str(target)],cwd=REPO)
     if result.returncode:
         outcomes[task]["status"]="pack_failed"
         continue

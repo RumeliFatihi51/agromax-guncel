@@ -44,7 +44,7 @@ python worker/vision/cloud_train/run_kaggle.py --username YOUR_KAGGLE_USERNAME
 
 CLI, özel notebook'u gönderir, durumu izler, tamamlanınca ZIP ve SHA-256 dosyasını `data/vision-kaggle-out/` içine indirip doğrular. Hata varsa özel notebook günlüklerini inceleyip yeniden gönderin. `kernel-metadata.json` elle kullanılacaksa kullanıcı adı yer tutucusu değiştirilmelidir.
 
-Varsayılan DINOv2 35 epoch, RF-DETR Small 45 epoch. İki GPU varsa farklı görevler paralel çalışır. `DRY_RUN_EPOCHS=1` yalnızca hızlı kontrol içindir. RF-DETR FP32 ONNX olarak paketlenir; DINOv2 FP16 adayının toleransı geçememesi halinde yalnızca FP32 dosyası kalır.
+Kaggle'ın CUDA/PyTorch ortamı korunur. Eksik veya sürüm uyumsuzluğu olan yan bağımlılıklar (ör. RF-DETR için albumentations 1.x) sistem paketlerini miras alan ayrı bir ortama kurulur. Torch, torchvision, NumPy ve NVIDIA paketleri sabitlenir; eğitim öncesi aynı CUDA ve PyTorch sürümü doğrulanır. Varsayılan DINOv2 35 epoch, RF-DETR Small 45 epoch. İki GPU varsa farklı görevler paralel çalışır. `DRY_RUN_EPOCHS=1` yalnızca hızlı kontrol içindir. RF-DETR FP32 ONNX olarak paketlenir; DINOv2 FP16 adayının toleransı geçememesi halinde yalnızca FP32 dosyası kalır.
 
 | Veri | Lisans | Kullanım |
 | --- | --- | --- |
