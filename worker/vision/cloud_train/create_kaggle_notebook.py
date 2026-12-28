@@ -98,14 +98,22 @@ PYTHON_BIN=sys.executable
 if missing:
     import venv
     overlay=Path(tempfile.mkdtemp(prefix="agromax-deps-",dir=SCRATCH))
-    venv.EnvBuilder(system_site_packages=True,with_pip=True).create(overlay)
+    # Kaggle's Debian Python image can omit ensurepip. Use the already
+    # installed base pip to target the isolated environment instead.
+    venv.EnvBuilder(system_site_packages=True,with_pip=False).create(overlay)
     PYTHON_BIN=str(overlay/"bin"/"python")
     constraints=SCRATCH/"agromax-cuda-constraints.txt"
+    from packaging.utils import canonicalize_name
+    import numpy
     protected={"torch","torchvision","torchaudio","triton","numpy"}
-    pins={f"{d.metadata['Name']}=={d.version}" for d in metadata.distributions()
-          if d.metadata.get("Name","").lower() in protected or d.metadata.get("Name","").lower().startswith("nvidia-")}
-    constraints.write_text("\\n".join(sorted(pins)))
-    subprocess.run([PYTHON_BIN,"-m","pip","install","--constraint",str(constraints),*missing],check=True)
+    installed={canonicalize_name(d.metadata["Name"]) for d in metadata.distributions() if d.metadata.get("Name")}
+    names={name for name in installed if name in protected or name.startswith("nvidia-")}
+    # Kaggle may have stale duplicate dist-info directories. Pin one
+    # resolved installed version per name, preferring actual imports.
+    versions={name:metadata.version(name) for name in names}
+    versions.update(torch=torch.__version__,torchvision=torchvision.__version__,numpy=numpy.__version__)
+    constraints.write_text("\\n".join(f"{name}=={version}" for name,version in sorted(versions.items())))
+    subprocess.run([sys.executable,"-m","pip","--python",PYTHON_BIN,"install","--constraint",str(constraints),*missing],check=True)
     site_path=subprocess.check_output([PYTHON_BIN,"-c","import sysconfig; print(sysconfig.get_paths()['purelib'])"],text=True).strip()
     sys.path.insert(0,site_path)
 actual=subprocess.check_output([PYTHON_BIN,"-c","import torch, torchvision, rfdetr, timm, onnx, rasterio; import json; print(json.dumps([torch.__version__,torchvision.__version__,torch.version.cuda]))"],text=True)
@@ -187,7 +195,7 @@ md("""
 RF-DETR uses 45 epochs by default and the best validation mAP checkpoint; DINOv2 uses 35 epochs, FP16 automatic mixed precision and gradient scaling, cosine LR, Focal/Dice and early stopping. Each parallel subprocess sees only its own GPU. For T4 memory pressure, DINO falls back from Large to Base. Set DRY_RUN_EPOCHS for a smoke run. Training logs are saved by task; failed tasks are never assigned fabricated metrics.
 """)
 code("""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor,as_completed
 import queue
 gpu_queue=queue.Queue()
 for gpu in GPU_IDS if PARALLEL_GPUS else GPU_IDS[:1]: gpu_queue.put(gpu)
@@ -207,12 +215,16 @@ def run_task(task,path):
         with log.open("w") as file:
             result=subprocess.run(args,cwd=REPO,env=env,stdout=file,stderr=subprocess.STDOUT)
         if result.returncode:
-            return task,{"status":"training_failed","exit_code":result.returncode,"log":log.name}
+            tail="\\n".join(log.read_text(encoding="utf-8",errors="replace").splitlines()[-35:])[-8000:]
+            print(f"{task} failed (exit {result.returncode}): {tail}",flush=True)
+            return task,{"status":"training_failed","exit_code":result.returncode,"log":log.name,"error_tail":tail}
         return task,{"status":"trained","log":log.name,"source_revision":revision,"dry_run":DRY_RUN_EPOCHS is not None}
     finally:
         gpu_queue.put(gpu)
 with ThreadPoolExecutor(max_workers=len(GPU_IDS) if PARALLEL_GPUS else 1) as pool:
-    for task,outcome in pool.map(lambda pair:run_task(*pair),manifests.items()):
+    pending={pool.submit(run_task,task,path):task for task,path in manifests.items()}
+    for future in as_completed(pending):
+        task,outcome=future.result()
         outcomes[task]=outcome
         print(task,outcome,flush=True)
 """)
@@ -225,6 +237,8 @@ code("""
 import zipfile
 from verify_bundle import inventory,verify_bundle
 for task,path in manifests.items():
+    log=RUNS/(task+".log")
+    if log.is_file(): shutil.copyfile(log,PACK/(task+"-training.log"))
     if outcomes.get(task,{}).get("status")!="trained": continue
     target=PACK/task
     result=subprocess.run([PYTHON_BIN,str(CLOUD/"export_and_pack.py"),str(RUNS/task),str(target)],cwd=REPO)
