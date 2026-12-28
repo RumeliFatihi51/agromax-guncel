@@ -27,6 +27,7 @@ def main():
     parser.add_argument('diagnostic', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--architecture', default='dinov2-large')
+    parser.add_argument('--attention', choices=('explicit','fused'), default='explicit')
     parser.add_argument('--seed', type=int, default=20261214)
     parser.add_argument('--epochs', type=int, required=True)
     parser.add_argument('--batch-size', type=int, default=2)
@@ -63,7 +64,8 @@ def main():
         if not np.isfinite(original_delta) or original_delta > .0001:
             raise ValueError('Recovered checkpoint differs from original training reference.')
         encoder.freeze_export_grid()
-        encoder.explicit_export_attention()
+        if args.attention == 'explicit':
+            encoder.explicit_export_attention()
         path = args.output/'model.onnx'
         torch.onnx.export(wrapped,(probe,),str(path),input_names=['rgb'],output_names=['score'],
                           opset_version=17,dynamo=False,external_data=False,do_constant_folding=True)
