@@ -73,6 +73,19 @@ class Encoder:
         tokens = tokens[:, self.encoder.num_prefix_tokens:]
         return tokens.reshape(1, 36, 36, self.channels).permute(0, 3, 1, 2).float()
 
+    def freeze_export_grid(self):
+        """Keep the exact antialiased position grid for the fixed 504px encoder input."""
+        model = self.encoder
+        if not model.dynamic_img_size:
+            return
+        # timm computes the same bicubic/antialiased interpolation as
+        # _pos_embed, but now once outside the ONNX tracing graph.
+        with torch.no_grad():
+            model.set_input_size(img_size=(504, 504))
+        model.dynamic_img_size = False
+        model.patch_embed.flatten = True
+        model.patch_embed.strict_img_size = True
+
     def measurements(self):
         return {**self.direct.measurements(), "encoderOnnxSha256": self.export_digest} if self.direct else profile(self.device)
 

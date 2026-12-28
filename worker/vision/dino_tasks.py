@@ -231,11 +231,19 @@ def run_training(manifest, root, folder, model_name, reason=None, partitions=Non
             encoder.encoder.to("cpu")
             encoder.device = torch.device("cpu")
         export = Export(head.cpu().eval(), encoder if integrated else None).eval()
+        with torch.inference_mode():
+            expected = export(*probe).numpy()
+        if integrated:
+            encoder.freeze_export_grid()
+            with torch.inference_mode():
+                grid_delta = float(np.max(np.abs(expected - export(*probe).numpy())))
+            if not np.isfinite(grid_delta) or grid_delta > .00001:
+                raise ValueError("Sabit konum gömme ızgarası özgün PyTorch çıktısıyla eşleşmedi.")
         torch.onnx.export(export, probe, str(folder / "model.onnx"), input_names=list(names), output_names=["score"],
                           opset_version=17, dynamo=False, external_data=False)
         session = inference(folder / "model.onnx")
         with torch.inference_mode():
-            delta = float(np.max(np.abs(export(*probe).numpy() - session.run(
+            delta = float(np.max(np.abs(expected - session.run(
                 ["score"], dict(zip(names, (p.numpy() for p in probe))))[0])))
         if not np.isfinite(delta) or delta > .0001:
             raise ValueError("ONNX modeli PyTorch ile eşleşmedi.")

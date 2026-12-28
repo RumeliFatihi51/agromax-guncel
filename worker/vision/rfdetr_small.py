@@ -82,7 +82,7 @@ def fit(dataset, folder, scratch, *, epochs, seed, device, previous=None, batch_
         raise ValueError(f"RF-DETR Small için doğrulanmış COCO ağırlığı gerekli: {SOURCES[ARCHITECTURE]}")
     torch.set_num_threads(5)
     torch.manual_seed(seed)
-    model = RFDETRSmall(pretrain_weights=str(source) if previous is None else None, device=str(device), amp=device.type == "cuda")
+    model = RFDETRSmall(pretrain_weights=str(source) if previous is None else None, device=device.type, amp=device.type == "cuda")
     model.model.model.backbone[0].encoder.requires_grad_(False)
     if previous:
         model.model.reinitialize_detection_head(2)
@@ -90,7 +90,7 @@ def fit(dataset, folder, scratch, *, epochs, seed, device, previous=None, batch_
         model.model.model.load_state_dict(load_file(str(previous)), strict=True)
     model.train(dataset_dir=str(dataset), output_dir=str(scratch / "run"), epochs=epochs,
                 batch_size=batch_size, grad_accum_steps=2, num_workers=0, seed=seed,
-                lr=lr, lr_encoder=lr/10, device=str(device), freeze_encoder=True,
+                lr=lr, lr_encoder=lr/10, device=device.type, freeze_encoder=True,
                 amp=device.type == "cuda", multi_scale=False, square_resize_div_64=True,
                 early_stopping=True, early_stopping_patience=4, use_ema=False,
                 tensorboard=False, run_test=False)
