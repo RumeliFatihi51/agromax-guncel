@@ -239,14 +239,24 @@ def run_training(manifest, root, folder, model_name, reason=None, partitions=Non
                 grid_delta = float(np.max(np.abs(expected - export(*probe).numpy())))
             if not np.isfinite(grid_delta) or grid_delta > .00001:
                 raise ValueError("Sabit konum gömme ızgarası özgün PyTorch çıktısıyla eşleşmedi.")
-        torch.onnx.export(export, probe, str(folder / "model.onnx"), input_names=list(names), output_names=["score"],
-                          opset_version=17, dynamo=False, external_data=False)
-        session = inference(folder / "model.onnx")
+        if integrated:
+            encoder.explicit_export_attention()
         with torch.inference_mode():
-            delta = float(np.max(np.abs(expected - session.run(
-                ["score"], dict(zip(names, (p.numpy() for p in probe))))[0])))
+            explicit_expected = export(*probe).numpy()
+        attention_delta = float(np.max(np.abs(expected - explicit_expected)))
+        if not np.isfinite(attention_delta) or attention_delta > .0001:
+            raise ValueError(f"Özgün ve açık attention hesapları uyuşmadı (max difference={attention_delta:.9g}).")
+        torch.onnx.export(export, probe, str(folder / "model.onnx"), input_names=list(names), output_names=["score"],
+                          opset_version=17, dynamo=False, external_data=False, do_constant_folding=False)
+        session = inference(folder / "model.onnx")
+        actual = session.run(["score"], dict(zip(names, (p.numpy() for p in probe))))[0]
+        delta = max(float(np.max(np.abs(expected - actual))),
+                    float(np.max(np.abs(explicit_expected - actual))))
+        print(f"ONNX parity: max absolute difference={delta:.9g}; attention={attention_delta:.9g}", flush=True)
         if not np.isfinite(delta) or delta > .0001:
-            raise ValueError("ONNX modeli PyTorch ile eşleşmedi.")
+            np.savez_compressed(folder/"export-diagnostic.npz", **{name:p.numpy() for name,p in zip(names,probe)},
+                                expected=expected, explicit_expected=explicit_expected, actual=actual)
+            raise ValueError(f"ONNX modeli PyTorch ile eşleşmedi (max difference={delta:.9g}).")
         predictor = None if integrated else encoder
         val = [(infer_scores(rgb, predictor, session), y) for _,rgb,y in partitions["validation"]]
         threshold = threshold_gate(tuple(np.arange(.15, .86, .05)), val)

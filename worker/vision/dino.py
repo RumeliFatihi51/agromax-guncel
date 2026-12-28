@@ -86,6 +86,11 @@ class Encoder:
         model.patch_embed.flatten = True
         model.patch_embed.strict_img_size = True
 
+    def explicit_export_attention(self):
+        """Use the same QK^T/softmax/V computation in PyTorch and ONNX."""
+        for block in self.encoder.blocks:
+            block.attn.fused_attn = False
+
     def measurements(self):
         return {**self.direct.measurements(), "encoderOnnxSha256": self.export_digest} if self.direct else profile(self.device)
 

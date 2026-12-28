@@ -241,7 +241,13 @@ from verify_bundle import inventory,verify_bundle
 for task,path in manifests.items():
     log=RUNS/(task+".log")
     if log.is_file(): shutil.copyfile(log,PACK/(task+"-training.log"))
-    if outcomes.get(task,{}).get("status")!="trained": continue
+    if outcomes.get(task,{}).get("status")!="trained":
+        # A trained but rejected head is useful for continued export diagnosis.
+        # Keep it under an explicit non-candidate name; never publish it.
+        for filename in ("model.safetensors","export-diagnostic.npz"):
+            artifact=RUNS/task/filename
+            if artifact.is_file(): shutil.copyfile(artifact,PACK/(task+"-rejected-"+filename))
+        continue
     target=PACK/task
     result=subprocess.run([PYTHON_BIN,str(CLOUD/"export_and_pack.py"),str(RUNS/task),str(target)],cwd=REPO)
     if result.returncode:
