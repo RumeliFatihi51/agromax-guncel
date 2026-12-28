@@ -39,6 +39,7 @@ SOURCES = {
     "MaizeWaterStress2025": f"https://zenodo.org/records/{MAIZE_RECORD}",
     "MaizeCommonRust2025": f"https://zenodo.org/records/{MAIZE_RECORD}",
     "MatchPlant": f"https://zenodo.org/records/{MATCHPLANT_RECORD}",
+    "UAVMultiCrop": "https://zenodo.org/records/4890370",
 }
 CITATIONS = {
     "WeedsGalore": "Celikkan et al., WeedsGalore, WACV 2025, arXiv:2502.13103",
@@ -48,6 +49,7 @@ CITATIONS = {
     "MaizeWaterStress2025": "Suiçmez, Yilmaz & Kahraman (2026), doi:10.5281/zenodo.20332029, transformed RGB previews and binary masks.",
     "MaizeCommonRust2025": "Suiçmez, Yilmaz & Kahraman (2026), doi:10.5281/zenodo.20332029, transformed RGB previews and binary masks.",
     "MatchPlant": "Washburn et al., MatchPlant, doi:10.5281/zenodo.14856123, tiled RGB and COCO maize boxes.",
+    "UAVMultiCrop": "David et al. (2021), Plant detection and counting, doi:10.5281/zenodo.4890370, cropped RGB and COCO boxes.",
 }
 
 
@@ -491,3 +493,65 @@ def prepared_corpus(folder, expected_index_sha256, task):
             raise ValueError('Mounted asset checksum mismatch.')
     load_dataset(path,task)
     return path
+
+
+def prepare_multicrop(cache,folder,limits,seed):
+    """Plant detections from dated source locations; no site crosses partitions."""
+    _, meta=zenodo_record(4890370,'UAVmulticrop.zip')
+    archive=fetch('https://zenodo.org/records/4890370/files/UAVmulticrop.zip?download=1',cache/'UAVmulticrop.zip',tuple(meta['checksum'].split(':')))
+    rows=[]
+    folder.mkdir(parents=True,exist_ok=True)
+    with ZipFile(archive) as z:
+        scenes=[]
+        for name in z.namelist():
+            if not name.endswith('.json'): continue
+            path=PurePosixPath(name)
+            match=re.fullmatch(r'\d+_(.+)_(20\d\d)_\d+',path.stem)
+            if not match: raise ValueError('Unrecognized source acquisition group.')
+            site,year=match.group(1),int(match.group(2))
+            scenes.append((name,path,site,year))
+        test_sites={site for _,_,site,year in scenes if year==2019}
+        validation_sites={site for _,_,site,year in scenes if year==2018 and site not in test_sites}
+        groups={split:[] for split in SPLITS}
+        for name,path,site,year in scenes:
+            split='test' if site in test_sites else 'validation' if site in validation_sites else 'train'
+            # Preserve chronological separation; avoid older observations from held-out sites.
+            if (split=='test' and year!=2019) or (split=='validation' and year!=2018): continue
+            data=json.loads(member(z,name))
+            if data['categories']!=[{'id':1,'name':'plant'}]: raise ValueError('Unexpected plant classes.')
+            by_image=defaultdict(list)
+            for ann in data['annotations']:
+                if ann['category_id']!=1 or ann.get('iscrowd'): raise ValueError('Unexpected annotation.')
+                by_image[ann['image_id']].append(ann['bbox'])
+            for image in data['images']:
+                groups[split].append({'split_group':site,'site':site,'year':year,'scene':path.stem,'path':str(path.with_suffix('')/image['file_name']),'image':image,'boxes':by_image[image['id']]})
+        fingerprints=set()
+        for split in reversed(SPLITS):
+            candidates=choose(groups[split],len(groups[split]),seed)
+            for item in candidates:
+                if sum(row['split']==split for row in rows)>=limits[split]: break
+                info=item['image']
+                rgb=Image.open(BytesIO(member(z,item['path']))).convert('RGB')
+                if rgb.size!=(info['width'],info['height']): raise ValueError('Source image dimensions differ.')
+                # Preserve original pixel scale; tiles are sampled deterministically across sites.
+                windows=[(x,y) for y in range(0,rgb.height-511,512) for x in range(0,rgb.width-511,512)]
+                random.Random(f'{seed}:{item["path"]}').shuffle(windows)
+                kept=0
+                for x,y in windows:
+                        if kept>=2: break
+                        if sum(row['split']==split for row in rows)>=limits[split]: break
+                        boxes=[]
+                        for bx,by,bw,bh in item['boxes']:
+                            l,t,r,b=max(x,bx),max(y,by),min(x+512,bx+bw),min(y+512,by+bh)
+                            if r-l>=2 and b-t>=2 and (r-l)*(b-t)>=.5*bw*bh:
+                                boxes.append([l-x,t-y,r-l,b-t])
+                        if not boxes: continue
+                        tile=rgb.crop((x,y,x+512,y+512))
+                        fingerprint=hashlib.sha256(tile.tobytes()).hexdigest()
+                        if fingerprint in fingerprints: continue
+                        fingerprints.add(fingerprint)
+                        row=row_meta(split,item['site'],item['site'],item['scene'],None)
+                        row.update(image=f'rgb-{len(rows)}.png',boxes=boxes,source_year=item['year'],source_image=item['path'],source_window=[x,y,512,512])
+                        tile.save(folder/row['image']); rows.append(row)
+                        kept+=1
+    return manifest(folder,'UAVMultiCrop',rows,["Plant counting proxy across maize, sugar beet and sunflower; exact acquisition dates absent. Source locations and years held apart. No expert-labelled row gaps."],{'archive_checksum':meta['checksum'],'split_years':{'train':'2016–2017','validation':'2018','test':'2019'}})

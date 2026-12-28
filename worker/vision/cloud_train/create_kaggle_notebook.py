@@ -164,13 +164,14 @@ The public-pretraining manifests use the AgroMax dataset contract. They preserve
 - [NWRD](https://zenodo.org/records/21672928) · metadata license printed before any download; explicit opt in
 """)
 code("""
-from kaggle_datasets import prepare_weeds,prepare_gwhd,prepared_gwhd,prepare_flood,prepare_rust,prepare_maize,prepared_corpus
+from kaggle_datasets import prepare_weeds,prepare_gwhd,prepared_gwhd,prepare_flood,prepare_rust,prepare_maize,prepared_corpus,prepare_multicrop
 builders={
  "weed":lambda:prepare_weeds(CACHE,DATA/"weed",LIMITS["weed"],SEED),
  "wheat_head":lambda:prepared_gwhd(GWHD_PREPARED_CORPUS,GWHD_PREPARED_CHECKSUMS_SHA256) if GWHD_PREPARED_CORPUS else prepare_gwhd(CACHE,DATA/"wheat_head",LIMITS["wheat_head"],SEED,GWHD_ARCHIVE),
  "flood":lambda:prepare_flood(CACHE,DATA/"flood",LIMITS["flood"],SEED,FLOOD_ARCHIVE),
  "disease":lambda:prepare_rust(CACHE,DATA/"disease",LIMITS["disease"],SEED,ALLOW_NWRD),
  "stress":lambda:prepare_maize(CACHE,DATA/"stress",LIMITS["stress"],SEED),
+ "emergence":lambda:prepare_multicrop(CACHE,DATA/"emergence",LIMITS["emergence"],SEED),
 }
 manifests={}
 outcomes={}

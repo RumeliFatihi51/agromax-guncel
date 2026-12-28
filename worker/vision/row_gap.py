@@ -87,3 +87,20 @@ def row_gaps(boxes, valid, *, row_spacing, plant_spacing, angle_degrees=None,
     if not result["gaps"]:
         result["reason"] = "No supported interior gap in reviewed rows."
     return result
+
+
+if __name__ == '__main__':
+    import argparse
+    import json
+    from pathlib import Path
+    parser=argparse.ArgumentParser(description='Unapproved row-gap inspection from detection tensors.')
+    parser.add_argument('detections',type=Path,help='NPZ containing XYXY-score boxes and reviewed valid mask')
+    parser.add_argument('output',type=Path)
+    parser.add_argument('--row-spacing',type=float,required=True)
+    parser.add_argument('--plant-spacing',type=float,required=True)
+    parser.add_argument('--heading',type=float)
+    args=parser.parse_args()
+    with np.load(args.detections,allow_pickle=False) as data:
+        result=row_gaps(data['boxes'],data['valid'],row_spacing=args.row_spacing,
+                        plant_spacing=args.plant_spacing,angle_degrees=args.heading)
+    args.output.write_text(json.dumps(result,indent=2,allow_nan=False),encoding='utf-8')
