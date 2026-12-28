@@ -52,6 +52,10 @@ Kaggle'ın CUDA/PyTorch ortamı korunur. Eksik veya sürüm uyumsuzluğu olan ya
 | [GWHD 2021](https://zenodo.org/records/5092309) | CC BY 4.0 | Buğday başağı tespiti; filiz tespitinden ayrı görev |
 | [FloodNet](https://github.com/BinaLab/FloodNet-Supervised_v1.0) | CDLA-Permissive-1.0 | Su baskını vekil maskesi; tek olay |
 | [NWRD](https://zenodo.org/records/21672928) | Kayıt üzerinden dinamik doğrulama | Pas, `ALLOW_NWRD=True` gerektirir |
+| [Maize Water Stress 2025](https://zenodo.org/records/20332029) | CC BY 4.0 | Uzamsal tamponlu tek ortomozaik; indeksle türetilmiş vekil etiketler |
+| [UAVMultiCrop](https://zenodo.org/records/4890370) | CC BY 4.0 | Bitki sayımı; kaynak konum ve yıl ayrımı, özgün görüntü başına en fazla iki kırpım |
+
+`PREPARED_CORPORA` ile önceden doğrulanmış veri klasörleri ve SHA-256 envanterleri bağlanabilir. `MAX_TASK_SECONDS` ile eğitim süresi sınırlanır. `recover_detector_cloud.py` ve `recover_dino_cloud.py`, yeniden eğitim harcamadan saklanan kontrol noktalarını özgün eşleşme sınırlarıyla yeniden dışa aktarmayı dener. `row_gap.py` ise gözden geçirilmiş bitki tespitlerinden, ölçülmüş sıra ve bitki aralıkları kullanılarak CPU üzerinde onaysız boşluk adayları üretir. Don/dolu uzman etiket sözleşmesi `field_damage_collection.md` dosyasındadır.
 
 GWHD kaynak arşivi aralık okumaları ile örneklenir; istenirse resmi ZIP bağlanabilir. FloodNet tam arşivi yaklaşık 13 GB olduğundan yeterli geçici çalışma diski gerekir veya resmi ZIP ayrıca bağlanabilir. Ara arşivler ve eğitim önbelleği geçici alanda tutulur; Kaggle çalışma çıktısına yalnızca ZIP ve SHA-256 dosyası yazılır. Eksik grup/tarih bilgisi kaynakta yoksa null olarak saklanır. Genel veri setleri kaynak bölümlerini koruyan `public_pretraining` adayı üretir; AgroMax saha modeli kabulü için bağımsız parsel, uçuş ve zaman verisi gerekir. MSDD, CropAndWeed ve Agriculture-Vision ticari eğitim komutundan reddedilir.
 
