@@ -19,6 +19,8 @@ from zipfile import ZipFile
 import numpy as np
 from PIL import Image
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from dataset_layout import PUBLIC_PRETRAINING, SPLITS, decode_boxes, load_dataset
 
@@ -46,15 +48,23 @@ def sha(path, algorithm="sha256"):
         return hashlib.file_digest(stream, algorithm).hexdigest()
 
 
+def source_metadata(url):
+    with requests.Session() as session:
+        retry = Retry(total=3, connect=3, read=3, status=3,
+                      backoff_factor=2, status_forcelist=(429,500,502,503,504),
+                      allowed_methods={"GET"}, respect_retry_after_header=True)
+        session.mount("https://", HTTPAdapter(max_retries=retry))
+        response = session.get(url, timeout=(15,60))
+        response.raise_for_status()
+        return response
+
+
 def get_text(url):
-    response = requests.get(url, timeout=35)
-    response.raise_for_status()
-    return response.text
+    return source_metadata(url).text
 
 
 def zenodo_record(record, expected_name):
-    response = requests.get(f"https://zenodo.org/api/records/{record}", timeout=35)
-    response.raise_for_status()
+    response = source_metadata(f"https://zenodo.org/api/records/{record}")
     data = response.json()
     license_id = data["metadata"].get("license", {}).get("id", "").lower()
     print(f"Zenodo {record}: license={license_id}", flush=True)
@@ -246,6 +256,30 @@ def official_gwhd(cache,meta,archive_path=None):
         url=f"https://zenodo.org/records/{GWHD_RECORD}/files/{meta['key']}?download=1"
         with RangeArchive(url,meta["size"]) as remote, ZipFile(remote) as z:
             yield z,"range-and-member-crc32"
+
+
+def prepared_gwhd(folder, expected_index_sha256):
+    """Consume an already source-verified GWHD subset using a pinned checksum inventory."""
+    folder=Path(folder).resolve()
+    index=folder/"checksums.json"
+    if not expected_index_sha256 or sha(index)!=expected_index_sha256:
+        raise ValueError("Mounted GWHD checksum inventory mismatch.")
+    checks=json.loads(index.read_text("utf-8"))
+    dataset=folder/"dataset.json"
+    spec=json.loads(dataset.read_text("utf-8"))
+    if (spec.get("dataset_id"),spec.get("task"),spec.get("license"),spec.get("scope")) != (
+        "GWHD2021","wheat_head","CC-BY-4.0","public_pretraining"):
+        raise ValueError("Mounted dataset provenance is not permitted.")
+    names={"dataset.json",*(row["image"] for row in spec["samples"])}
+    if set(checks)!=names:
+        raise ValueError("Mounted GWHD asset inventory differs.")
+    for name,digest in checks.items():
+        path=(folder/name).resolve()
+        if not path.is_relative_to(folder) or sha(path)!=digest:
+            raise ValueError("Mounted GWHD asset checksum mismatch.")
+    parts=load_dataset(dataset,"wheat_head")
+    print("Verified mounted GWHD",{split:len(entries) for split,entries in parts.items()},flush=True)
+    return dataset
 
 
 def prepare_gwhd(cache,folder,limits,seed,archive_path=None):

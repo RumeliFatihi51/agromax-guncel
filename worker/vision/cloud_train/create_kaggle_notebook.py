@@ -47,6 +47,8 @@ LIMITS = {
 }
 # Optional mount of the ORIGINAL published zip archives in a private Kaggle dataset.
 GWHD_ARCHIVE = None
+GWHD_PREPARED_CORPUS = None
+GWHD_PREPARED_CHECKSUMS_SHA256 = None
 FLOOD_ARCHIVE = None
 # Each task gets a separate process and GPU. Set False for lower total RAM usage.
 PARALLEL_GPUS = True
@@ -157,10 +159,10 @@ The public-pretraining manifests use the AgroMax dataset contract. They preserve
 - [NWRD](https://zenodo.org/records/21672928) · metadata license printed before any download; explicit opt in
 """)
 code("""
-from kaggle_datasets import prepare_weeds,prepare_gwhd,prepare_flood,prepare_rust
+from kaggle_datasets import prepare_weeds,prepare_gwhd,prepared_gwhd,prepare_flood,prepare_rust
 builders={
  "weed":lambda:prepare_weeds(CACHE,DATA/"weed",LIMITS["weed"],SEED),
- "wheat_head":lambda:prepare_gwhd(CACHE,DATA/"wheat_head",LIMITS["wheat_head"],SEED,GWHD_ARCHIVE),
+ "wheat_head":lambda:prepared_gwhd(GWHD_PREPARED_CORPUS,GWHD_PREPARED_CHECKSUMS_SHA256) if GWHD_PREPARED_CORPUS else prepare_gwhd(CACHE,DATA/"wheat_head",LIMITS["wheat_head"],SEED,GWHD_ARCHIVE),
  "flood":lambda:prepare_flood(CACHE,DATA/"flood",LIMITS["flood"],SEED,FLOOD_ARCHIVE),
  "disease":lambda:prepare_rust(CACHE,DATA/"disease",LIMITS["disease"],SEED,ALLOW_NWRD),
 }
