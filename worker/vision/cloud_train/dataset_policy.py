@@ -1,6 +1,10 @@
 """Commercial dataset provenance policy, shared with the bundle verifier."""
 PUBLIC_PRETRAINING = {"WeedsGalore":("weed","CC-BY-4.0"), "GWHD2021":("wheat_head","CC-BY-4.0"),
-                      "FloodNet":("flood","CDLA-Permissive-1.0"), "NWRD":("disease","CC-BY-4.0")}
+                      "FloodNet":("flood","CDLA-Permissive-1.0"), "NWRD":("disease","CC-BY-4.0"),
+                      "MaizeWaterStress2025":("stress","CC-BY-4.0"),
+                      "MaizeCommonRust2025":("disease","CC-BY-4.0"),
+                      "MatchPlant":("emergence","CC-BY-4.0"),
+                      "UAVMultiCrop":("emergence","CC-BY-4.0")}
 
 def pretraining_source(spec, task):
     if spec.get("scope") != "public_pretraining":

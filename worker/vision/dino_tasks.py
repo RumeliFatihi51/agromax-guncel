@@ -246,12 +246,17 @@ def run_training(manifest, root, folder, model_name, reason=None, partitions=Non
         attention_delta = float(np.max(np.abs(expected - explicit_expected)))
         if not np.isfinite(attention_delta) or attention_delta > .0001:
             raise ValueError(f"Özgün ve açık attention hesapları uyuşmadı (max difference={attention_delta:.9g}).")
-        torch.onnx.export(export, probe, str(folder / "model.onnx"), input_names=list(names), output_names=["score"],
-                          opset_version=17, dynamo=False, external_data=False, do_constant_folding=False)
-        session = inference(folder / "model.onnx")
-        actual = session.run(["score"], dict(zip(names, (p.numpy() for p in probe))))[0]
-        delta = max(float(np.max(np.abs(expected - actual))),
-                    float(np.max(np.abs(explicit_expected - actual))))
+        for fold_constants in (False, True):
+            torch.onnx.export(export, probe, str(folder / "model.onnx"), input_names=list(names), output_names=["score"],
+                              opset_version=17, dynamo=False, external_data=False, do_constant_folding=fold_constants)
+            session = inference(folder / "model.onnx")
+            actual = session.run(["score"], dict(zip(names, (p.numpy() for p in probe))))[0]
+            delta = max(float(np.max(np.abs(expected - actual))),
+                        float(np.max(np.abs(explicit_expected - actual))))
+            if np.isfinite(delta) and delta <= .0001:
+                break
+            del session
+            gc.collect()
         print(f"ONNX parity: max absolute difference={delta:.9g}; attention={attention_delta:.9g}", flush=True)
         if not np.isfinite(delta) or delta > .0001:
             np.savez_compressed(folder/"export-diagnostic.npz", **{name:p.numpy() for name,p in zip(names,probe)},

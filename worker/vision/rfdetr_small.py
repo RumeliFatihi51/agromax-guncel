@@ -27,7 +27,9 @@ def export(network, folder, seed):
 
         def forward(self, pixels):
             boxes, logits = self.network(pixels)[:2]
-            return boxes, logits[:, :, 1:2].sigmoid()
+            # RF-DETR remaps custom COCO categories to zero-based labels.
+            # Our single target category therefore occupies logit index zero.
+            return boxes, logits[:, :, :1].sigmoid()
 
     network = network.to("cpu").eval()
     network.export()

@@ -28,18 +28,26 @@ GFZ_ROOT = "https://doidata.gfz.de/weedsgalore_e_celikkan_2024/"
 WEED_SHA256 = "5d8395c274d990cd8fbfa728445f65c398be2b5d777bd5145eb9ae5ca4d9b68c"
 GWHD_RECORD = 5092309
 NWRD_RECORD = 21672928
+MAIZE_RECORD = 20332029
+MATCHPLANT_RECORD = 14856123
 FLOOD_REPO = "https://github.com/BinaLab/FloodNet-Supervised_v1.0"
 FLOOD_README = "https://raw.githubusercontent.com/BinaLab/FloodNet-Supervised_v1.0/main/README.md"
 FLOOD_URL = "https://www.dropbox.com/scl/fo/k33qdif15ns2qv2jdxvhx/ANGaa8iPRhvlrvcKXjnmNRc?rlkey=ao2493wzl1cltonowjdbrnp7f&e=2&dl=1"
 SOURCES = {
     "WeedsGalore": GFZ_ROOT, "GWHD2021": f"https://zenodo.org/records/{GWHD_RECORD}",
     "FloodNet": FLOOD_REPO, "NWRD": f"https://zenodo.org/records/{NWRD_RECORD}",
+    "MaizeWaterStress2025": f"https://zenodo.org/records/{MAIZE_RECORD}",
+    "MaizeCommonRust2025": f"https://zenodo.org/records/{MAIZE_RECORD}",
+    "MatchPlant": f"https://zenodo.org/records/{MATCHPLANT_RECORD}",
 }
 CITATIONS = {
     "WeedsGalore": "Celikkan et al., WeedsGalore, WACV 2025, arXiv:2502.13103",
     "GWHD2021": "David et al., Global Wheat Head Dataset 2021, doi:10.5281/zenodo.5092309",
     "FloodNet": "Rahnemoonfar et al., FloodNet, IEEE Access 2021, doi:10.1109/ACCESS.2021.3090981",
     "NWRD": "NWRD, Zenodo record 21672928; see record for authors and attribution.",
+    "MaizeWaterStress2025": "Suiçmez, Yilmaz & Kahraman (2026), doi:10.5281/zenodo.20332029, transformed RGB previews and binary masks.",
+    "MaizeCommonRust2025": "Suiçmez, Yilmaz & Kahraman (2026), doi:10.5281/zenodo.20332029, transformed RGB previews and binary masks.",
+    "MatchPlant": "Washburn et al., MatchPlant, doi:10.5281/zenodo.14856123, tiled RGB and COCO maize boxes.",
 }
 
 
@@ -388,13 +396,98 @@ def prepare_rust(cache,folder,limits,seed,allow=False):
         random.Random(seed).shuffle(keys)
         cut=max(1, len(keys)//5)
         source_splits={"train":keys[cut:],"validation":keys[:cut],"test":sorted(folders["test"])}
-        for split,keys in source_splits.items():
-            for key in keys[:limits[split]]:
+        seen=set()
+        # Keep the held-out test images first and remove exact duplicates
+        # before selecting the training/validation subset.
+        for split in reversed(SPLITS):
+            kept=0
+            for key in source_splits[split]:
+                if kept>=limits[split]: break
                 source="test" if split=="test" else "train"
                 decoded=read(z,folders[source][key])
                 if decoded is None: continue
                 rgb,mask,_=decoded
+                fingerprint=hashlib.sha256(rgb.tobytes()).hexdigest()
+                if fingerprint in seen: continue
+                seen.add(fingerprint)
                 item=row_meta(split,"NWRD-image-"+key,None,None,None)
                 rows.append(write_pair(folder,len(rows),Image.fromarray(rgb.transpose(1,2,0)),Image.fromarray(mask),item))
+                kept+=1
     return manifest(folder,"NWRD",rows,["Ground-level rust images; source train used for train/validation, original test retained. Farm and flight metadata missing."],
                     {"archive_checksum":meta["checksum"],"title":data["metadata"].get("title")})
+
+
+def prepare_maize(cache, folder, limits, seed, task='stress'):
+    """Use non-overlapping spatial strips, because each task has one orthomosaic."""
+    if task not in ('stress','disease'):
+        raise ValueError('Invalid maize task.')
+    source_task = 'water' if task == 'stress' else 'rust'
+    dataset = 'MaizeWaterStress2025' if task == 'stress' else 'MaizeCommonRust2025'
+    archive_name = '02_processed_patches.zip'
+    _, meta = zenodo_record(MAIZE_RECORD, archive_name)
+    archive = fetch(f'https://zenodo.org/records/{MAIZE_RECORD}/files/{archive_name}?download=1', cache/archive_name, tuple(meta['checksum'].split(':')))
+    rows = []
+    with ZipFile(archive) as z:
+        records = list(csv.DictReader(StringIO(member(z,matching_member(z,'/meta/patches.csv')).decode('utf-8-sig'))))
+        selected = [row for row in records if row['src_task'] == source_task]
+        if not selected:
+            raise ValueError('No source task patches.')
+        # Fixed spatial cut points selected by source extent, before inspecting masks.
+        max_x = max(int(row['x1']) for row in selected)
+        first, second = int(max_x*.55), int(max_x*.78)
+        groups = {split:[] for split in SPLITS}
+        for entry in selected:
+            x0,x1,y0,y1 = (int(entry[k]) for k in ('x0','x1','y0','y1'))
+            if not (0 < x1-x0 <= int(entry['tile_w']) and 0 < y1-y0 <= int(entry['tile_h'])):
+                raise ValueError('Inconsistent patch coordinates.')
+            if x1-x0 != int(entry['tile_w']) or y1-y0 != int(entry['tile_h']):
+                continue  # Source edge padding has no observed pixel support.
+            split = ('train' if x1 <= first-112 else 'validation' if x0 >= first+112 and x1 <= second-112 else 'test' if x0 >= second+112 else None)
+            if not split: continue
+            groups[split].append(dict(entry, split_group=f'{source_task}-{split}-strip-{y0//672}'))
+        seen=set()
+        for split in reversed(SPLITS):
+            kept=0
+            for entry in choose(groups[split],len(groups[split]),seed):
+                if kept>=limits[split]: break
+                key=entry['id']
+                rgb=Image.open(BytesIO(member(z,matching_member(z,f'/images/{key}.jpg')))).convert('RGB')
+                fingerprint=hashlib.sha256(rgb.tobytes()).hexdigest()
+                if fingerprint in seen: continue
+                seen.add(fingerprint)
+                raw=np.asarray(Image.open(BytesIO(member(z,matching_member(z,f'/masks/{key}.png')))))
+                if raw.ndim!=2 or not set(np.unique(raw)).issubset({0,1,2,3,4,255}):
+                    raise ValueError('Unexpected maize segmentation class.')
+                binary=np.where(raw==255,255,np.isin(raw,[1,2] if task=='stress' else [4])).astype(np.uint8)
+                item=row_meta(split,entry['split_group'],f'{source_task}-2025-orthomosaic',None,None)
+                item['source_patch']={k:int(entry[k]) for k in ('x0','x1','y0','y1')}
+                rows.append(write_pair(folder,len(rows),rgb,Image.fromarray(binary),item))
+                kept+=1
+    return manifest(folder,dataset,rows,["Single orthomosaic per task; separated spatial strips with a 224-pixel buffer. No independent farm/season test.","Index-guided source masks are proxy labels, not expert-confirmed biological ground truth. RGB preview only; no synthetic masks."],
+                    {"archive_checksum":meta['checksum'],"label_classes":[1,2] if task=='stress' else [4],"spatial_cut_x":[first,second],"buffer_pixels":224})
+
+
+def prepared_corpus(folder, expected_index_sha256, task):
+    """Verify a source-prepared corpus before any GPU work."""
+    from dataset_policy import validate_commercial_source
+    folder=Path(folder).resolve()
+    index=folder/'checksums.json'
+    if not expected_index_sha256 or sha(index)!=expected_index_sha256:
+        raise ValueError('Mounted checksum inventory mismatch.')
+    checks=json.loads(index.read_text('utf-8'))
+    path=folder/'dataset.json'
+    spec=json.loads(path.read_text('utf-8'))
+    validate_commercial_source(spec,task)
+    if spec.get('scope')!='public_pretraining' or spec.get('task')!=task:
+        raise ValueError('Mounted task provenance mismatch.')
+    names={'dataset.json'}
+    for row in spec['samples']:
+        names.add(row['image'])
+        if 'mask' in row: names.add(row['mask'])
+    if set(checks)!=names: raise ValueError('Mounted asset inventory differs.')
+    for name,digest in checks.items():
+        asset=(folder/name).resolve()
+        if not asset.is_relative_to(folder) or sha(asset)!=digest:
+            raise ValueError('Mounted asset checksum mismatch.')
+    load_dataset(path,task)
+    return path

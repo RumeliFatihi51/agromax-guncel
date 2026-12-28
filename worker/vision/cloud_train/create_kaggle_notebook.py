@@ -44,12 +44,17 @@ LIMITS = {
     "wheat_head":{"train":70,"validation":20,"test":20},
     "flood":{"train":100,"validation":30,"test":30},
     "disease":{"train":60,"validation":20,"test":30},
+    "stress":{"train":104,"validation":26,"test":26},
+    "emergence":{"train":70,"validation":20,"test":20},
 }
 # Optional mount of the ORIGINAL published zip archives in a private Kaggle dataset.
 GWHD_ARCHIVE = None
 GWHD_PREPARED_CORPUS = None
 GWHD_PREPARED_CHECKSUMS_SHA256 = None
 FLOOD_ARCHIVE = None
+# Optional source-verified local preparations, mounted as private datasets.
+PREPARED_CORPORA = {}  # task: [absolute folder, pinned index SHA-256]
+MAX_TASK_SECONDS = 10800  # bounded GPU use per task; no automatic retry
 # Each task gets a separate process and GPU. Set False for lower total RAM usage.
 PARALLEL_GPUS = True
 """)
@@ -159,18 +164,19 @@ The public-pretraining manifests use the AgroMax dataset contract. They preserve
 - [NWRD](https://zenodo.org/records/21672928) · metadata license printed before any download; explicit opt in
 """)
 code("""
-from kaggle_datasets import prepare_weeds,prepare_gwhd,prepared_gwhd,prepare_flood,prepare_rust
+from kaggle_datasets import prepare_weeds,prepare_gwhd,prepared_gwhd,prepare_flood,prepare_rust,prepare_maize,prepared_corpus
 builders={
  "weed":lambda:prepare_weeds(CACHE,DATA/"weed",LIMITS["weed"],SEED),
  "wheat_head":lambda:prepared_gwhd(GWHD_PREPARED_CORPUS,GWHD_PREPARED_CHECKSUMS_SHA256) if GWHD_PREPARED_CORPUS else prepare_gwhd(CACHE,DATA/"wheat_head",LIMITS["wheat_head"],SEED,GWHD_ARCHIVE),
  "flood":lambda:prepare_flood(CACHE,DATA/"flood",LIMITS["flood"],SEED,FLOOD_ARCHIVE),
  "disease":lambda:prepare_rust(CACHE,DATA/"disease",LIMITS["disease"],SEED,ALLOW_NWRD),
+ "stress":lambda:prepare_maize(CACHE,DATA/"stress",LIMITS["stress"],SEED),
 }
 manifests={}
 outcomes={}
 for task in TASKS_TO_RUN:
     try:
-        path=builders[task]()
+        path=prepared_corpus(*PREPARED_CORPORA[task],task) if task in PREPARED_CORPORA else builders[task]()
         if path is None:
             outcomes[task]={"status":"skipped","reason":"Explicit dataset approval disabled"}
         else:
@@ -204,7 +210,7 @@ for gpu in GPU_IDS if PARALLEL_GPUS else GPU_IDS[:1]: gpu_queue.put(gpu)
 def run_task(task,path):
     gpu=gpu_queue.get()
     try:
-        detector=task=="wheat_head"
+        detector=task in ("wheat_head","emergence")
         count=DRY_RUN_EPOCHS if DRY_RUN_EPOCHS is not None else (DETECTOR_EPOCHS if detector else DINO_EPOCHS)
         args=[PYTHON_BIN,str(CLOUD/("train_detector_cloud.py" if detector else "train_dino_cloud.py")),
               task,str(path),str(RUNS/task),"--epochs",str(count),"--seed",str(SEED),
@@ -215,7 +221,10 @@ def run_task(task,path):
         log=RUNS/(task+".log")
         print(task,"GPU",gpu,"epochs",count,flush=True)
         with log.open("w") as file:
-            result=subprocess.run(args,cwd=REPO,env=env,stdout=file,stderr=subprocess.STDOUT)
+            try:
+                result=subprocess.run(args,cwd=REPO,env=env,stdout=file,stderr=subprocess.STDOUT,timeout=MAX_TASK_SECONDS)
+            except subprocess.TimeoutExpired:
+                return task,{"status":"training_timeout","log":log.name,"seconds":MAX_TASK_SECONDS}
         if result.returncode:
             tail="\\n".join(log.read_text(encoding="utf-8",errors="replace").splitlines()[-35:])[-8000:]
             print(f"{task} failed (exit {result.returncode}): {tail}",flush=True)
