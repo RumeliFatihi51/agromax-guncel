@@ -40,6 +40,7 @@ SOURCES = {
     "MaizeCommonRust2025": f"https://zenodo.org/records/{MAIZE_RECORD}",
     "MatchPlant": f"https://zenodo.org/records/{MATCHPLANT_RECORD}",
     "UAVMultiCrop": "https://zenodo.org/records/4890370",
+    "NWRD-PSNC": "https://zenodo.org/records/21672928; https://zenodo.org/records/14707857",
 }
 CITATIONS = {
     "WeedsGalore": "Celikkan et al., WeedsGalore, WACV 2025, arXiv:2502.13103",
@@ -50,6 +51,7 @@ CITATIONS = {
     "MaizeCommonRust2025": "Suiçmez, Yilmaz & Kahraman (2026), doi:10.5281/zenodo.20332029, transformed RGB previews and binary masks.",
     "MatchPlant": "Washburn et al., MatchPlant, doi:10.5281/zenodo.14856123, tiled RGB and COCO maize boxes.",
     "UAVMultiCrop": "David et al. (2021), Plant detection and counting, doi:10.5281/zenodo.4890370, cropped RGB and COCO boxes.",
+    "NWRD-PSNC": "NWRD (doi:10.5281/zenodo.21672928) and PSNC Plant leaves image segmentation dataset (doi:10.5281/zenodo.14707857), derived binary lesion patches.",
 }
 
 
@@ -495,8 +497,10 @@ def prepared_corpus(folder, expected_index_sha256, task):
     return path
 
 
-def prepare_multicrop(cache,folder,limits,seed):
+def prepare_multicrop(cache,folder,limits,seed,*,train_tiles_per_image=2):
     """Plant detections from dated source locations; no site crosses partitions."""
+    if not 1<=train_tiles_per_image<=8:
+        raise ValueError('Training tiles per source image must be between 1 and 8.')
     _, meta=zenodo_record(4890370,'UAVmulticrop.zip')
     archive=fetch('https://zenodo.org/records/4890370/files/UAVmulticrop.zip?download=1',cache/'UAVmulticrop.zip',tuple(meta['checksum'].split(':')))
     rows=[]
@@ -538,7 +542,7 @@ def prepare_multicrop(cache,folder,limits,seed):
                 random.Random(f'{seed}:{item["path"]}').shuffle(windows)
                 kept=0
                 for x,y in windows:
-                        if kept>=2: break
+                        if kept>=(train_tiles_per_image if split=='train' else 2): break
                         if sum(row['split']==split for row in rows)>=limits[split]: break
                         boxes=[]
                         for bx,by,bw,bh in item['boxes']:
@@ -554,4 +558,62 @@ def prepare_multicrop(cache,folder,limits,seed):
                         row.update(image=f'rgb-{len(rows)}.png',boxes=boxes,source_year=item['year'],source_image=item['path'],source_window=[x,y,512,512])
                         tile.save(folder/row['image']); rows.append(row)
                         kept+=1
-    return manifest(folder,'UAVMultiCrop',rows,["Plant counting proxy across maize, sugar beet and sunflower; exact acquisition dates absent. Source locations and years held apart. No expert-labelled row gaps."],{'archive_checksum':meta['checksum'],'split_years':{'train':'2016–2017','validation':'2018','test':'2019'}})
+    return manifest(folder,'UAVMultiCrop',rows,["Plant counting proxy across maize, sugar beet and sunflower; exact acquisition dates absent. Source locations and years held apart. No expert-labelled row gaps."],{'archive_checksum':meta['checksum'],'split_years':{'train':'2016–2017','validation':'2018','test':'2019'},'train_tiles_per_image':train_tiles_per_image,'holdout_tiles_per_image':2})
+
+
+def expand_disease(cache, folder, original, seed, additional=120):
+    """Add expert-labelled plant lesions to training, leaving the NWRD benchmark unchanged."""
+    original=Path(original).resolve()
+    spec=json.loads((original/'dataset.json').read_text('utf-8'))
+    if spec.get('dataset_id')!='NWRD' or spec.get('license')!='CC-BY-4.0':
+        raise ValueError('Expected original licensed NWRD corpus.')
+    load_dataset(original/'dataset.json','disease')
+    _, meta=zenodo_record(14707857,'dataset.zip')
+    archive=fetch('https://zenodo.org/records/14707857/files/dataset.zip?download=1',cache/'psnc-dataset.zip',tuple(meta['checksum'].split(':')))
+    rows=[]
+    folder.mkdir(parents=True,exist_ok=True)
+    seen=set()
+    for entry in spec['samples']:
+        rgb=Image.open(original/entry['image']).convert('RGB')
+        seen.add(hashlib.sha256(rgb.tobytes()).hexdigest())
+        rows.append(write_pair(folder,len(rows),rgb,Image.open(original/entry['mask']),entry))
+    with ZipFile(archive) as z:
+        entries=[]
+        names=set(z.namelist())
+        for name in sorted(names):
+            path=PurePosixPath(name)
+            if path.suffix.lower() not in ('.jpg','.jpeg','.png') or '/disease_segmentation/images/' not in name.lower():
+                continue
+            label=str(path.parent.parent/'masks'/f'{path.stem}.png')
+            if label not in names: raise ValueError(f'Source mask missing: {path.name}')
+            plant=path.parent.parent.parent.name.lower()
+            entries.append({'split_group':plant,'image':name,'mask':label})
+        added=0
+        for item in choose(entries,len(entries),seed):
+            if added>=additional: break
+            rgb=Image.open(BytesIO(member(z,item['image'],limit=64*1024**2))).convert('RGB')
+            mask=Image.open(BytesIO(member(z,item['mask'],limit=64*1024**2)))
+            if rgb.size!=mask.size: continue
+            raw=np.asarray(mask.convert('L'))
+            if not set(np.unique(raw)).issubset({0,1,255}):
+                raise ValueError('Source lesion mask is not binary.')
+            # Source 255 denotes lesion in a binary mask, not unknown coverage.
+            binary=np.where(raw>0,1,0).astype(np.uint8)
+            if not binary.any(): continue
+            # Sample a native-resolution window centered on an annotated lesion.
+            ys,xs=np.where(binary)
+            rng=random.Random(f'{seed}:{item["image"]}')
+            i=rng.randrange(len(xs)); w,h=rgb.size
+            x=max(0,min(int(xs[i])-256,w-512)); y=max(0,min(int(ys[i])-256,h-512))
+            box=(x,y,min(w,x+512),min(h,y+512))
+            crop=rgb.crop(box); target=Image.fromarray(binary).crop(box)
+            if min(crop.size)<16: continue
+            fingerprint=hashlib.sha256(crop.tobytes()).hexdigest()
+            if fingerprint in seen: continue
+            seen.add(fingerprint)
+            entry=row_meta('train','PSNC-'+item['image'],None,None,None)
+            entry.update(source_asset=item['image'],source_window=list(box),crop=item['split_group'])
+            rows.append(write_pair(folder,len(rows),crop,target,entry))
+            added+=1
+    if added<30: raise ValueError('Too few independently annotated source images for the expanded corpus.')
+    return manifest(folder,'NWRD-PSNC',rows,["Original NWRD validation and test images retained; additional rye/beet expert lesion masks used only for training.","No independent AgroMax farm/season acceptance; additional images are ground-level, not drone orthomosaics."],{'original_manifest_sha256':sha(original/'dataset.json'),'original_source':spec.get('source_evidence'),'psnc_archive_checksum':meta['checksum'],'additional_training_images':added})

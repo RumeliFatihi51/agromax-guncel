@@ -4,7 +4,8 @@ PUBLIC_PRETRAINING = {"WeedsGalore":("weed","CC-BY-4.0"), "GWHD2021":("wheat_hea
                       "MaizeWaterStress2025":("stress","CC-BY-4.0"),
                       "MaizeCommonRust2025":("disease","CC-BY-4.0"),
                       "MatchPlant":("emergence","CC-BY-4.0"),
-                      "UAVMultiCrop":("emergence","CC-BY-4.0")}
+                      "UAVMultiCrop":("emergence","CC-BY-4.0"),
+                      "NWRD-PSNC":("disease","CC-BY-4.0")}
 
 def pretraining_source(spec, task):
     if spec.get("scope") != "public_pretraining":
