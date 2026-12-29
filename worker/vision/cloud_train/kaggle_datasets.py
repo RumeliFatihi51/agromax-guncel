@@ -594,14 +594,17 @@ def expand_disease(cache, folder, original, seed, additional=120):
             rgb=Image.open(BytesIO(member(z,item['image'],limit=64*1024**2))).convert('RGB')
             mask=Image.open(BytesIO(member(z,item['mask'],limit=64*1024**2)))
             if rgb.size!=mask.size: continue
-            raw=np.asarray(mask.convert('L'))
-            if not set(np.unique(raw)).issubset({0,1,255}):
-                raise ValueError('Source lesion mask is not binary.')
-            # Source 255 denotes lesion in a binary mask, not unknown coverage.
-            binary=np.where(raw>0,1,0).astype(np.uint8)
-            if not binary.any(): continue
+            if mask.mode!='L': raise ValueError('Expected grayscale lesion mask.')
+            raw=np.asarray(mask)
+            intermediate=(raw>0)&(raw<255)
+            if intermediate.mean()>.05:
+                raise ValueError('Source mask has excessive ambiguous pixels.')
+            # Source binary masks contain antialiased boundaries. Preserve
+            # definite black/white labels and exclude intermediate intensities.
+            binary=np.where(intermediate,255,(raw==255).astype(np.uint8)).astype(np.uint8)
+            if not np.any(binary==1): continue
             # Sample a native-resolution window centered on an annotated lesion.
-            ys,xs=np.where(binary)
+            ys,xs=np.where(binary==1)
             rng=random.Random(f'{seed}:{item["image"]}')
             i=rng.randrange(len(xs)); w,h=rgb.size
             x=max(0,min(int(xs[i])-256,w-512)); y=max(0,min(int(ys[i])-256,h-512))
